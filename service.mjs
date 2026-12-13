@@ -1,0 +1,725 @@
+import dailyValues from './daily.json' with { type: 'json' }
+const dailyStatus = (row, now) => ({ last: row.daily_day, count: row.daily_count, now })
+// Shared by the portable Node server and the hosted Worker.
+// Authentication uses private random device keys. Scores are casual client reports.
+function bound(n, lo, hi) {
+  return Math.max(lo, Math.min(hi, Math.trunc(Number(n) || 0)))
+}
+function safeName(s) {
+  return (
+    String(s || 'Player')
+      .replace(/[^\p{L}\p{N}_ .'-]/gu, '')
+      .trim()
+      .slice(0, 14) || 'Player'
+  )
+}
+const fail = (error) => ({ error })
+const age = 36000
+const encode = (s) => new TextEncoder().encode(s)
+async function checkPass(pass, salt) {
+  const material = await crypto.subtle.importKey('raw', encode(pass), 'PBKDF2', false, ['deriveBits'])
+  const hash = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: encode(salt), iterations: 65000 },
+    material,
+    256,
+  )
+  return Array.from(new Uint8Array(hash))
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')
+}
+
+function unpack(q) {
+  return { ...q, hat: Math.floor(q.skin / 100), skin: q.skin % 100 }
+}
+// One stable, hashed browser identity per profile. The database handles
+// name collisions, including two players racing to claim the same spelling.
+async function digestId(raw) {
+  const bytes = await crypto.subtle.digest('SHA-256', encode(raw))
+  return Array.from(new Uint8Array(bytes), (n) => n.toString(16).padStart(2, '0')).join('')
+}
+const validTag = (s) => typeof s === 'string' && /^[A-Za-z0-9_]{1,14}$/.test(s)
+const bannedReply = (row) => ({ error: 'Banned', until: Number(row.banned), reason: row.reason })
+async function profileRequest(db, b, id, now, sq, all) {
+  const query = async (sql, ...args) => (db.scores ? db.scores.query(sql, args) : all(sql, ...args))
+  const first = async (sql, ...args) => (await query(sql, ...args))[0]
+  const write = async (sql, ...args) => (db.scores ? db.scores.query(sql, args) : sq(sql, ...args).run())
+  const lookup = () => first('SELECT * FROM survivors WHERE id=?', id)
+  const adminSeal = () => digestId('owner/' + id + '/' + db.pin)
+  const owner = async (u) => !!(db.pin && u?.handle === 'jasem' && u.seal && u.seal === (await adminSeal()))
+  if (b.op === 'board') {
+    const sort = ['wave', 'balance', 'kills'].includes(b.sort) ? b.sort : 'wave'
+    const page = bound(b.page, 0, 1000000)
+    const rows = await query(
+      'SELECT name,wave,kills,balance FROM survivors ORDER BY ' +
+        sort +
+        ' DESC,handle ASC LIMIT 26 OFFSET ?',
+      page * 25,
+    )
+    return { list: rows.slice(0, 25), more: rows.length > 25, page, storage: db.storage || 'hosted' }
+  }
+  let u = await lookup()
+  if (Number(u?.banned) > now) return bannedReply(u)
+  if (b.op === 'claim') {
+    if (!validTag(b.name)) return fail('Use 1–14 letters, numbers or underscores.')
+    let name = b.name,
+      handle = name.toLowerCase(),
+      seal = ''
+    if (u?.handle === 'jasem' && handle !== 'jasem')
+      return fail('This device is linked to the owner account.')
+    if (handle === 'jasem') {
+      if (!db.pin) return fail('The owner needs to set the server code first.')
+      if (!(await owner(u))) {
+        if (!b.code) return { challenge: true }
+        const rate = await sq("SELECT * FROM news6 WHERE k='tries'").first()
+        if (rate && now - rate.stamp < 900000 && +rate.body >= 5)
+          return fail('Too many attempts. Wait 15 minutes.')
+        if (typeof b.code !== 'string' || b.code !== db.pin) {
+          await sq(
+            "INSERT INTO news6(k,stamp,body) VALUES ('tries',?, '1') ON CONFLICT(k) DO UPDATE SET stamp=CASE WHEN stamp<? THEN excluded.stamp ELSE stamp END,body=CASE WHEN stamp<? THEN '1' ELSE CAST(body AS INTEGER)+1 END",
+            now,
+            now - 900000,
+            now - 900000,
+          ).run()
+          return fail('Incorrect owner code.')
+        }
+        const current = await first("SELECT id FROM survivors WHERE handle='jasem'")
+        if (current && current.id !== id) return fail('The owner account is linked to another browser.')
+        await sq("DELETE FROM news6 WHERE k='tries'").run()
+      }
+      name = 'jasem'
+      seal = await adminSeal()
+    }
+    if (!u || u.name !== name || seal !== u.seal) {
+      try {
+        await write(
+          'INSERT INTO survivors(id,handle,name,seal,updated) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET handle=excluded.handle,name=excluded.name,seal=excluded.seal,updated=excluded.updated',
+          id,
+          handle,
+          name,
+          seal,
+          now,
+        )
+      } catch (e) {
+        if (await first('SELECT id FROM survivors WHERE handle=?', handle))
+          return fail('That username is taken. Try another.')
+        throw e
+      }
+      u = await lookup()
+    }
+    return { name: u.name, admin: await owner(u) }
+  }
+  if (!u) return fail('Choose your username first.')
+  if (b.op === 'daily') {
+    // One conditional write covers both progress and the balance, even across tabs.
+    // Keep these deposits separate from lifetime match earnings, just like owner grants.
+    const day = Math.floor(now / 86400000)
+    let paid = 0
+    if (b.day === day && u.daily_day < day) {
+      const reward = dailyValues[u.daily_count % dailyValues.length]
+      const updated = await first(
+        'UPDATE survivors SET daily_day=?,daily_count=daily_count+1,balance=balance+?,updated=? WHERE id=? AND daily_day<? AND daily_count=? AND balance<=? AND banned<=? RETURNING *',
+        day,
+        reward,
+        now,
+        id,
+        day,
+        u.daily_count,
+        999999999 - reward,
+        now,
+      )
+      u = updated || (await lookup())
+      if (u.banned > now) return bannedReply(u)
+      if (updated) paid = reward
+      else if (u.daily_day < day) return fail('Spend some trophies to make room for this reward.')
+    }
+    return { daily: dailyStatus(u, now), paid, balance: u.balance, earned: u.earned, spent: u.spent }
+  }
+  if (b.op === 'admin') {
+    if (!(await owner(u))) return fail('Owner only.')
+    const clean = (v) =>
+      String(v || '')
+        .replace(/[\x00-\x1f\u202a-\u202e]/g, ' ')
+        .trim()
+        .slice(0, 140)
+    const target = String(b.target || '').toLowerCase()
+    const n = Number(b.amount)
+    if (b.action === 'broadcast') {
+      const msg = clean(b.text)
+      if (!msg) return fail('Enter a message.')
+      await sq(
+        "INSERT INTO news6(k,stamp,body) VALUES('world',?,?) ON CONFLICT(k) DO UPDATE SET stamp=excluded.stamp,body=excluded.body",
+        now,
+        msg,
+      ).run()
+      return { ok: true }
+    }
+    if (b.action === 'list')
+      return {
+        live: await all(
+          'SELECT name FROM live6 WHERE playing=1 AND ts>? AND id<>? ORDER BY name LIMIT 100',
+          now - 12000,
+          id,
+        ),
+      }
+    if (!validTag(target)) return fail('Enter a player name.')
+    if (b.action === 'watch') {
+      const row = await sq(
+        'UPDATE live6 SET watch=? WHERE lower(name)=? AND ts>? AND playing=1 RETURNING scene',
+        now + 3500,
+        target,
+        now - 12000,
+      ).first()
+      return row ? { frame: row.scene } : fail('That match has ended.')
+    }
+    const other = await first('SELECT id FROM survivors WHERE handle=?', target)
+    if (!other) return fail('Player not found.')
+    if (['set', 'pay', 'remove'].includes(b.action)) {
+      if (!Number.isInteger(n) || n < 0 || n > 999999999)
+        return fail('Enter a whole amount between 0 and 999,999,999.')
+      const expr =
+        b.action === 'set'
+          ? '?'
+          : b.action === 'remove'
+            ? 'CASE WHEN balance < ? THEN 0 ELSE balance-? END'
+            : 'CASE WHEN balance > 999999999-? THEN 999999999 ELSE balance+? END'
+      const a = await first(
+        'UPDATE survivors SET balance=' + expr + ' WHERE id=? RETURNING balance',
+        ...(b.action === 'set' ? [n] : [n, n]),
+        other.id,
+      )
+      return { ok: true, balance: a.balance }
+    }
+    if (b.action === 'ban' || b.action === 'unban') {
+      if (target === 'jasem') return fail('Cannot ban the owner.')
+      if (b.action === 'ban' && (!clean(b.text) || !Number.isInteger(n) || n < 1 || n > 525600))
+        return fail('Enter a reason and 1 to 525600 minutes.')
+      const until = b.action === 'ban' ? now + n * 60000 : 0
+      await write(
+        'UPDATE survivors SET banned=?,reason=? WHERE id=?',
+        until,
+        until ? clean(b.text) : '',
+        other.id,
+      )
+      await sq('DELETE FROM live6 WHERE id=?', other.id).run()
+      await sq('DELETE FROM plaza7 WHERE id=?', other.id).run()
+      if (until) {
+        db.relay?.kick(other.id)
+        await sq('DELETE FROM rooms WHERE owner=?', other.id).run()
+        await sq('DELETE FROM members WHERE user=?', other.id).run()
+      }
+      return { ok: true }
+    }
+    return fail('Unknown action.')
+  }
+  if (b.op === 'sync') {
+    // Monotone lifetime counters make a retry idempotent. Owner balance edits
+    // stay separate from client earnings so a stale tab cannot reverse them.
+    const wave = bound(b.wave, 0, 5000),
+      kills = bound(b.kills, 0, 100000000),
+      earned = bound(b.earned, 0, 999999999),
+      spent = bound(b.spent, 0, 999999999)
+    if (wave > u.wave || kills > u.kills || earned > u.earned || spent > u.spent) {
+      await write(
+        'UPDATE survivors SET wave=CASE WHEN wave<? THEN ? ELSE wave END,kills=CASE WHEN kills<? THEN ? ELSE kills END,balance=balance+(?-earned)-(?-spent),earned=?,spent=?,updated=? WHERE id=? AND earned<=? AND spent<=? AND balance+(?-earned)>=(?-spent) AND balance+(?-earned)-(?-spent)<=999999999',
+        wave,
+        wave,
+        kills,
+        kills,
+        earned,
+        spent,
+        earned,
+        spent,
+        now,
+        id,
+        earned,
+        spent,
+        earned,
+        spent,
+        earned,
+        spent,
+      )
+      u = await lookup()
+    }
+    const playing = b.playing ? 1 : 0
+    const live = await sq(
+      "INSERT INTO live6(id,name,ts,playing,scene) VALUES(?,?,?,?,'') ON CONFLICT(id) DO UPDATE SET ts=excluded.ts,name=excluded.name,playing=excluded.playing,scene=CASE WHEN excluded.playing=0 OR watch<? THEN '' ELSE scene END RETURNING watch",
+      id,
+      u.name,
+      now,
+      playing,
+      now,
+    ).first()
+    const news = await sq("SELECT stamp,body FROM news6 WHERE k='world' AND stamp>? ", now - 45000).first()
+    return {
+      name: u.name,
+      admin: await owner(u),
+      daily: dailyStatus(u, now),
+      balance: u.balance,
+      earned: u.earned,
+      spent: u.spent,
+      wave: u.wave,
+      kills: u.kills,
+      news,
+      watching: !!playing && live.watch > now,
+    }
+  }
+  return { verified: u.name }
+}
+
+export async function handle(db, b, link = null) {
+  const now = Date.now()
+  if (b.op === 'ping') return { live: true }
+  const sq = (s, ...params) => db.prepare(s).bind(...params)
+  const all = async (...args) => (await sq(...args).all()).results
+  if (b.op === 'news')
+    return {
+      news: await sq("SELECT stamp,body FROM news6 WHERE k='world' AND stamp>? ", now - 45000).first(),
+    }
+  if (!/^[a-f0-9]{48}$/.test(String(b.key))) return fail('Profile not found.')
+  const id = link?.id || (await digestId(b.key))
+  if (link) link.id = id
+  // Presence is short lived. Only verified profile syncs supply display names.
+  if (b.op === 'depart') {
+    db.relay?.depart(id)
+    await sq('DELETE FROM plaza7 WHERE id=?', id).run()
+    return { ok: true }
+  }
+  if (b.op === 'decline') {
+    await sq('DELETE FROM invites7 WHERE recipient=? AND room=?', id, String(b.room)).run()
+    return { ok: true }
+  }
+  if (b.op === 'say') {
+    const body = String(b.text || '')
+      .replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g, ' ')
+      .trim()
+      .slice(0, 72)
+    const source = await sq('SELECT zone,name FROM plaza7 WHERE id=? AND ts>?', id, now - 5500).first()
+    if (!source || !body || (b.zone && b.zone !== source.zone))
+      return fail('Connecting to chat. Try again in a moment.')
+    await sq('DELETE FROM speech7 WHERE ts<?', now - 30000).run()
+    const ok = await sq(
+      'INSERT INTO speech7(id,zone,body,ts) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body,ts=excluded.ts,zone=excluded.zone WHERE speech7.ts<?',
+      id,
+      source.zone,
+      body,
+      now,
+      now - 1300,
+    ).run()
+    if (!ok.meta.changes) return fail('Give it a second before chatting again.')
+    await sq('DELETE FROM chatter71 WHERE ts<?', now - 30000).run()
+    await sq(
+      'INSERT INTO chatter71(zone,name,body,ts) VALUES(?,?,?,?)',
+      source.zone,
+      source.name,
+      body,
+      now,
+    ).run()
+    db.relay?.chat(source.zone, source.name, body, now)
+    return { body, ts: now }
+  }
+  if (b.op === 'presence') {
+    const person =
+      link?.verifiedUntil > now
+        ? link.person
+        : await sq('SELECT name FROM live6 WHERE id=? AND ts>? AND playing=0', id, now - 14500).first()
+    if (!person) return { waiting: true }
+    if (link && !(link.verifiedUntil > now)) {
+      link.person = person
+      link.verifiedUntil = now + 1000
+    }
+    const zone = b.zone === 'shop' ? 'shop' : 'lobby'
+    const pose = JSON.stringify([
+      bound(b.x * 100, -1500, 61500) / 100,
+      bound(b.y * 100, 18000, 34000) / 100,
+      b.dir === -1 ? -1 : 1,
+      b.run ? 1 : 0,
+      bound(b.hero, 0, 17),
+      bound(b.skin, 0, 20),
+      bound(b.hat, 0, 10),
+      bound(b.pet, 0, 20),
+      bound(b.vx, -130, 130),
+      bound(b.vy, -130, 130),
+    ])
+    const self = {
+      name: person.name,
+      zone,
+      pose,
+      ts: now,
+      clock: bound(b.stamp, 0, Number.MAX_SAFE_INTEGER),
+    }
+    if (db.relay) db.relay.presence(id, self, link, bound(b.stamp, 0, Number.MAX_SAFE_INTEGER))
+    else
+      await sq(
+        'INSERT OR REPLACE INTO plaza7 (id,name,zone,pose,ts) VALUES(?,?,?,?,?)',
+        id,
+        person.name,
+        zone,
+        pose,
+        now,
+      ).run()
+    if (link) return null
+    const people = db.relay
+      ? db.relay.people(id, zone, now)
+      : await all(
+          'SELECT name,pose,ts FROM plaza7 WHERE zone=? AND ts>? AND id<>? ORDER BY ts DESC LIMIT 80',
+          zone,
+          now - 5400,
+          id,
+        )
+    const lines = (
+      await all(
+        'SELECT seq,name,body,ts FROM chatter71 WHERE zone=? AND seq>? AND ts>? ORDER BY seq DESC LIMIT 24',
+        zone,
+        bound(b.after, 0, Number.MAX_SAFE_INTEGER),
+        now - 30000,
+      )
+    ).reverse()
+    const invite = await sq(
+      "SELECT i.room,i.inviter AS name,r.title,r.stage,i.ts FROM invites7 i JOIN rooms r ON i.room=r.code AND i.sender=r.owner WHERE i.recipient=? AND i.ts>? AND r.mode='lobby' AND r.ts>? ORDER BY i.ts DESC LIMIT 1",
+      id,
+      now - 30000,
+      now - 12000,
+    ).first()
+    return { people, lines, now, invite, realtime: !!db.realtime }
+  }
+  if (b.op === 'observe') {
+    const data = typeof b.frame === 'string' ? b.frame : ''
+    if (data.length > 58000) return fail('Frame too large.')
+    const result = await sq(
+      'UPDATE live6 SET scene=? WHERE id=? AND playing=1 AND watch>?',
+      data,
+      id,
+      now,
+    ).run()
+    return { watching: !!result.meta.changes }
+  }
+  let name = ''
+  if (!['push', 'pull', 'move', 'leave', 'lobby', 'chat', 'list', 'launch', 'invite'].includes(b.op)) {
+    const result = await profileRequest(db, b, id, now, sq, all)
+    if (!result.verified) return result
+    name = result.verified
+  }
+  let room = String(b.room || '').toUpperCase(),
+    hero = bound(b.hero, 0, 17),
+    skin = bound(b.skin, 0, 20),
+    pet = bound(b.pet, 0, 20)
+  skin += 100 * bound(b.hat, 0, 10)
+  const pass = String(b.password || '').slice(0, 48),
+    effect = bound(b.effect, 0, 20)
+  if (b.op === 'list') {
+    let list = await all(
+      "SELECT r.code,r.title,r.stage,(r.secret!='') AS locked,m.name AS host,(SELECT count(*) FROM members u WHERE u.room=r.code AND u.ts>?) AS size FROM rooms r JOIN members m ON m.room=r.code AND m.slot=0 WHERE r.mode='lobby' AND r.ts>? ORDER BY r.ts DESC LIMIT 40",
+      now - 16000,
+      now - 12000,
+    )
+    return { list }
+  }
+  if (b.op === 'create') {
+    if (b.locked && pass.trim().length < 4) return fail('Choose a room password of 4 to 48 characters.')
+    let title = String(b.title || '')
+      .replace(/[^\p{L}\p{N} ._'-]/gu, '')
+      .trim()
+      .slice(0, 22)
+    if (!title) return fail('Give your party a name.')
+    let count = await sq(
+      "SELECT count(*) n FROM rooms WHERE owner=? AND mode='lobby' AND ts>?",
+      id,
+      now - 12000,
+    ).first()
+    if (count.n >= 1) return fail('Another party is active. Close it or wait a few seconds.')
+    await sq('DELETE FROM invites7 WHERE ts<?', now - 65000).run()
+    await sq('DELETE FROM plaza7 WHERE ts<?', now - 90000).run()
+    await sq('DELETE FROM messages WHERE ts<?', now - 600000).run()
+    await sq(
+      "DELETE FROM members WHERE ts<? AND room NOT IN (SELECT code FROM rooms WHERE ts>=? AND mode='play')",
+      now - 90000,
+      now - 90000,
+    ).run()
+    await sq('DELETE FROM rooms WHERE ts<?', now - 90000).run()
+    let letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+    room = Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => letters[n % letters.length]).join(
+      '',
+    )
+    let secret = b.locked ? await checkPass(pass, room) : ''
+    await sq(
+      "INSERT INTO rooms (code,owner,ts,mode,frame,title,secret,stage) VALUES (?,?,?,'lobby','',?,?,?)",
+      room,
+      id,
+      now,
+      title,
+      secret,
+      bound(b.stage, 0, 5),
+    ).run()
+    await sq(
+      "INSERT INTO members (room,slot,user,name,hero,skin,pet,effect,ts,input) VALUES (?,0,?,?,?,?,?,?,?,'{}')",
+      room,
+      id,
+      name,
+      hero,
+      skin,
+      pet,
+      effect,
+      now,
+    ).run()
+    db.relay?.depart(id)
+    await sq('DELETE FROM plaza7 WHERE id=?', id).run()
+    return { realtime: !!db.realtime, room, slot: 0 }
+  }
+  if (!/^[A-Z2-9]{6}$/.test(room)) return fail('Enter a six-character party code.')
+  if (b.op === 'move') {
+    if (!db.relay) return fail('Movement requires a live party.')
+    const moves = db.relay.move(room, id, b, now, link)
+    return link ? null : { moves: moves || [] }
+  }
+  if (b.op === 'push') {
+    let data = typeof b.frame === 'string' ? b.frame : ''
+    if (!data || data.length > 96000) return fail('Frame too large.')
+    let mode = b.end ? 'end' : 'play'
+    if (db.relay) return db.relay.push(room, id, data, mode, now, link, b.arena)
+    const changed = await sq(
+      "UPDATE rooms SET ts=?,mode=?,frame=? WHERE code=? AND owner=? AND mode!='end' AND ts>?",
+      now,
+      mode,
+      data,
+      room,
+      id,
+      now - age,
+    ).run()
+    if (!changed.meta.changes) return fail('This party has closed.')
+    return {
+      inputs: await all(
+        'SELECT slot,input,ts FROM members WHERE room=? AND slot>0 AND ts>?',
+        room,
+        now - 14000,
+      ),
+    }
+  }
+  if (b.op === 'pull') {
+    const input = b.input || {}
+    let safe = {
+      wave: bound(input.wave, 0, 5000),
+      px: bound(input.px * 100, 0, 360000) / 100,
+      py: bound(input.py * 100, 0, 110000) / 100,
+      x: bound(input.x * 100, -100, 100) / 100,
+      y: bound(input.y * 100, -100, 100) / 100,
+      fire: !!input.fire,
+      a: Number.isFinite(input.a) ? input.a : 0,
+      dash: bound(input.dash, 0, 999999),
+      cast: bound(input.cast, 0, 999999),
+      tap: bound(input.tap, 0, 999999),
+    }
+    if (Array.isArray(input.order) && input.order.length === 7) {
+      const [seq, slot, kind, mod, x, y, rot] = input.order
+      safe.order = [
+        bound(seq, 1, 1e6),
+        bound(slot, 0, 7),
+        bound(kind, 1, 3),
+        bound(mod, 0, 7),
+        bound(x, 0, 3600),
+        bound(y, 0, 1100),
+        !!rot,
+      ]
+    }
+    if (Array.isArray(input.skills) && input.skills.length === 8)
+      safe.skills = input.skills.map((v, i) => bound(v, 0, i < 5 ? 3 : 4))
+    if (db.relay) return db.relay.pull(room, id, safe, now, link)
+    let change = await sq(
+      'UPDATE members SET ts=?,input=? WHERE room=? AND user=? AND slot>0',
+      now,
+      JSON.stringify(safe),
+      room,
+      id,
+    ).run()
+    if (!change.meta.changes) return fail('You left this party.')
+    let row = await sq('SELECT mode,frame FROM rooms WHERE code=? AND ts>?', room, now - age).first()
+    return row || fail('The host is offline.')
+  }
+  let r = await sq('SELECT owner,mode,ts,secret,title,stage FROM rooms WHERE code=?', room).first()
+  if (!r || r.ts < now - age) return fail('Party expired or code not found.')
+  const host = r.owner === id
+  if (b.op === 'chat') {
+    const me = await sq(
+      'SELECT slot,name FROM members WHERE room=? AND user=? AND (slot=0 OR ts>?)',
+      room,
+      id,
+      now - age,
+    ).first()
+    if (!me) return fail('This is a party-only chat.')
+    let text = String(b.text || '')
+      .replace(/[\u0000-\u001f\u202a-\u202e]/g, ' ')
+      .trim()
+      .slice(0, 120)
+    if (text) {
+      const last = await sq(
+        'SELECT ts FROM messages WHERE room=? AND slot=? ORDER BY seq DESC LIMIT 1',
+        room,
+        me.slot,
+      ).first()
+      if (last && now - last.ts < 600) return fail('Wait a second to send again.')
+      await sq(
+        'INSERT INTO messages(room,slot,name,message,ts) VALUES(?,?,?,?,?)',
+        room,
+        me.slot,
+        me.name,
+        text,
+        now,
+      ).run()
+    }
+    return {
+      messages: (
+        await all(
+          'SELECT seq,slot,name,message FROM messages WHERE room=? AND seq>? AND ts>? ORDER BY seq DESC LIMIT 30',
+          room,
+          bound(b.after, 0, Number.MAX_SAFE_INTEGER),
+          now - 600000,
+        )
+      ).reverse(),
+    }
+  }
+  if (b.op === 'invite') {
+    const member = await sq(
+      'SELECT name FROM members WHERE user=? AND room=? AND (slot=0 OR ts>?)',
+      id,
+      room,
+      now - 16000,
+    ).first()
+    if (r.mode !== 'lobby' || !member) return fail('Join the party before inviting players.')
+    const target = await sq(
+      'SELECT id FROM plaza7 WHERE name=? AND ts>? AND id<>?',
+      String(b.target),
+      now - 5400,
+      id,
+    ).first()
+    if (!target) return fail('Player left the lobby.')
+    const recent = await sq(
+      'SELECT ts FROM invites7 WHERE recipient=? AND sender=?',
+      target.id,
+      r.owner,
+    ).first()
+    if (recent && recent.ts > now - 10000) return fail('Already invited. Give them a moment.')
+    await sq(
+      'INSERT OR REPLACE INTO invites7(recipient,sender,inviter,room,ts) VALUES(?,?,?,?,?)',
+      target.id,
+      r.owner,
+      member.name,
+      room,
+      now,
+    ).run()
+    return { ok: true }
+  }
+  if (b.op === 'leave') {
+    db.relay?.leave(room, id)
+    if (host) {
+      await sq('DELETE FROM messages WHERE room=?', room).run()
+      await sq('DELETE FROM rooms WHERE code=?', room).run()
+      await sq('DELETE FROM members WHERE room=?', room).run()
+    } else await sq('DELETE FROM members WHERE room=? AND user=?', room, id).run()
+    return { ok: true }
+  }
+  if (b.op === 'join') {
+    if (r.mode !== 'lobby') return fail('That run has already started.')
+    const ticket = await sq(
+      'SELECT ts FROM invites7 WHERE recipient=? AND sender=? AND room=? AND ts>?',
+      id,
+      r.owner,
+      room,
+      now - 30000,
+    ).first()
+    if (!ticket && r.secret && (await checkPass(pass, room)) !== r.secret)
+      return fail('Incorrect party password.')
+    if (host) return fail('Use a different browser or device to join your own room.')
+    await sq('DELETE FROM members WHERE room=? AND slot>0 AND ts<?', room, now - 16000).run()
+    let occupied = await all('SELECT user,slot FROM members WHERE room=?', room)
+    let found = occupied.find((x) => x.user === id)
+    if (found) {
+      await sq(
+        'UPDATE members SET name=?,hero=?,skin=?,pet=?,effect=?,ts=? WHERE room=? AND user=?',
+        name,
+        hero,
+        skin,
+        pet,
+        effect,
+        now,
+        room,
+        id,
+      ).run()
+      return { realtime: !!db.realtime, room, slot: found.slot }
+    }
+    let slot = [1, 2, 3].find((n) => !occupied.some((m) => m.slot === n))
+    if (!slot) return fail('This party is full.')
+    let joined = await sq(
+      "INSERT OR IGNORE INTO members (room,slot,user,name,hero,skin,pet,effect,ts,input) SELECT ?,?,?,?,?,?,?,?,?,'{}' WHERE EXISTS(SELECT code FROM rooms WHERE code=? AND mode='lobby')",
+      room,
+      slot,
+      id,
+      name,
+      hero,
+      skin,
+      pet,
+      effect,
+      now,
+      room,
+    ).run()
+    if (!joined.meta.changes) return fail('Party changed. Try joining again.')
+    if (ticket) await sq('DELETE FROM invites7 WHERE recipient=? AND room=?', id, room).run()
+    db.relay?.depart(id)
+    await sq('DELETE FROM plaza7 WHERE id=?', id).run()
+    return { realtime: !!db.realtime, room, slot }
+  }
+  if (b.op === 'launch') {
+    if (!host || r.mode !== 'lobby') return fail('Only the host can start the run.')
+    let changed = await sq(
+      "UPDATE rooms SET mode='loading',ts=? WHERE code=? AND mode='lobby' AND EXISTS(SELECT 1 FROM members WHERE room=? AND slot>0 AND ts>?)",
+      now,
+      room,
+      room,
+      now - 16000,
+    ).run()
+    if (!changed.meta.changes) return fail('Wait for a second player to join.')
+    let players = await all(
+      'SELECT user,slot,name,hero,skin,pet,effect FROM members WHERE room=? AND ts>? ORDER BY slot',
+      room,
+      now - 16000,
+    )
+    db.relay?.launch(room, id, players, now)
+    return { players: players.map(({ user, ...q }) => unpack(q)) }
+  }
+  if (b.op !== 'lobby') return fail('Unknown request.')
+  let ok = await sq('UPDATE members SET ts=? WHERE room=? AND user=?', now, room, id).run()
+  if (!ok.meta.changes) return fail('Please rejoin this party.')
+  if (host) await sq('UPDATE rooms SET ts=? WHERE code=?', now, room).run()
+  let players = await all(
+    'SELECT slot,name,hero,skin,pet,effect FROM members WHERE room=? AND ts>? ORDER BY slot',
+    room,
+    now - 16000,
+  )
+  const nearby =
+    players.length < 4
+      ? await all(
+          'SELECT name,zone FROM plaza7 WHERE ts>? AND id NOT IN(SELECT user FROM members WHERE room=?) ORDER BY name',
+          now - 5400,
+          room,
+        )
+      : []
+  return {
+    nearby,
+    players: players.map(unpack),
+    mode: r.mode,
+    title: r.title,
+    stage: r.stage,
+    locked: !!r.secret,
+  }
+}
+export async function api(request, db) {
+  const send = (body) => Response.json(body, { headers: { 'Cache-Control': 'no-store' } })
+  if (request.method !== 'POST' || !request.headers.get('content-type')?.startsWith('application/json'))
+    return send(fail('Use the game client.'))
+  try {
+    if (Number(request.headers.get('content-length')) > 106000) return send(fail('Request too large.'))
+    let raw = await request.text()
+    if (raw.length > 105000) return send(fail('Request too large.'))
+    return send(await handle(db, JSON.parse(raw)))
+  } catch {
+    return send(fail('Server busy. Please retry.'))
+  }
+}
