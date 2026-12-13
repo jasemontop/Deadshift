@@ -1,0 +1,180 @@
+// World coordinates use feet for positioning and the torso for aiming.
+let trigger = null,
+  pending = null,
+  look = null
+function aimAngle() {
+  if (trigger?.stick) return trigger.a
+  let pt = aim || look
+  if (!pt) return p.dir === 1 ? p.face : Math.PI - p.face
+  let nearest = null,
+    dd = 1e6
+  for (let z of G.zs) {
+    if (z.hp <= 0) continue
+    let offset = z.boss ? 36 : z.id === 3 ? 20 : 14 * z.scale
+    let d = hypot(pt.x - z.x, pt.y - (z.y - offset))
+    if (d < z.r + 6 && d < dd) {
+      nearest = z
+      dd = d
+    }
+  }
+  return nearest ? angle(p, nearest) : atan2(pt.y - p.y + 10, pt.x - p.x)
+}
+function faceDir(unit, a) {
+  unit.dir = cos(a) < 0 ? -1 : 1
+  unit.face = atan2(sin(a), abs(cos(a)))
+}
+function supportShot(from, to, id, mul) {
+  let a = angle(from, to),
+    c = heroes[id].color
+  faceDir(from, a)
+  from.kick = 1
+  G.shots.push({
+    x: from.x,
+    y: from.y,
+    vx: cos(a) * 346,
+    vy: sin(a) * 346,
+    n: heroes[id].atk * mul,
+    pierce: 0,
+    c,
+    hit: [],
+    life: 0.85,
+    aux: true,
+  })
+  G.bits.push({ type: 'flash', x: from.x + cos(a) * 12, y: from.y - 9 + sin(a) * 12, t: a, l: 0.075, c })
+}
+function shoot(a) {
+  let w = weapon(),
+    t = p.tier,
+    c = tint(p.skin) || w.color,
+    n = w.power * p.damage
+  faceDir(p, a)
+  p.kick = 1
+  p.gun = w.cd / (heroes[sel].base === 1 && t ? 1.12 : 1)
+  const boost = sel === 1 && p.powerT > 0
+  if (boost) p.gun *= 0.46
+  p.energy = min(100, p.energy + w.cd * 2.7)
+  p.shotNo = (p.shotNo || 0) + 1
+  let x = p.x + cos(a) * 12,
+    y = p.y - 10 + sin(a) * 12
+  G.bits.push({ type: 'flash', x, y, t: a, l: 0.08, c })
+  fx(t ? 'tier' + (t > 8 ? [3, 5, 7][(t - 9) % 3] : t) : 'shot' + heroes[sel].base)
+  function bolt(angle, mul = 1, offset = 0, through = 0) {
+    let crit = rand() < 0.08
+    G.shots.push({
+      x: p.x + cos(angle) * 4 - sin(angle) * offset,
+      y: p.y + sin(angle) * 4 + cos(angle) * offset,
+      effect: p.effect,
+      skin: p.skin,
+      vx: cos(angle) * (t >= 3 ? 512 : 425),
+      vy: sin(angle) * (t >= 3 ? 512 : 425),
+      base: heroes[sel].base,
+      n: n * mul * (crit ? 1.75 : 1),
+      c,
+      crit,
+      tier: t,
+      life: 2,
+      hit: [],
+      pierce: through + (boost ? 3 : 0),
+    })
+  }
+  function beam(angle, mul = 1) {
+    let end = { x: p.x + cos(angle) * 840, y: p.y + sin(angle) * 840 }
+    ray({ x, y }, end, c)
+    for (let z of G.zs) {
+      let dx = z.x - p.x,
+        dy = z.y - p.y,
+        f = dx * cos(angle) + dy * sin(angle)
+      if (f >= -5 && f < 840 && abs(dx * sin(angle) - dy * cos(angle)) < z.r + 5) {
+        impact(z, { n: n * mul, tier: t, c, crit: false })
+        if (!t) z.slow = 1.4
+      }
+    }
+  }
+  if (t === 0) {
+    if (heroes[sel].base === 0) beam(a)
+    else bolt(a)
+  }
+  if (t === 1) {
+    bolt(a, 1, -3)
+    bolt(a, 1, 3)
+  }
+  if (t === 2) {
+    bolt(a)
+    for (let f of [-2, -1, 1, 2]) bolt(a + f * 0.145, 0.28)
+  }
+  if (t === 3) bolt(a)
+  if (t === 4) {
+    beam(a)
+    G.shake = 1.3
+  }
+  if (t === 5) bolt(a)
+  if (t === 6) {
+    beam(a)
+    beam(a + 0.175, 0.56)
+    beam(a - 0.175, 0.56)
+  }
+  if (t === 7) bolt(a, 1, 0, 1)
+  if (t === 8) bolt(a)
+  if (t > 8) {
+    let mode = (t - 9) % 3
+    bolt(a, 1, 0, mode === 2 ? 1 : 0)
+    if (mode === 1) {
+      bolt(a - 0.24, 0.35)
+      bolt(a + 0.24, 0.35)
+    }
+  }
+}
+function impact(z, s) {
+  let { tier: t, n, c, crit, base = heroes[sel].base } = s
+  damage(z, n, crit)
+  if (s.aux) return
+  if (base === 0) z.slow = 1.05
+  let jumps =
+    t === 3 || (t > 8 && (t - 9) % 3 === 0) ? 3 : t === 7 ? 1 : base === 2 && !t ? 2 : base === 2 ? 1 : 0
+  let node = z,
+    hit = [z]
+  for (let i = 0; i < jumps; i++) {
+    let next = closest(node, hit, 110)
+    if (!next) break
+    ray({ x: node.x, y: node.y - 9 }, next, c, 'bolt')
+    hit.push(next)
+    node = next
+    damage(next, n * (t === 3 ? 0.78 : !t ? 0.72 : 0.44))
+  }
+  if (t === 5 || t >= 8) {
+    let r = t >= 8 ? 70 : 37
+    if (t >= 8)
+      for (let m of G.zs)
+        if (!m.boss && !m.nest && near(m, z, 100)) {
+          m.x += (z.x - m.x) * 0.52
+          m.y += (z.y - m.y) * 0.52
+        }
+    explode(z.x, z.y, r, n * 0.68, c)
+    shock(z.x, z.y - 7, r, c)
+  }
+}
+function bounty(z) {
+  if (z.nest) return 82
+  if (z.small) return 3
+  return round(
+    [6, 9, 15, 32, 17, 13, 160, 260, 400, 650, 11, 19, 24, 20, 28, 22, 32, 26][z.id] *
+      (z.target ? 3 : 1) *
+      (1 + 0.035 * (G.wave - 1)),
+  )
+}
+function award(z) {
+  let n = bounty(z) * (G.doubleUntil > G.total ? 2 : 1)
+  G.coins += n
+  G.earned += n
+  gainScore(n * 5)
+  G.streak = G.chainTime > 0 ? G.streak + 1 : 1
+  G.chainTime = 1.7
+  G.bestChain = max(G.bestChain, G.streak)
+  coinDrop(z, n)
+  if (G.streak % 5 === 0) {
+    fx('coin')
+    gainScore(G.streak * 5)
+    circleFX(z.x, z.y, 31, '#ffc444')
+  }
+  if (G.t > 1.5 && G.chainTime && G.streak % 10 === 0) G.shake = max(G.shake, 2)
+}
