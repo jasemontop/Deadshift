@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="application-name" content="Deadshift"><meta name="apple-mobile-web-app-title" content="Deadshift"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#211b39"><link rel="icon" type="image/png" href="data:image/png;base64,ICONDATA"><link rel="apple-touch-icon" href="./apple-touch-icon.png"><link rel="manifest" href="./manifest.webmanifest"><title>Deadshift — Zombie Survival</title>
+<!--FONTLICENSE--><style>
+@font-face{font-family:Game;src:url(data:font/ttf;base64,FONTDATA) format('truetype');font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:none}
+html,body{margin:0;overflow:hidden;height:100%;background:#17132d;color:#fff7ed;font:normal 5.4rem/1 Game,monospace}
+html{font-size:1vh}
+body{--yellow:#ffda40;--ink:#100e21;--lav:#c9c6ea;--edge:.56rem;--clip:polygon(0 1.2rem,.6rem 1.2rem,.6rem .6rem,1.2rem .6rem,1.2rem 0,calc(100% - 1.2rem) 0,calc(100% - 1.2rem) .6rem,calc(100% - .6rem) .6rem,calc(100% - .6rem) 1.2rem,100% 1.2rem,100% calc(100% - 1.2rem),calc(100% - .6rem) calc(100% - 1.2rem),calc(100% - .6rem) calc(100% - .6rem),calc(100% - 1.2rem) calc(100% - .6rem),calc(100% - 1.2rem) 100%,1.2rem 100%,1.2rem calc(100% - .6rem),.6rem calc(100% - .6rem),.6rem calc(100% - 1.2rem),0 calc(100% - 1.2rem));position:relative}
+[hidden]{display:none!important}
+canvas{image-rendering:pixelated}
+#view,#home,#hud,#veil{position:absolute;width:100%;height:100%;inset:0}
+button,input{font:inherit;color:inherit;border:0;background:none;outline:none;padding:0}
+button{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:1.4rem}
+button:enabled:hover{filter:brightness(1.22)}button:enabled:active{transform:translateY(.5rem)}
+button:focus-visible{outline:.45rem solid white;outline-offset:.4rem}button:disabled{opacity:.52;cursor:default}
+i{display:inline-flex;font-style:normal;align-items:center;justify-content:center}
+i canvas{width:100%;height:100%}
+.pixel{--bg:#302949;--light:#655676;--mid:#494061;--shadow:#1b1932;background:var(--bg);border:.58rem solid var(--ink);box-shadow:inset 0 .35rem var(--light),inset 0 -.7rem var(--shadow),inset .35rem 0 var(--mid),inset -.35rem 0 var(--mid);clip-path:var(--clip);text-shadow:0 .35rem var(--ink);padding:.25rem 1.8rem .7rem}
+.pixel:focus-visible{border-color:white}
+.square{height:6.9rem;width:7.25rem;padding:.2rem .2rem .6rem}
+.gold{--bg:#ffce2d;--light:#fff998;--mid:#ffed77;--shadow:#eb7917;color:#341932;font-size:5rem;text-shadow:0 .32rem #fff478;box-shadow:inset 0 .57rem var(--light),inset 0 -1.13rem var(--shadow),inset .58rem -.58rem var(--mid),inset -.58rem -.58rem var(--mid)}
+.gold:enabled:hover{filter:brightness(1.1)}
+#tools,.tools{position:absolute;display:flex;gap:1rem;top:2.6rem;right:2.8rem}
+#records{position:absolute;top:2.6rem;left:2.8rem}
+#prompt{position:absolute;top:24.4rem;width:100%;display:flex;align-items:center;justify-content:center;gap:1.7rem;letter-spacing:.27rem;font-size:3.85rem;text-shadow:0 .45rem #401c49,.26rem 0 #401c49,-.26rem 0 #401c49,0 -.25rem #401c49}
+#prompt:after,#prompt:before{content:"";width:9rem;height:.4rem;background:#ffde8a;box-shadow:0 .4rem #79385a}
+#prompt:before{background:linear-gradient(90deg,transparent,#ffe7a9)}#prompt:after{background:linear-gradient(-90deg,transparent,#ffe7a9)}
+#select{position:absolute;display:flex;left:50%;transform:translateX(-50%);top:30rem;height:39rem}
+.survivor{position:relative;display:block;width:var(--gap);text-align:center;text-shadow:0 .43rem #100e21,.24rem 0 #100e21,-.24rem 0 #100e21}
+.survivor b{position:absolute;display:block;bottom:3.4rem;width:100%;font-weight:400;letter-spacing:.12rem;font-size:4.7rem}
+.survivor[aria-pressed=true] b{color:var(--yellow)}
+.survivor span{display:block;position:absolute;bottom:.13rem;width:100%;font-size:3.2rem;letter-spacing:.035rem;color:#e6dff8}
+#join{position:absolute;width:min(46rem,84vw);top:72.35rem;left:50%;transform:translateX(-50%);display:grid;gap:1.45rem}
+#nameRow{height:7.55rem;display:flex;align-items:center;gap:1.3rem;background:#19152f;padding:.18rem 1.18rem .28rem 2rem;box-shadow:inset 0 0 0 .4rem #686080,inset 0 1rem #110f22}
+#nameRow:focus-within{box-shadow:inset 0 0 0 .4rem var(--yellow)}
+#username{font-size:3.94rem;min-width:0;flex:1;user-select:text;touch-action:auto;caret-color:var(--yellow)}
+#username::placeholder{color:#bbb4d6;opacity:1}
+#roll{height:5rem;width:5.15rem}#roll:hover{background:#403357}
+#go{height:9.7rem;font-size:6rem;gap:2rem;letter-spacing:.2rem;padding-bottom:.97rem}
+#foot{display:flex;position:absolute;bottom:3.4rem;left:2.8rem;right:2.8rem;justify-content:space-between;pointer-events:none}
+#foot button{height:6.85rem;font-size:3.34rem;pointer-events:auto}
+#veil{display:grid;place-items:center;background:#0a081ace;z-index:10;backdrop-filter:blur(.25rem)}
+.panel{position:relative;background:#221e3b;box-shadow:inset 0 0 0 .43rem #574b70,inset 0 1.1rem #7b6589,inset 0 -1.25rem #17142d;padding:4.5rem 4.6rem;text-align:center;width:min(82rem,96vw);max-height:96%;overflow-y:auto;scrollbar-width:thin;font-size:3.1rem;touch-action:pan-y}
+.panel *{touch-action:pan-y}
+@keyframes in{from{opacity:0;transform:translateY(1.15rem)}to{opacity:1;transform:translateY(0)}}.panel{animation:in .15s ease-out}
+.panel h1,.heading{font-size:6.1rem;color:var(--yellow);letter-spacing:.08rem;font-weight:normal;margin:0 0 2rem;text-shadow:0 .5rem #ac4924,0 .9rem #17132e}
+.panel p{line-height:1.1;margin:1rem 0 2rem;color:#cfcce4}
+.panel .close{position:absolute;top:1.8rem;right:1.8rem;width:5.8rem;height:5.8rem}
+.panel button{min-height:6rem}
+.row{display:flex;align-items:center;gap:1.2rem;justify-content:center}
+.stack{display:flex;flex-direction:column;gap:1.4rem}
+.panel .gold{height:8.25rem;min-width:29rem;margin:auto;padding:.1rem 3.6rem .72rem}
+em{color:var(--yellow);font-style:normal}
+small{display:block;color:var(--lav);font-size:2.8rem}
+kbd{font:inherit;padding:.12rem .83rem;background:#453c5f;border:.24rem solid #837b9c;box-shadow:0 .38rem var(--ink);margin:0 .2rem}
+.compact #prompt{top:26.45rem;font-size:min(3.55rem,5.7vw)}
+.compact #prompt:after,.compact #prompt:before{width:5vw}
+.compact .survivor b{font-size:min(4.5rem,7.2vw)}
+.compact .survivor span{font-size:min(3rem,4.8vw)}
+.compact #join{top:70.5rem}
+.compact #foot{bottom:2rem;left:2rem;right:2rem}
+.compact #foot button{font-size:min(3.2rem,5vw);padding-left:1rem;padding-right:1rem;gap:.7rem}
+.compact .panel{font-size:min(3rem,5.6vw);padding:4rem 2rem}
+.compact .panel h1{font-size:min(5.9rem,8vw)}
+/*MORESTYLE*/
+</style></head><body>
+<canvas id="view"></canvas>
+<main id="home"><div id="welcome">
+<button class="pixel square" id="records" aria-label="Records and quests" title="Records and quests"></button>
+<button class="pixel" id="vault" title="Unlock characters and crates"></button><div id="tools"><button class="pixel square" id="sound" title="Settings" aria-label="Settings"></button><button class="pixel square" id="full" title="Fullscreen" aria-label="Fullscreen"></button></div>
+<div id="quick"><button id="shopBtn" class="pixel">Shop</button><button id="indexBtn" class="pixel">🎒 Inventory</button><button id="adminDoor" class="pixel" hidden>👑 Admin</button></div><div id="prompt">CHOOSE YOUR CHARACTER</div>
+<div id="select"></div>
+<button id="prevPage" aria-label="Previous characters" class="pixel square">‹</button><button id="nextPage" aria-label="More characters" class="pixel square">›</button>
+<button id="showSkill" aria-label="Character abilities" title="Character abilities" class="pixel square">i</button>
+<form id="join" autocomplete="off"><div class="pixel" id="nameRow"><span id="userIcon" class="row"></span><input id="username" aria-label="Username" placeholder="Enter username" maxlength="14" autocomplete="off" spellcheck="false" autocapitalize="off"><button type="button" aria-label="Random username" id="roll" title="Random username"></button></div>
+<small id="nameNote">Use a nickname. Names and scores show on the board.</small><div id="launch"><button class="pixel gold" type="submit" id="go"></button><button type="button" class="pixel" id="party">PARTIES</button></div></form>
+<button id="learn" type="button"></button><div id="foot"><button class="pixel" id="mapBtn"></button><button type="button" id="heroesBtn" class="pixel door"><i></i>Characters</button><button type="button" id="cratesBtn" class="pixel door"><i></i>Crates</button><button class="pixel" id="help"></button></div>
+</div><section id="hub" hidden>
+<header id="topbar"><button id="profileName" class="pixel" title="Change name"></button><button id="townCash" class="pixel" title="Crates"></button>
+<button id="online" title="Nearby players"></button><span class="spacer"></span>
+<button class="pixel" id="changeHero">Characters</button><button class="pixel" id="board" aria-label="Leaderboard"></button><button class="pixel" id="guide" aria-label="Help">?</button><button class="pixel" id="prefs" aria-label="Settings"></button><button class="pixel" id="expand" aria-label="Fullscreen"></button></header>
+<div id="vendorList"></div><button id="interact" class="pixel" hidden></button><div id="tour" hidden></div>
+<div id="bag" class="panel pixel" hidden></div><div id="invitation" class="pixel" hidden></div>
+<nav id="dock"></nav></section></main>
+<div id="transit" role="status" hidden><div id="track"></div><div id="speedLines"></div><div id="train"><div id="runner"></div><strong id="route"></strong><div id="line"></div></div></div>
+<div id="hud" hidden></div><section id="veil" hidden><div class="panel pixel" role="dialog" aria-modal="true" id="modal"></div></section>
+<div id="broadcast" role="status" class="pixel" hidden><em>👑 jasem</em><span id="bulletin"></span><button id="hideNews" aria-label="Dismiss">×</button></div><span id="watchIndicator" hidden>Owner watching</span><aside id="chat" hidden>
+<div id="chatTop"><button id="chatHead" type="button" aria-expanded="false" aria-controls="typing chats"><span id="channel">Party chat</span><kbd>/</kbd></button><button id="chatMute" type="button">Mute</button></div><div id="chats" role="log" aria-live="polite" hidden></div>
+<form id="typing" hidden autocomplete="off"><input id="words" aria-label="Chat message" maxlength="120" placeholder="Message your party…" autocomplete="off"><button>Send</button></form>
+</aside>
+<script>
+const initialPage="<!doctype html>"+document.documentElement.outerHTML;
+/*SCRIPTS*/
+</script></body></html>
