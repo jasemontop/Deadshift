@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 ORDER = (
     "art", "city", "ui", "roster", "vault", "style", "collection", "unlocks", "world", "biomes", "foes", "horde", "night", "spirits",
-    "waves", "rush", "fire", "shop", "catalog", "workshop", "play", "audio", "music", "effects", "pickups", "menu", "hud",
+    "waves", "rush", "arcade", "fire", "shop", "catalog", "workshop", "play", "audio", "music", "effects", "pickups", "menu", "hud",
     "modes", "tutorial", "input", "motion", "party", "admin", "plaza", "town", "events", "daily", "league", "main",
 )
 

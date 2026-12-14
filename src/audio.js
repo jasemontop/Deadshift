@@ -208,6 +208,12 @@ const shotSounds = {
   shot0: [[630, 470, 315, 213, 158], 0.155, 'sine', 2900, 0.047],
   shot1: [[345, 224, 154, 99], 0.089, 'triangle', 1950, 0.118],
   shot2: [[535, 333, 414, 230, 157], 0.158, 'triangle', 3200, 0.078],
+  bubble: [[197, 258, 369, 545, 312], 0.115, 'sine', 2090, 0.052],
+  bloom: [[464, 349, 554, 698, 360], 0.168, 'triangle', 3030, 0.082],
+  helix: [[384, 512, 350, 456, 252], 0.117, 'sine', 2260, 0.079],
+  fence: [[212, 318, 424, 636, 318], 0.177, 'triangle', 2440, 0.085],
+  fault: [[262, 165, 124, 98, 73, 48], 0.228, 'triangle', 1070, 0.189],
+  loom: [[392, 494, 587, 784, 988, 587], 0.227, 'sine', 3300, 0.064],
   tier1: [[390, 258, 198, 138], 0.105, 'triangle', 2170, 0.094],
   tier2: [[239, 154, 103, 77], 0.158, 'square', 1390, 0.22],
   tier3: [[492, 598, 323, 230, 157], 0.132, 'triangle', 3100, 0.09],
@@ -402,7 +408,7 @@ function soundSettings(back = closeModal) {
   }
   $('hearGun').onclick = () => {
     let tier = scene === 'home' ? 0 : p.tier
-    fx(tier ? 'tier' + min(8, tier) : 'shot' + heroes[sel].base)
+    fx(shotSound(tier, sel))
   }
   $('soundDone').onclick = back
   sync()

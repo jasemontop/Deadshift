@@ -137,6 +137,8 @@ function setLabel(el, text) {
 }
 function refreshShop() {
   let key =
+    p.tier +
+    '|' +
     G.coins +
     '|' +
     G.buys.join() +
@@ -178,7 +180,10 @@ function refreshShop() {
     let name = !i ? (maxed ? 'Max level' : 'Upgrade gun') : items[i]
     b.querySelector('.itemName').textContent = name + (i >= 5 && G.buys[i] ? ' ' + G.buys[i] : '')
     b.querySelector('.cost').textContent = maxed ? 'MAX' : cost.toLocaleString('en-US')
-    b.setAttribute('aria-label', name + (maxed ? ' max' : ' for ' + cost + ' coins'))
+    b.setAttribute(
+      'aria-label',
+      name + (!i ? ' to ' + weapon(p.tier + 1).name : '') + (maxed ? ' max' : ' for ' + cost + ' coins'),
+    )
   }
   $('placing').hidden = !G.place
   $('intermission').hidden = isGuest() || G.cleared !== G.wave || !!G.place || scene === 'victory'
@@ -197,7 +202,7 @@ function updateHUD(force = false) {
   refreshShop()
   setLabel($('hp'), p.hp + ' / ' + p.maxhp)
   $('hpBar').style.width = (p.hp / p.maxhp) * 100 + '%'
-  $('counter').dataset.night = G.night || ''
+  if ($('counter').dataset.night !== (G.night || '')) $('counter').dataset.night = G.night || ''
   setLabel($('round'), (hard ? difficulty().name.toUpperCase() + ' ' : '') + 'WAVE ' + G.wave)
   const score = $('score'),
     total = fmt(G.score)

@@ -74,18 +74,36 @@ async function profileRequest(db, b, id, now, sq, all) {
     if (!validTag(b.name)) return fail('Use 1–14 letters, numbers or underscores.')
     const handle = b.name.toLowerCase(),
       login = b.mode === 'login',
+      recover = b.mode === 'restore',
       token = await digestId(b.key)
     const found = await first('SELECT * FROM survivors WHERE handle=?', handle)
     if (b.session) return fail('Log out to switch accounts.')
-    if (!/^\d{4}$/.test(b.pin) || typeof b.pin !== 'string') return fail('Enter a four-digit game code.')
+    // A browser left behind by a lost legacy database has no original PIN hash.
+    // It may seed an unclaimed name only. Never merge with an existing account.
+    if (recover && (found || u)) return fail('This account already exists. Use Log in to load its save.')
+    if (
+      recover &&
+      (!b.progress?.collection ||
+        !progressText(b.progress) ||
+        !validTag(b.sourceName) ||
+        b.sourceName.toLowerCase() !== handle)
+    )
+      return fail('This device has no matching save.')
+    const automatic = !!(db.portable && recover && b.automatic === true)
+    const ticket = automatic ? db.portable.read(b.key, handle, b.ticket) : null
+    if (automatic && handle === 'jasem' && !ticket)
+      return { error: 'Verify the owner once on this device.', code: 'OWNER_CHECK' }
+    if (!automatic && (!/^\d{4}$/.test(b.pin) || typeof b.pin !== 'string'))
+      return fail('Enter a four-digit game code.')
     if (u && u.handle !== handle && !login)
       return fail('This player name is permanent. Sign in to switch accounts.')
-    if (login && !found) return fail('Check your username and code.')
+    if (login && !found) return { error: 'Check your username and code.', code: 'NO_ACCOUNT' }
     if (!login && found && found.id !== id) return fail('That username is taken. Try Log in.')
     const player = found?.id || id
     const auth = await first('SELECT * FROM accounts75 WHERE id=?', player)
     if (auth && !login) return fail('That username is taken. Try Log in.')
-    if (login && !auth) return fail('Set a code on the original device first.')
+    if (login && (!auth || auth.salt.startsWith('device:')))
+      return fail('Set a code on the original device first.')
     if (auth) {
       // Reserve an attempt before checking the code, including simultaneous attempts.
       const attempt = await first(
@@ -104,7 +122,7 @@ async function profileRequest(db, b, id, now, sq, all) {
       seal = ''
     if (handle === 'jasem') {
       if (!db.pin) return fail('The owner needs to set the server code first.')
-      if (!(found?.id === id && !auth && (await owner(found)))) {
+      if (!ticket && !(found?.id === id && !auth && (await owner(found)))) {
         const rate = await sq("SELECT * FROM news6 WHERE k='tries'").first()
         if (rate && now - rate.stamp < 900000 && +rate.body >= 5)
           return fail('Too many attempts. Wait 15 minutes.')
@@ -124,16 +142,35 @@ async function profileRequest(db, b, id, now, sq, all) {
     }
     if (Number(found?.banned) > now) return bannedReply(found)
     if (!auth) {
-      const salt = crypto.randomUUID(),
-        verifier = await checkPass(b.pin, salt, 100000)
+      // v7.8 and earlier left no PIN verifier in the browser. Keep that
+      // player signed in locally, with no guessable default PIN.
+      const salt = ticket?.salt || (automatic ? 'device:' : '') + crypto.randomUUID()
+      const verifier =
+        ticket?.verifier ||
+        (automatic ? await digestId(crypto.randomUUID()) : await checkPass(b.pin, salt, 100000))
       if (!found) {
+        const c = recover ? b.progress.collection : {}
+        const wave = recover ? bound(b.progress.waveBest, 0, 5000) : 0
+        const kills = recover ? bound(b.progress.kills, 0, 100000000) : 0
+        const earned = bound(c.earned, 0, 999999999),
+          spent = bound(c.spent, 0, 999999999),
+          balance = bound(c.balance, 0, 999999999)
+        const day = recover ? bound(b.daily?.last ?? -1, -1, Math.floor(now / 86400000)) : -1
+        const count = day < 0 ? 0 : bound(b.daily?.count, 0, 100000)
         const inserted = await first(
-          'INSERT INTO survivors(id,handle,name,seal,updated) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING id',
+          'INSERT INTO survivors(id,handle,name,seal,updated,wave,kills,earned,spent,balance,daily_day,daily_count) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING id',
           player,
           handle,
           name,
           seal,
           now,
+          wave,
+          kills,
+          earned,
+          spent,
+          balance,
+          day,
+          count,
         )
         if (!inserted) return fail('That username is taken. Try Log in.')
       }
@@ -154,22 +191,54 @@ async function profileRequest(db, b, id, now, sq, all) {
       player,
       now,
     )
-    return { name, admin: !!seal, created: !auth }
+    return { name, admin: !!seal, created: !auth, browserSave: db.storage === 'device' }
   }
   if (b.op === 'resume') {
-    if (!b.session)
-      return { bind: !!u && !(await first('SELECT id FROM accounts75 WHERE id=?', id)), name: u?.name }
+    if (!b.session) {
+      const existing = validTag(b.name)
+        ? await first('SELECT id FROM survivors WHERE handle=?', b.name.toLowerCase())
+        : null
+      return {
+        bind: !!u && !(await first('SELECT id FROM accounts75 WHERE id=?', id)),
+        name: u?.name,
+        exists: !!(existing || u),
+        automatic: !!db.portable && !existing && !u,
+      }
+    }
     if (!u) return fail('Choose your username first.')
-    const a = await first('SELECT revision,progress FROM accounts75 WHERE id=?', id)
+    const a = await first('SELECT revision,progress,salt,verifier FROM accounts75 WHERE id=?', id)
+    const admin = await owner(u)
+    const ticket = db.storage === 'device' ? db.portable?.issue(b.key, u.handle, a, admin) : undefined
     return {
       name: u.name,
-      admin: await owner(u),
+      ticket,
+      needsPin: a.salt.startsWith('device:'),
+      storage: db.storage || 'hosted',
+      daily: dailyStatus(u, now),
+      admin,
       progress: JSON.parse(a.progress),
       revision: a.revision,
       stats: { balance: u.balance, kills: u.kills, wave: u.wave, earned: u.earned, spent: u.spent },
     }
   }
   if (!u) return fail('Choose your username first.')
+  if (b.op === 'firstPin') {
+    if (!b.session || typeof b.pin !== 'string' || !/^\d{4}$/.test(b.pin)) return fail('Enter four digits.')
+    const salt = crypto.randomUUID(),
+      verifier = await checkPass(b.pin, salt, 100000)
+    const updated = await first(
+      "UPDATE accounts75 SET salt=?,verifier=? WHERE id=? AND salt LIKE 'device:%' RETURNING id",
+      salt,
+      verifier,
+      id,
+    )
+    if (!updated) return fail('Your code is already set.')
+    const ticket =
+      db.storage === 'device'
+        ? db.portable.issue(b.key, u.handle, { salt, verifier }, await owner(u))
+        : undefined
+    return { ok: true, ticket }
+  }
   if (b.op === 'daily') {
     // One conditional write covers both progress and the balance, even across tabs.
     // Keep these deposits separate from lifetime match earnings, just like owner grants.
@@ -377,6 +446,11 @@ async function profileRequest(db, b, id, now, sq, all) {
 export async function handle(db, b, link = null) {
   const now = Date.now()
   if (b.op === 'ping') return { live: true }
+  // Database failures are handled separately from an empty device relay.
+  if (b.op === 'saves') {
+    if (db.scores) await db.scores.check()
+    return { ready: true, storage: db.storage || 'hosted' }
+  }
   const sq = (s, ...params) => db.prepare(s).bind(...params)
   const all = async (...args) => (await sq(...args).all()).results
   if (b.op === 'news')
@@ -537,7 +611,14 @@ export async function handle(db, b, link = null) {
   }
   let name = ''
   if (!['push', 'pull', 'move', 'leave', 'lobby', 'chat', 'list', 'launch', 'invite'].includes(b.op)) {
-    const result = await profileRequest(db, b, id, now, sq, all)
+    // Commit a new identity and its session together. Inventory and spending
+    // are also a unit on PostgreSQL, even if the web process is interrupted.
+    const atomic = db.scores?.transaction && (b.op === 'claim' || (b.op === 'sync' && b.progress))
+    const result = atomic
+      ? await db.scores.transaction((query) =>
+          profileRequest({ ...db, scores: { query } }, b, id, now, sq, all),
+        )
+      : await profileRequest(db, b, id, now, sq, all)
     if (!result.verified) return result
     name = result.verified
   }
@@ -862,6 +943,10 @@ export async function api(request, db) {
     if (raw.length > 105000) return send(fail('Request too large.'))
     return send(await handle(db, JSON.parse(raw)))
   } catch {
-    return send(fail('Server busy. Please retry.'))
+    return send(
+      db.scores
+        ? { code: 'SAVE_DOWN', error: 'Could not reach your saves. Reconnect and retry.' }
+        : fail('Server busy. Please retry.'),
+    )
   }
 }

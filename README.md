@@ -1,4 +1,4 @@
-# Deadshift 7.8
+# Deadshift 8.0
 
 A pixel-art survival game for keyboard, mouse and touch. Pick one of 21 characters and fight through six maps. Explore the rooftop with friends, spend trophies on permanent upgrades and reach wave 50 to unlock the toughest mode.
 
@@ -7,6 +7,32 @@ A pixel-art survival game for keyboard, mouse and touch. Pick one of 21 characte
 - **Solo** — Extract the ZIP and open `index.html`. Pick a character, enter a nickname and choose **Enter Lobby**. Walk with WASD or the arrow keys, tap the ground, or drag on the screen. Press **Play** and choose a difficulty. Your first solo run starts with a short combat lesson. You can skip either tutorial or replay it from **?**.
 - **Parties** — Everyone opens the same online game address. In **Parties**, one person creates a named room. Friends find that name, join, and wait for the host to start. Each person uses their own device or browser profile. The downloaded HTML file and GitHub Pages support solo play. Use the running Node game for multiplayer.
 - **Rewards** — Visit **Characters** for new abilities. Walk up to **Inventory**, **Shop** or **Crates** on the rooftop. Press **E** near a door or counter, or tap a sign. Each stand has a different purpose. **Inventory** previews your outfit and lets you equip cosmetics. Trophies stay with you after a loss.
+
+## Automatic saves in 8.0
+
+Play on the same game address, in the same browser, outside private browsing. Deadshift keeps your player signed in until you choose **Log out**. Your name in the lobby shows where your progress is saved.
+
+- **This browser** works immediately on Render without a database setup. Every returning player brings back their own save automatically, including trophies, personal records, characters, inventory, training, selected gear and daily progress. After a server reset, the leaderboard fills back up as players return. Your browser must allow site storage. Clearing site data, losing the device or losing access to that browser can erase the only copy. Without a shared database, names, bans and account ownership cannot be guaranteed across resets. If someone already has your name on the server, the game will not overwrite their save.
+- **PostgreSQL**, **Supabase** or a **Render disk** keeps all accounts on the server between restarts, including players who are offline. Use this option for a public game with permanent names, a complete leaderboard and sign-in on a different device at any time. If the configured database cannot be reached, the game retries without switching to an empty account store.
+- **Upgrading from 7.8 or 7.9** works automatically for ordinary players whose browser still holds a save. If the old server erased a login code, that player can keep playing on the same device. To sign in elsewhere, choose your name in the lobby and set a code. The owner must verify the owner code once if the old server lost their account and this device has no verified owner session. Nobody can recover a deleted save with no surviving copy.
+- A restart ends active matches and parties. In-run coins, gun upgrades and placed defenses still belong to a single match. Banked trophies stay on the profile.
+
+## New in 7.9
+
+**Smoother multiplayer.** The lobby sends turns before drawing the scenery. In a match, your controls move your character immediately. The game uses the host's clock to animate zombies between updates and handle repeated frames. It briefly estimates where a moving zombie will be if a packet arrives late. Each screen keeps the same arena and collision rules.
+
+**Six new gun upgrades.** During a run, click **Upgrade gun** or press **1**. On a tablet, look in **Shop**. The next gun replaces the one you have. Everyone in a party buys their own upgrades with run coins. Your gun resets when the run ends.
+
+| Gun | Run coins | What happens when you fire |
+|---|---:|---|
+| Bubblegum | 105 | A bubble pops and slows a group. |
+| Bloom | 235 | The first hit sends eight petals in different directions. |
+| Helix | 740 | Two twisting streams pass through a line of zombies. |
+| Light Fence | 1,850 | The first hit leaves a glowing barrier that shocks zombies crossing it. |
+| Fault Line | 4,000 | Seven crystal spikes erupt in a row along the ground. |
+| Star Loom | 24,000 | A spinning triangle of stars slows and damages the group inside. |
+
+These guns appear between existing upgrades. Twin Pulse is still the first purchase. Star Loom comes after Polar Star 1 and before Vortex 2.
 
 ## Special waves
 
@@ -41,10 +67,12 @@ Use the red **X** in a menu or press **Esc** to go back one screen. Close Invent
 
 ## Update an existing Render game
 
-1. Keep your existing GitHub repository and Render web service so the web address stays the same. Extract the ZIP, replace the game files in the repository with the new contents and commit them. Include `movement.mjs`, `index.html`, `server.mjs`, `service.mjs`, `daily.json`, `realtime.mjs`, `supabase.mjs`, `leaderboard.sql`, `package.json` and `package-lock.json`. Do not upload the ZIP itself, secrets, your database or `node_modules`.
+Keep the current Render service and domain. Ask players to keep their browser data and stay signed in. If the old service uses temporary storage and you have access to a database backup, preserve it before making deployment changes. Replacing the server can remove the old filesystem.
+
+1. Keep your existing GitHub repository and Render web service so the web address stays the same. Extract the ZIP, replace the game files in the repository with the new contents and commit them. Include `storage.mjs`, `migrate.mjs`, `movement.mjs`, `index.html`, `server.mjs`, `service.mjs`, `daily.json`, `realtime.mjs`, `supabase.mjs`, `leaderboard.sql`, `package.json` and `package-lock.json`. Do not upload the ZIP itself, secrets, your database or `node_modules`.
 2. In **Render → your service → Settings**, set the build command to `npm ci --omit=dev` and start command to `node server.mjs`. Use the Node runtime with environment variable `NODE_VERSION` set to `24`. Keep a single instance. The game and live connections use the same port.
-3. In **Environment**, add **DEADSHIFT_ADMIN_CODE** as a private string. Use the owner code you chose, including any leading zeros. Never put it in GitHub. For shared scores that survive a restart, use the two private Supabase values below in **Environment**. Keep any existing working Supabase settings. Skip this step if you already use a persistent SQLite disk and want to keep it.
-4. Deploy the latest commit. Refresh all players' tabs after deployment. Deploying ends active matches. First sign in on each player's original device.
+3. In **Environment**, add **DEADSHIFT_ADMIN_CODE** as a private string. Use the owner code you chose, including any leading zeros. Never put it in GitHub. Keep any existing working database settings. The automatic browser save needs no additional environment variables.
+4. Deploy the latest commit. Refresh all players' tabs after deployment. Deploying ends active matches. Reopen the original game address in each player’s original browser. Confirm that the game’s /health page reports version 8.0, connected true and autoRestore true.
 
 ## Owner controls
 
@@ -54,7 +82,15 @@ Use **Admin → Online players** to select a name, check their stats or mute the
 
 For an existing Render site, add the code to that service. For a new Blueprint deployment enter it when prompted. Claim the owner before sharing the address. A four-digit code provides limited protection. For a public server use a long unpredictable code, protect your browser profile, and use a persistent database. Five failed attempts trigger a 15-minute cooldown. Changing the code requires the original owner browser to verify again.
 
-## Keep scores in Supabase
+## Optional shared database
+
+Use just one database for this game. If you already have a working Supabase project, keep its settings. Otherwise, a single private `DATABASE_URL` works with a standard PostgreSQL connection URI from a hosted service such as Neon. Copy the complete connection string from the database’s Connect screen to your Render service under **Environment**. Use a TLS endpoint with a trusted certificate, with the username and password included in the URI. Store the URI only in Render. Keep the database active and backed up.
+
+For a persistent Render disk, set `DEADSHIFT_DB` to the full SQLite path on that disk, for example `/var/data/deadshift.sqlite`. A path alone cannot make a temporary directory permanent. On Render the app checks for a separate disk mount.
+
+**Existing database backup.** If you have a complete SQLite backup from v7.8 or v7.9, import it before players join the new database. From a private computer with Node 24, extract this project, run `npm ci --omit=dev`, set `DEADSHIFT_DB` to the full local backup filename and supply your destination PostgreSQL connection in the private environment. Run `node migrate.mjs`. The importer reads the backup without writing to it and refuses to overwrite an existing destination. This moves accounts, code hashes, sessions, balances, bans, daily progress, unlocks and scores. Keep the old owner code. Never upload a backup to GitHub.
+
+## Supabase option
 
 1. Open [Supabase](https://supabase.com/dashboard). Create a project on the Free plan, preferably near your Render region. Save the new **database password** privately.
 2. In the project, choose **Connect → Session pooler**. Copy the PostgreSQL URI for the IPv4-compatible session pooler on port **5432**. Keep the password placeholder in the URI. This is different from the project's web API address.
@@ -65,9 +101,11 @@ For an existing Render site, add the code to that service. For a new Blueprint d
 | `SUPABASE_DB_URL` | The full session pooler URI, with the project-specific username and `[YOUR-PASSWORD]` placeholder left in it |
 | `SUPABASE_DB_PASSWORD` | The project's database password exactly as created, without extra quotes or brackets |
 
-Keep these values out of GitHub, browser code, screenshots and messages. No public key or SQL editor step is needed. The server creates a private leaderboard table on first connection and uses verified TLS. For projects that require a separate trusted certificate, put the Supabase CA certificate in `SUPABASE_CA_CERT` on Render.
+Keep these values out of GitHub, browser code, screenshots and messages. No public key or SQL editor step is needed. The server creates private profile, session and score tables on first connection and uses verified TLS. For projects that require a separate trusted certificate, put the Supabase CA certificate in `SUPABASE_CA_CERT` on Render.
 
-**Check your setup.** After deploying, open your game address with `/health` at the end. Look for `{"leaderboard":"supabase","connected":true}`. If you see `temporary`, check the two variables. If you see `connected:false`, check your database password, session pooler URI and project status. Online registration and the leaderboard need the configured database. Use the extracted index.html for standalone play during an outage.
+**Check your setup.** Open your game URL with `/health` at the end. When the server has durable storage, `connected` and `persistent` are both true. An accounts value of `device` means automatic saves on returning browsers. It reports `persistent: false` for the server because offline accounts are not kept there after restart. If the connection fails, check credentials and project status in Render. A configured Supabase connection takes priority over DATABASE_URL.
+
+**Upgrading to 7.9.** Update the browser and server files together, including `src/arcade.js`, `src/motion.js`, `realtime.mjs`, `build.py` and the rebuilt `index.html`. Keep your current database and Render settings. Everyone should refresh once the update is live. You can confirm the new version in Settings.
 
 **Upgrading to 7.8.** Replace the client and server together. Include the rebuilt `index.html`, `service.mjs`, `src/spirits.js` and `src/night.js`. Keep the existing database and settings. Everyone should refresh after deployment to see the same character art, flashlight beams and effects.
 
@@ -125,9 +163,9 @@ GitHub Pages only serves static files. The same repository can power a separate 
 
 ## Checking multiplayer performance
 
-- Everyone should open the same Render address and see **v7.8** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server. A full trip through the host also depends on the host’s connection and frame rate.
+- Everyone should open the same Render address and see **v8.0** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server. A full trip through the host also depends on the host’s connection and frame rate.
 - During a match, open **Pause → Settings**. **Live movement** means the separate connection for player positions is working. **Movement via HTTP** means the server is still checking movements using the backup connection. **Standard movement** can appear briefly while connecting or on the browser-only preview.
-- **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"version":"7.7"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
+- **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"version":"8.0"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
 - Keep the host's tab in the foreground during a run. If the host’s device stops drawing the match, the other players also have to wait. Player movement uses a separate connection so a large wave update can arrive later without blocking a turn or stop. Travel time across the internet still affects what your friends see. Solo saves and leaderboard storage are unchanged.
 
 ## Sound settings
@@ -156,7 +194,7 @@ Use the gear icon in the main lobby or **Pause → Settings** during a run. The 
 - Clear all zombies to finish a wave. Set up your defenses before pressing **Start wave**. Enable **Auto-start** to run a six-second countdown after each clear. The timer pauses while you place a defense. Every fifth clear also gives you a map choice. Use **Lobby** during a match to return.
 - Watch for optional challenges starting in wave 2. You can collect stars, power up a station, rescue a medic, dash through a gate, lure zombies or take down a marked target. They earn bonus coins and a short boost. Missing one does not cost you the wave.
 - **Special abilities** stay at 0% for 15 seconds after use. Kills, shots and bonuses only count again when the cooldown ends.
-- **Late upgrades** cycle through seven patterns. Afterimage sends discs back through a crowd, Fireflies curves toward enemies, Pinball bounces around the arena and Polar Star casts eight freezing rays.
+- **Late upgrades** cycle through seven patterns, with Star Loom at the end of the first cycle. Afterimage sends discs back through a crowd, Fireflies curves toward enemies, Pinball bounces around the arena and Polar Star casts eight freezing rays.
 - **Defenses** — Visit the Shop and open the Defenses stand. Drag any owned defense picture into one of your three slots. Or tap an item and then tap a slot. Already equipped items swap places. There are 24 options. Owning a blueprint unlocks it permanently. Spend run coins to place it in a match.
 - **Training** — Each skill has three levels. Each level adds 4% walking speed, 5% more special charge per kill, 3 more HP after a wave, 8% more defense HP or a 0.15 second shorter dash cooldown, depending on which skill you choose. Your training applies to you in solo and party matches.
 - **Crates** use your current trophy balance. Select a crate to see its cost and chances. Tap **Open** to spend that amount and unlock one new cosmetic. Tap **Done** to return to the same crate. You can open it again whenever you have enough trophies. Every crate draws from the same 102 items. Names and artwork stay hidden until you collect them.
@@ -183,7 +221,7 @@ Use the gear icon in the main lobby or **Pause → Settings** during a run. The 
 
 Choose a nickname with 1–14 letters A–Z, digits or underscores. Names are unique regardless of capitalization and permanent once registered. The rankings show your name and scores. The server stores a salted hash for your game code and limits repeated wrong guesses. A four-digit code provides limited security. Use a different code from any device lock or other service.
 
-The server stores a hash of the key. SQLite handles temporary lobby positions, invitations, party membership, salted room-password hashes, recent messages and short-lived game snapshots. The hosted ChatGPT copy uses its own database. With Supabase configured, the Node server uses PostgreSQL for accounts and scores. Without it, a local SQLite file is used. An ephemeral Render filesystem can lose usernames, balances and bans on restart. Use Supabase or a persistent disk for a lasting service. The lobby and shop each send up to 24 recent messages from the last 30 seconds when you enter. Each player’s latest message is also used to limit posting frequency. New messages trigger cleanup of entries older than 30 seconds. The open page keeps the last 30 messages until you leave the area or mute chat. Party chat displays up to 30 messages from the last ten minutes. The host simulates the match and browsers report progress. This is a casual game. Client-reported totals are not tamper-proof. There is no automatic chat moderation.
+The server stores a hash of the key. SQLite handles temporary lobby positions, invitations, party membership, salted room-password hashes, recent messages and short-lived game snapshots. The hosted ChatGPT copy uses its own database. With a PostgreSQL database configured, the Node server keeps accounts and scores there. Without one, Render uses automatic browser saves and an in-memory relay unless a persistent disk is configured. Local Node installations use SQLite by default. The lobby and shop each send up to 24 recent messages from the last 30 seconds when you enter. Each player’s latest message is also used to limit posting frequency. New messages trigger cleanup of entries older than 30 seconds. The open page keeps the last 30 messages until you leave the area or mute chat. Party chat displays up to 30 messages from the last ten minutes. The host simulates the match and browsers report progress. This is a casual game. Client-reported totals are not tamper-proof. There is no automatic chat moderation.
 
 ## Editing
 

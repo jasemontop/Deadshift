@@ -78,7 +78,12 @@ const helpText = [
   'Take 12% less damage per level.',
 ]
 const limits = [Infinity, Infinity, Infinity, Infinity, Infinity, 7, 5, 6]
-function weapon(tier = p.tier) {
+function weapon(level = p.tier) {
+  const tier = shotPattern(level)
+  if (tier < 0) return specials[-tier]
+  return classicWeapon(tier)
+}
+function classicWeapon(tier) {
   if (tier > 8) {
     let k = tier - 9,
       index = k % 7,
@@ -453,10 +458,11 @@ function shock(x, y, r, c) {
     G.bits.push({ type: 'streak', x, y, vx: cos(a) * r, vy: sin(a) * r, c, l: 0.25 })
   }
 }
-function gunSprite(tier) {
-  if (!tier) return caster(sel)
-  return sprite('gun' + tier, 60, 23, () => {
-    let c = weapon(tier).color,
+function gunSprite(level) {
+  if (!level) return caster(sel)
+  const tier = shotPattern(level)
+  return sprite('gun' + level, 60, 23, () => {
+    let c = weapon(level).color,
       d = '#31344e',
       l = '#939bb8',
       m = '#616487'
@@ -466,6 +472,7 @@ function gunSprite(tier) {
     box(2, -1, 4, 4, m)
     box(1, -5, 6, 2, c)
     box(2, -6, 4, 1, white)
+    if (tier < 0) arcadeSprite(tier, c)
     if (tier === 1) {
       for (let y of [-8, -3]) {
         box(9, y, 12, 3, d)

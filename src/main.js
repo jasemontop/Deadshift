@@ -17,7 +17,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v7.8 · ' +
+    'v8.0 · ' +
     transport +
     ping +
     (fps ? ' · ' + fps + ' FPS' : '') +
@@ -40,6 +40,10 @@ function frame(ts) {
   if (ts - measuredAt > 1000) {
     fps = round((1000 * frames) / (ts - measuredAt))
     if (fps < 38) busyScreen = true
+    if (measuredAt > 0 && viewScale === 2 && fps < 54 && !document.hidden && ts - measuredAt < 1350) {
+      preferNative = true
+      fitView()
+    }
     if (fps > 49) busyScreen = false
     frames = 0
     measuredAt = ts
@@ -60,6 +64,7 @@ function frame(ts) {
     // Get input on the wire before the expensive part of a crowded frame.
     if (party?.playing) {
       updateMotion(dt)
+      if (party.slot && party.started) partyCamera()
       if (!party.slot && party.urgent) {
         party.urgent = false
         party.reply?.()

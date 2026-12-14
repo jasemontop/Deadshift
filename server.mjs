@@ -5,8 +5,10 @@ import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { api } from './service.mjs'
 import { cloudScores } from './supabase.mjs'
+import { storagePlan, portableSaves } from './storage.mjs'
 const file = (name) => readFileSync(new URL(name, import.meta.url))
-const db = new DatabaseSync(process.env.DEADSHIFT_DB || 'deadshift.sqlite')
+const plan = storagePlan()
+const db = new DatabaseSync(plan.file)
 db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=2000;')
 db.exec(file('schema.sql').toString())
 // Upgrade existing SQLite profiles without resetting any scores.
@@ -20,15 +22,16 @@ if (!columns.has('daily_day'))
   db.exec('ALTER TABLE survivors ADD COLUMN daily_day INTEGER NOT NULL DEFAULT -1')
 if (!columns.has('daily_count'))
   db.exec('ALTER TABLE survivors ADD COLUMN daily_count INTEGER NOT NULL DEFAULT 0')
-const cloud = !!(process.env.SUPABASE_DB_URL || process.env.SUPABASE_DB_PASSWORD)
-const ephemeral = !!process.env.RENDER && !process.env.DEADSHIFT_DB
-const scores = cloud ? cloudScores() : null
-const storage = scores?.kind || (ephemeral ? 'temporary' : 'sqlite')
+const { storage } = plan
+const scores = plan.cloud ? cloudScores() : null
 if (scores) scores.check().catch(() => {})
-if (!scores && ephemeral)
-  console.warn('Temporary leaderboard only. Configure Supabase in Render to keep scores.')
+if (storage === 'device')
+  console.warn(
+    'Automatic browser saves enabled. Players restore on return. Connect PostgreSQL for permanent cross-device accounts and rankings.',
+  )
 const statements = new Map()
 const adapter = {
+  portable: portableSaves(process.env.DEADSHIFT_ADMIN_CODE),
   sessions: new Map(),
   pin: process.env.DEADSHIFT_ADMIN_CODE,
   scores,
@@ -72,18 +75,29 @@ const server = createServer(async (req, res) => {
       let connected = true
       try {
         if (scores) await scores.check()
-        else db.prepare('SELECT 1 FROM players LIMIT 1').get()
+        else if (connected) db.prepare('SELECT 1 FROM accounts75 LIMIT 1').get()
       } catch {
         connected = false
       }
+      const persistent = connected && (!!scores || plan.file !== ':memory:')
+      const message =
+        storage === 'device'
+          ? 'Automatic saves on the same device. A shared PostgreSQL database keeps all accounts and rankings across devices.'
+          : !connected
+            ? 'Cannot reach the save database. Check the Render logs.'
+            : undefined
       res.writeHead(connected ? 200 : 503, { 'Content-Type': 'application/json' })
       res.end(
         JSON.stringify({
-          leaderboard: storage,
+          leaderboard: storage === 'device' ? 'temporary' : storage,
+          accounts: storage,
+          autoRestore: true,
           connected,
+          persistent,
+          message,
           realtime: !!adapter.realtime,
           motion: !!adapter.realtime,
-          version: '7.8',
+          version: '8.0',
         }),
       )
       return

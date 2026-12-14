@@ -79,10 +79,11 @@ function initTown() {
     $('username').select()
   }
   $('interact').onclick = () => atStand()?.open()
-  if (!localGame && saved.onlineName) {
-    $('username').value = saved.onlineName
+  if (!localGame && deviceName()) {
+    $('username').value = deviceName()
     resumeAccount()
-  } else if (localGame && saved.name && saved.name.toLowerCase() !== 'jasem') enterTown()
+  } else if (!localGame) checkSaves()
+  else if (saved.name && saved.name.toLowerCase() !== 'jasem') enterTown()
   window.addEventListener('pagehide', () => {
     if (inTown() && accountReady)
       navigator.sendBeacon(
@@ -326,7 +327,47 @@ function townCamera() {
   const { edge } = townBounds()
   const rest = town.zone === 'shop' ? W / 2 - min(54, W * 0.23) : min(105, W * 0.15)
   const center = clamp(300, town.x - rest, town.x + rest)
-  return round(W >= 600 + 2 * edge ? (600 - W) / 2 : clamp(center - W / 2, -edge, 600 + edge - W))
+  return screenPixel(W >= 600 + 2 * edge ? (600 - W) / 2 : clamp(center - W / 2, -edge, 600 + edge - W))
+}
+function sendTownMotion(u) {
+  if (party || !accountReady || document.hidden || blocked) return
+  const change = u.wasMoving !== u.run || u.sentZone !== u.zone
+  const turn = abs((u.wasX || 0) - u.vx) + abs((u.wasY || 0) - u.vy) > 38
+  if (!u.pending && (time >= u.next || (change && u.stream?.readyState !== 1))) sendPose()
+  if (
+    u.stream?.readyState !== 1 ||
+    u.stream.bufferedAmount >= 2048 ||
+    !(change || (turn && time >= (u.turnAt || 0)) || time >= (u.streamAt || 0))
+  )
+    return
+  const { zone, x, y, dir, run, hero, skin, hat, pet, vx, vy, aura } = u
+  const probe = performance.now() - (u.probed || -2000) > 1100 ? (u.probed = performance.now()) : undefined
+  u.stream.send(
+    JSON.stringify({
+      key: device,
+      op: 'presence',
+      stamp: floor(performance.timeOrigin + prev),
+      probe,
+      zone,
+      x,
+      y,
+      dir,
+      run,
+      hero,
+      skin,
+      hat,
+      pet,
+      vx,
+      vy,
+      aura,
+    }),
+  )
+  u.streamAt = time + (run ? 0.024 : 1.05)
+  u.turnAt = time + 0.017
+  u.wasX = vx
+  u.wasY = vy
+  u.wasMoving = run
+  u.sentZone = zone
 }
 function drawTown(dt) {
   const u = town,
@@ -369,6 +410,7 @@ function drawTown(dt) {
     hat: inventory.hat,
     aura: inventory.aura,
   })
+  sendTownMotion(u)
   u.camera = townCamera()
   ctx.save()
   ctx.translate(-u.camera, 0)
@@ -444,51 +486,15 @@ function drawTown(dt) {
     b.style.left = clamp(((s.x - u.camera) / W) * 100, 22, 78) + '%'
   }
   b.hidden = !s
-  if (!party && accountReady && !document.hidden && !blocked) {
-    const change = u.wasMoving !== u.run || u.sentZone !== u.zone
-    const turn = abs((u.wasX || 0) - u.vx) + abs((u.wasY || 0) - u.vy) > 38
-    if (!u.pending && (time >= u.next || (change && u.stream?.readyState !== 1))) sendPose()
-    if (
-      u.stream?.readyState === 1 &&
-      (change || (turn && time >= (u.turnAt || 0)) || time >= (u.streamAt || 0)) &&
-      u.stream.bufferedAmount < 2048
-    ) {
-      const { zone, x, y, dir, run, hero, skin, hat, pet, vx, vy, aura } = u
-      const probe =
-        performance.now() - (u.probed || -2000) > 1100 ? (u.probed = performance.now()) : undefined
-      u.stream.send(
-        JSON.stringify({
-          key: device,
-          op: 'presence',
-          stamp: floor(performance.timeOrigin + prev),
-          probe,
-          zone,
-          x,
-          y,
-          dir,
-          run,
-          hero,
-          skin,
-          hat,
-          pet,
-          vx,
-          vy,
-          aura,
-        }),
-      )
-      u.streamAt = time + (run ? 0.032 : 1.05)
-      u.turnAt = time + 0.017
-      u.wasX = vx
-      u.wasY = vy
-      u.wasMoving = run
-      u.sentZone = zone
-    }
-  }
-  const status = localGame
-    ? 'Offline'
-    : !u.last || time - u.last > 6
-      ? 'Connecting…'
-      : u.crowd.length + 1 + ' here'
+  const status = browserSaveFailed
+    ? 'Save failed'
+    : localGame
+      ? 'Offline'
+      : savePending
+        ? 'Sync pending'
+        : !u.last || time - u.last > 6
+          ? 'Connecting…'
+          : u.crowd.length + 1 + ' here'
   if ($('online').textContent !== status) {
     $('online').textContent = status
     $('online').classList.toggle('away', localGame || !u.last || time - u.last > 6)
@@ -541,7 +547,11 @@ function liveTown() {
   }
 }
 function remotePose({ name, pose, ts, clock }, old) {
-  if (old && (old.ts > ts || (old.ts === ts && (!clock || old.sample.clock >= clock)))) return old
+  if (
+    old &&
+    (old.ts > ts || (old.ts === ts && (!clock || old.sample.clock >= clock)) || clock === old.sample.clock)
+  )
+    return old
   const [toX, toY, dir, run, hero, skin, hat, pet, vx = 0, vy = 0, aura = 0] = JSON.parse(pose)
   const sample = { x: toX, y: toY, dir, vx: run ? vx : 0, vy: run ? vy : 0 }
   rememberPose(sample, old?.sample, performance.now(), clock || ts)

@@ -2,6 +2,7 @@
 // The web copy and clients without sockets still support the older room API.
 function arenaState() {
   return {
+    serial: G.serial,
     w: W,
     h: H,
     wave: G.wave,
@@ -139,7 +140,11 @@ function updateMotion(dt) {
   }
   if (scene === 'play' && p.hp > 0 && liveMovement()) {
     const gap = hypot(m.adjustX, m.adjustY)
-    const f = min(1 - Math.exp(-dt * 14), (dt * (54 + min(350, gap * 3))) / max(0.01, gap))
+    // A small correction should never turn a steady input into a stop.
+    const pace = m.steps.at(-1)
+    const steering = pace && hypot(pace[1], pace[2]) > 0
+    const cap = steering ? min(280, 18 + gap * 2.7) : min(404, 68 + gap * 4)
+    const f = min(1 - Math.exp(-dt * (steering ? 9 : 17)), (dt * cap) / max(0.01, gap))
     p.x = clamp(p.x + f * m.adjustX, 22, W - 22)
     p.y = clamp(p.y + f * m.adjustY, 68, H - 23)
     m.adjustX *= 1 - f
@@ -150,7 +155,7 @@ function updateMotion(dt) {
   const vx = last?.[1] || 0,
     vy = last?.[2] || 0
   const changed = m.vx !== vx || m.vy !== vy || m.play !== moving
-  const wait = changed ? 14 : vx || vy || m.dir !== p.dir || abs(m.face - p.face) > 0.05 ? 25 : 220
+  const wait = changed ? 13 : vx || vy || m.dir !== p.dir || abs(m.face - p.face) > 0.05 ? 23 : 220
   if (live ? now - m.sent < wait || m.ws.bufferedAmount > 4200 : m.request || now - m.sent < 48) return
   const seq = ++m.seq,
     steps = moving ? m.steps : []
@@ -190,7 +195,11 @@ function timePose(s, old, now, clock) {
 // Save samples on the sender's timeline. A burst can contain a whole turn.
 // The history follows the slot, independently of the host's world frames.
 function rememberPose(s, old, now, clock) {
-  if (old && (clock <= old.clock || clock - old.clock > 1800 || now - old.at > 1800)) old = null
+  if (old && clock === old.clock) {
+    Object.assign(s, old)
+    return
+  }
+  if (old && (clock < old.clock || clock - old.clock > 1800 || now - old.at > 1800)) old = null
   timePose(s, old, now, clock)
   s.clock = clock
   const a = (s.path = old?.path || [])
@@ -209,32 +218,38 @@ function rememberPose(s, old, now, clock) {
   }
   a.push({ t: clock, x: s.x, y: s.y, vx: s.vx, vy: s.vy, dir: s.dir })
   s.cursor = old?.cursor
+  s.stride = old?.stride || 0
   s.jitter = old ? old.jitter * 0.87 + 0.13 * min(150, abs(now - old.at - (clock - old.clock))) : 0
 }
 function followPose(q, s, dt, lead, x0, x1, y0, y1) {
   const now = prev || performance.now(),
     ms = dt * 1000
-  // Play a little more history on uneven connections, and lead steady
-  // motion on a clean link. Never wind the playback clock backwards.
-  const margin = clamp((s.jitter - 8) * 0.8, 0, 52)
-  const target = now - s.base + min(lead * 0.42, 34) - margin
-  if (s.cursor == null || abs(target - s.cursor) > 600) s.cursor = target
-  else s.cursor += ms + clamp((target - s.cursor - ms) * dt * 6, -ms * 0.19, ms * 0.29)
+  // Keep a little history at turns. When delivery gets uneven, absorb
+  // the extra time gradually, independent of packet and display rates.
+  const margin = clamp((s.jitter - 8) * 0.55, 0, 38) - clamp(lead * 0.48, 0, 34)
+  const target = now - s.base - margin
+  advanceCursor(s, target, ms)
   const a = s.path
   let i = a.length - 1
   while (i > 0 && a[i].t > s.cursor) i--
   const l = a[i],
     r = a[i + 1]
-  let tx, ty
+  let tx,
+    ty,
+    vx = l.vx,
+    vy = l.vy
   if (r) {
     const f = clamp((s.cursor - l.t) / (r.t - l.t), 0, 1)
     tx = l.x + (r.x - l.x) * f
     ty = l.y + (r.y - l.y) * f
+    vx = ((r.x - l.x) * 1000) / (r.t - l.t)
+    vy = ((r.y - l.y) * 1000) / (r.t - l.t)
   } else {
     const maxTime = hypot(l.vx, l.vy) > 315 ? min(s.dashLeft ?? 100, 155) : clamp(123 + s.jitter, 130, 195)
     const ahead = clamp(s.cursor - l.t, 0, maxTime) / 1000
     tx = l.x + l.vx * ahead
     ty = l.y + l.vy * ahead
+    if (s.cursor - l.t >= maxTime) vx = vy = 0
   }
   tx = clamp(tx, x0, x1)
   ty = clamp(ty, y0, y1)
@@ -244,24 +259,146 @@ function followPose(q, s, dt, lead, x0, x1, y0, y1) {
   // Limit travel per rendered frame, even after a stall. Only actual
   // dashes get the higher speed budget, including the last step of a dash.
   const pace = max(105, q.speed || 0, hypot(l.vx, l.vy), r ? hypot(r.vx, r.vy) : 0)
-  const cap = pace * 1.16 + min(172, d * 3.4)
-  // Keep a steady stride during straight runs. Correct small timing errors
-  // over several frames instead of changing speed with each packet.
-  const ex = s.cursor - l.t,
-    coast = !r && ex > 0 && ex < 110
+  const cap = pace * 1.22 + min(163, d * 3.8)
+  // Velocity carries a straight stride. Filter positional error rather
+  // than forcing the sprite to reach a new packet target each frame.
   let mx = dx,
     my = dy
-  if (coast && d > 0 && (l.vx || l.vy) && dx * l.vx + dy * l.vy > 0) {
-    const blend = 1 - Math.exp(-dt * 18)
-    mx = l.vx * dt * (1 - blend) + dx * blend
-    my = l.vy * dt * (1 - blend) + dy * blend
+  if ((vx || vy) && dx * vx + dy * vy > 0) {
+    const blend = 1 - Math.exp(-dt * (d > 5 ? 32 : 17))
+    mx = vx * dt * (1 - blend) + dx * blend
+    my = vy * dt * (1 - blend) + dy * blend
+  } else if (!(vx || vy) && d > 0.06) {
+    const blend = 1 - Math.exp(-dt * 47)
+    mx *= blend
+    my *= blend
   }
   const travel = hypot(mx, my)
   const f = min(1, (cap * dt) / max(0.00001, travel))
-  q.x = clamp(q.x + mx * f, x0, x1)
-  q.y = clamp(q.y + my * f, y0, y1)
+  const x = q.x,
+    y = q.y
+  q.x = clamp(x + mx * f, x0, x1)
+  q.y = clamp(y + my * f, y0, y1)
   q.dir = l.dir
-  return travel * f > 0.04
+  s.stride = hypot(q.x - x, q.y - y) > dt * 7 ? 0.054 : max(0, s.stride - dt)
+  return s.stride > 0
+}
+function advanceCursor(s, target, ms) {
+  if (s.cursor == null || abs(target - s.cursor) > 600) s.cursor = target
+  else {
+    const error = target - s.cursor - ms
+    s.cursor += ms + clamp(error * ms * 0.004, -ms * 0.12, ms * 0.22)
+  }
+}
+// Use a single host clock for the horde. The newest snapshot can repeat
+// the previous simulation tick when a guest buys gear or presses a button.
+function hordeClock(old, now, clock) {
+  if (old && old.clock === clock) {
+    old.continued = true
+    return old
+  }
+  if (old && (clock < old.clock || clock - old.clock > 420 || now - old.at > 600)) old = null
+  const s = { clock, cursor: old?.cursor, continued: !!old }
+  timePose(s, old, now, clock)
+  const delta = old ? clock - old.clock : 34
+  s.period = old ? old.period * 0.88 + 0.12 * clamp(delta, 14, 100) : delta
+  s.jitter = old ? old.jitter * 0.88 + 0.12 * min(105, abs(now - old.at - delta)) : 0
+  return s
+}
+function trackFoe(z, old, timing) {
+  const t = timing.clock
+  let path = old?.trailFrames,
+    tail = path?.at(-1)
+  if (
+    !timing.continued ||
+    !tail ||
+    old.id !== z.id ||
+    hypot(z.x - tail.x, z.y - tail.y) > 68 ||
+    (old.warp && !z.warp && hypot(z.x - tail.x, z.y - tail.y) > 19)
+  ) {
+    z.trailFrames = [{ x: z.x, y: z.y, vx: 0, vy: 0, t, dir: z.dir }]
+    return
+  }
+  z.trailFrames = path
+  if (t > tail.t) {
+    const dx = z.x - tail.x,
+      dy = z.y - tail.y,
+      d = hypot(dx, dy)
+    const cap = z.boss ? 330 : z.lunge ? 285 : 180
+    const scale = z.freeze || z.nest ? 0 : min(1000 / (t - tail.t), cap / max(0.001, d))
+    let vx = dx * scale,
+      vy = dy * scale
+    // Suppress quarter-pixel sampling noise without rounding off corners.
+    const delta = hypot(vx - tail.vx, vy - tail.vy)
+    const steady = delta < 11 && vx * tail.vx + vy * tail.vy > 0
+    if (delta < 24 && vx * tail.vx + vy * tail.vy > 0) {
+      const a = 1 - Math.exp(-(t - tail.t) / (steady ? 74 : 32))
+      vx = tail.vx + (vx - tail.vx) * a
+      vy = tail.vy + (vy - tail.vy) * a
+    }
+    if (path.length >= 8) path.shift()
+    path.push({ x: z.x, y: z.y, t, vx, vy, steady, dir: z.dir })
+  }
+  z.x = old.x
+  z.y = old.y
+  z.walk = old.walk
+  z.dir = old.dir
+}
+function playHorde(rows, s, now, dt) {
+  if (!s) return
+  // Coasting a few milliseconds on a steady link avoids adding a full
+  // packet of latency. More history is useful for a busy or jittery host.
+  const delay = clamp((s.period - 40) * 0.14 + (s.jitter - 22) * 0.35, -8, 18)
+  advanceCursor(s, now - s.base - delay, dt * 1000)
+  const cursor = s.cursor,
+    blend = 1 - Math.exp(-dt * 26)
+  for (const z of rows) {
+    const a = z.trailFrames
+    if (!a || a.length < 2) continue
+    let i = a.length - 1
+    while (i > 0 && a[i].t > cursor) i--
+    const l = a[i],
+      r = a[i + 1]
+    let x = l.x,
+      y = l.y,
+      vx = 0,
+      vy = 0
+    if (r) {
+      const f = clamp((cursor - l.t) / (r.t - l.t), 0, 1)
+      x += (r.x - x) * f
+      y += (r.y - y) * f
+      vx = r.vx
+      vy = r.vy
+    } else {
+      // Coast for a missing update, then ease to rest. A disconnected host
+      // must never leave the horde running indefinitely.
+      // Only extend a predictable walk. Cap the lead for faster enemies.
+      const coast = l.steady ? clamp(11500 / max(1, hypot(l.vx, l.vy)), 92, 166) : 92
+      const ms = clamp(cursor - l.t, 0, coast + 62),
+        fade = clamp((ms - coast) / 62, 0, 1)
+      const ahead = (ms - 31 * fade * fade) / 1000
+      x += l.vx * ahead
+      y += l.vy * ahead
+      vx = l.vx * (1 - fade)
+      vy = l.vy * (1 - fade)
+    }
+    const dx = x - z.x,
+      dy = y - z.y,
+      d = hypot(dx, dy)
+    let mx = dx,
+      my = dy
+    if (d > 0.018) {
+      mx = dx * blend + vx * dt * (1 - blend)
+      my = dy * blend + vy * dt * (1 - blend)
+    }
+    const span = hypot(mx, my)
+    const travel = min(span, dt * (max(47, hypot(vx, vy) * 1.23) + min(220, 6 * d)))
+    const f = travel / max(0.000001, span)
+    z.x += mx * f
+    z.y += my * f
+    z.dir = l.dir
+    if (!z.freeze && !z.nest && travel > 0.001) z.walk = (z.walk + max(2 * dt, 0.28 * travel)) % 8
+  }
 }
 function teammatePose(slot) {
   const m = party?.motion,

@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs'
 const schema = readFileSync(new URL('./leaderboard.sql', import.meta.url), 'utf8')
 
 function connection(env) {
-  const url = new URL(env.SUPABASE_DB_URL.trim())
+  const existing = !!(env.SUPABASE_DB_URL?.trim() || env.SUPABASE_DB_PASSWORD)
+  const url = new URL((existing ? env.SUPABASE_DB_URL : env.DATABASE_URL).trim())
   const user = decodeURIComponent(url.username)
-  const password = env.SUPABASE_DB_PASSWORD || decodeURIComponent(url.password)
+  const password = (existing && env.SUPABASE_DB_PASSWORD) || decodeURIComponent(url.password)
   if (
     !['postgresql:', 'postgres:'].includes(url.protocol) ||
     !user ||
@@ -14,7 +15,7 @@ function connection(env) {
     password === '[YOUR-PASSWORD]'
   )
     throw Error('Incomplete connection')
-  // Use verified TLS even when the copied URI has an sslmode query parameter.
+  // Ignore weakening sslmode options from copied URIs. Verify the host certificate.
   const ssl = { rejectUnauthorized: true }
   if (env.SUPABASE_CA_CERT) ssl.ca = env.SUPABASE_CA_CERT.replace(/\\n/g, '\n')
   return {
@@ -31,7 +32,15 @@ function connection(env) {
     application_name: 'deadshift',
   }
 }
+async function run(client, sql, params) {
+  let n = 0
+  const statement = sql
+    .replace(/\b(survivors|sessions75|accounts75)\b/g, 'deadshift_private.$1')
+    .replace(/\?/g, () => '$' + ++n)
+  return (await client.query(statement, params)).rows
+}
 export function cloudScores(env = process.env) {
+  const kind = env.SUPABASE_DB_URL?.trim() || env.SUPABASE_DB_PASSWORD ? 'supabase' : 'postgres'
   let ready,
     pool,
     retryAfter = 0
@@ -43,11 +52,11 @@ export function cloudScores(env = process.env) {
           const { Pool } = await import('pg')
           pool = new Pool(connection(env))
           pool.on('error', () => {
-            console.warn('Leaderboard connection lost. Retrying on demand.')
+            console.warn('Save database connection lost. Retrying on demand.')
           })
         }
         await pool.query(schema)
-        console.log('Supabase leaderboard connected.')
+        console.log('PostgreSQL account storage initialized.')
         return pool
       })().catch((err) => {
         ready = null
@@ -59,24 +68,42 @@ export function cloudScores(env = process.env) {
               ? 'The database role needs permission to initialize the leaderboard.'
               : err.code === 'ERR_MODULE_NOT_FOUND'
                 ? 'Install packages with npm ci.'
-                : 'Check the Supabase Session pooler URL, project status and TLS configuration.'
-        console.warn('Leaderboard setup failed. ' + why)
+                : 'Check the PostgreSQL URI, database status and TLS configuration.'
+        console.warn('Save database setup failed. ' + why)
         throw Error('Leaderboard unavailable')
       })
     }
     return ready
   }
   return {
-    kind: 'supabase',
+    kind,
     async check() {
-      await (await ensure()).query('SELECT 1 FROM deadshift_private.survivors LIMIT 1')
+      const db = await ensure()
+      await db.query(
+        'SELECT s.id,a.revision,t.created FROM deadshift_private.survivors s LEFT JOIN deadshift_private.accounts75 a ON a.id=s.id LEFT JOIN deadshift_private.sessions75 t ON t.player=s.id LIMIT 1',
+      )
     },
     async query(sql, params) {
-      let n = 0
-      const statement = sql
-        .replace(/\b(survivors|sessions75|accounts75)\b/g, 'deadshift_private.$1')
-        .replace(/\?/g, () => '$' + ++n)
-      return (await (await ensure()).query(statement, params)).rows
+      return run(await ensure(), sql, params)
+    },
+    async transaction(work) {
+      const client = await (await ensure()).connect()
+      let destroy = false
+      try {
+        await client.query('BEGIN')
+        const result = await work((sql, params) => run(client, sql, params))
+        await client.query('COMMIT')
+        return result
+      } catch (err) {
+        try {
+          await client.query('ROLLBACK')
+        } catch {
+          destroy = true
+        }
+        throw err
+      } finally {
+        client.release(destroy)
+      }
     },
     async close() {
       if (pool) await pool.end()

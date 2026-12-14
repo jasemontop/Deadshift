@@ -59,6 +59,7 @@ function acceptDaily(state) {
   if (!state || (dailyData && state.count < dailyData.count)) return false
   dailyTick = performance.now()
   dailyData = state
+  if (!localGame) saved.lastDaily = { last: state.last, count: state.count }
   refreshDaily()
   return true
 }

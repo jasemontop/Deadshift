@@ -4825,9 +4825,30 @@ let ctx,
   ink = '#120e26',
   white = '#fff7e8',
   sun = '#ffda48'
+let viewScale = 1,
+  preferNative = false
+function screenPixel(v) {
+  return round(v * viewScale) / viewScale
+}
 function target(c) {
   ctx = c.getContext('2d')
+  if (c === cv) ctx.setTransform(viewScale, 0, 0, viewScale, 0, 0)
   ctx.imageSmoothingEnabled = false
+}
+function fitView() {
+  // Keep pixel art crisp, but allow half-pixel movement on large displays.
+  // Offscreen art and game coordinates always retain their native size.
+  const onlineView = scene === 'home' ? $('home').classList.contains('inTown') : !!party?.playing
+  viewScale =
+    onlineView &&
+    !preferNative &&
+    W * H <= 410000 &&
+    innerHeight * devicePixelRatio >= H * (scene === 'home' ? 1.53 : 1.94)
+      ? 2
+      : 1
+  cv.width = W * viewScale
+  cv.height = H * viewScale
+  target(cv)
 }
 function box(x, y, w, h, c) {
   ctx.fillStyle = c
@@ -4942,7 +4963,8 @@ function sprite(id, w, h, draw) {
 }
 function stamp(img, x, y, s, dir = 1, angle = 0) {
   ctx.save()
-  ctx.translate(round(x), round(y))
+  const snap = ctx.canvas === cv ? screenPixel : round
+  ctx.translate(snap(x), snap(y))
   ctx.scale(dir * s, s)
   if (angle) ctx.rotate(angle)
   blit(img, -img.width / 2, 3 - img.height)
@@ -6345,10 +6367,14 @@ let saved = {}
 try {
   saved = JSON.parse(localStorage.deadshiftV1 || '{}')
 } catch {}
+let browserSaveFailed = false
 const save = () => {
   try {
     localStorage.deadshiftV1 = JSON.stringify(saved)
-  } catch {}
+    browserSaveFailed = false
+  } catch {
+    browserSaveFailed = true
+  }
 }
 let sel = saved.sel ?? 1,
   stage = saved.stage ?? 0,
@@ -6451,9 +6477,7 @@ function resize() {
   }
   document.documentElement.style.fontSize = h / 100 + 'px'
   document.body.classList.toggle('compact', fullW / h < 1.18)
-  cv.width = W
-  cv.height = H
-  target(cv)
+  fitView()
   if ($('lesson') && G?.practice) lessonCopy()
 }
 window.addEventListener('resize', resize)
@@ -7586,7 +7610,7 @@ function drawAura(id, x, y, s, t) {
 function drawHat(i, x, y, s, t) {
   if (!hatLevels[i - 1] && i !== 1 && i !== 2) return
   ctx.save()
-  ctx.translate(round(x), round(y - 34 * s))
+  ctx.translate(screenPixel(x), screenPixel(y - 34 * s))
   ctx.scale(s, s)
   const k = hatLevels[i - 1],
     p = round(sin(t * 4) * 1.5),
@@ -7773,7 +7797,7 @@ function rareBurst(x, y, i, t) {
   const col = chroma(i),
     spin = ((i % 3) - 1) * t * 1.17
   ctx.save()
-  ctx.translate(round(x), round(y))
+  ctx.translate(screenPixel(x), screenPixel(y))
   if (rank >= 3) {
     glow(0, 0, 44, col + '88')
     ring(0, 0, radius * 0.87, col, i % 2 ? 0.55 : 1)
@@ -9240,7 +9264,7 @@ function zombie(z) {
     shadow = make(2 * sw + 1, 2 * sh + 1, () => oval(sw, sh, sw, sh, '#221b3466'))
     footShadows.set(key, shadow)
   }
-  blit(shadow, x - sw, y + 2 - sh)
+  ctx.drawImage(shadow, screenPixel(x) - sw, screenPixel(y) + 2 - sh)
   if (z.nest) {
     let im = sprite('nest', 52, 51, () => {
       for (let [x, y, r] of [
@@ -10160,6 +10184,7 @@ function prepareWave() {
     eventT: rand(6, 9),
     zs: [],
     danger: [],
+    fields: [],
     shots: [],
     orbs: [],
     nodes: [],
@@ -10681,6 +10706,407 @@ function streakBurst(z) {
   }
 }
 
+// Price order and attack patterns are separate. The negative pattern IDs
+// travel in the existing shot tuple, so guests see the same shot as the host.
+const specials = [
+  null,
+  {
+    name: 'Bubblegum',
+    cost: 105,
+    cd: 0.24,
+    power: 36,
+    color: '#ff79bb',
+    sound: 'bubble',
+    desc: 'Pops into sticky gum that slows a group.',
+  },
+  {
+    name: 'Bloom',
+    cost: 235,
+    cd: 0.29,
+    power: 57,
+    color: '#a5ff71',
+    sound: 'bloom',
+    desc: 'Sprouts eight flying petals on the first hit.',
+  },
+  {
+    name: 'Helix',
+    cost: 740,
+    cd: 0.195,
+    power: 39,
+    color: '#4deafa',
+    sound: 'helix',
+    desc: 'Two twisting streams pierce a line of zombies.',
+  },
+  {
+    name: 'Light Fence',
+    cost: 1850,
+    cd: 0.37,
+    power: 268,
+    color: '#9affde',
+    sound: 'fence',
+    desc: 'A glowing fence shocks zombies crossing the hit spot.',
+  },
+  {
+    name: 'Fault Line',
+    cost: 4000,
+    cd: 0.43,
+    power: 666,
+    color: '#ff8a43',
+    sound: 'fault',
+    desc: 'Seven crystal eruptions race across the ground.',
+  },
+  {
+    name: 'Star Loom',
+    cost: 24000,
+    cd: 0.48,
+    power: 1944,
+    color: '#ffcf54',
+    sound: 'loom',
+    desc: 'Three stars trap and burn a crowd in a spinning triangle.',
+  },
+]
+const upgradePath = [0, 1, -1, 2, -2, 3, 4, -3, 5, 6, -4, 7, 8, -5, 9, 10, 11, 12, 13, 14, 15, -6]
+function shotPattern(level) {
+  return upgradePath[level] ?? level - (specials.length - 1)
+}
+function shotSound(level, id) {
+  const t = shotPattern(level)
+  if (t < 0) return specials[-t].sound
+  return t ? 'tier' + (t > 8 ? [3, 5, 7][(t - 9) % 3] : t) : 'shot' + heroes[id].base
+}
+function launchArcade(t, a, bolt, c, n, element) {
+  if (t === -3) {
+    for (const sign of [-1, 1]) {
+      bolt(a, 1, 0, 5)
+      const s = G.shots.at(-1)
+      s.axis = a
+      s.sign = sign
+      s.phase = 0
+    }
+  } else if (t === -5) {
+    field(t, p.x, p.y, a, c, n, p.effect, element)
+  } else if (t === -6) {
+    // Choose the first crowd on the aimed line. A miss still casts ahead.
+    let distance = Infinity
+    const dx = cos(a),
+      dy = sin(a)
+    for (const z of G.zs) {
+      const x = z.x - p.x,
+        y = z.y - p.y,
+        d = x * dx + y * dy
+      if (z.hp > 0 && d > 0 && abs(x * dy - y * dx) < z.r + 13) distance = min(d, distance)
+    }
+    distance = Number.isFinite(distance) ? distance : 148
+    const x = clamp(p.x + distance * dx, 16, W - 16),
+      y = clamp(p.y + distance * dy, 43, H - 13)
+    ray({ x: p.x, y: p.y - 9 }, { x, y }, c)
+    field(t, x, y, a, c, n, p.effect, element)
+  } else {
+    bolt(a)
+    const s = G.shots.at(-1)
+    if (t === -1 || t === -2 || t === -4) s.pierce = 0
+  }
+}
+function weave(s, dt) {
+  const next = s.phase + dt * 29
+  const bend = ((sin(next) - sin(s.phase)) * 10 * s.sign) / max(0.00001, dt)
+  s.phase = next
+  s.vx = cos(s.axis) * 429 - sin(s.axis) * bend
+  s.vy = sin(s.axis) * 429 + cos(s.axis) * bend
+}
+function arcadeImpact(z, s) {
+  const { n, c, x, y, element, effect } = s
+  if (s.tier === -1) {
+    for (const other of G.zs) {
+      if (!near(z, other, 32 + other.r)) continue
+      if (z !== other) damage(other, n * 0.43)
+      other.slow = max(other.slow, other.boss ? 0.35 : 1.45)
+    }
+    circleFX(x, y - 9, 34, c, 0.22)
+    burst(x, y - 9, c, 9, 94)
+  } else if (s.tier === -2) {
+    const baseAngle = atan2(s.vy, s.vx)
+    for (let i = 0; i < 8; i++) {
+      const a = baseAngle + (i * TAU) / 8
+      G.shots.push({
+        tier: -7,
+        x: z.x,
+        y: z.y,
+        vx: cos(a) * 256,
+        vy: sin(a) * 256,
+        life: 0.42,
+        n: n * 0.53,
+        element,
+        effect,
+        skin: s.skin,
+        c,
+        hit: [z],
+        base: s.base,
+        pierce: 0,
+      })
+    }
+    circleFX(z.x, z.y - 9, 25, c, 0.19)
+  } else if (s.tier === -4) {
+    field(-4, z.x, z.y, atan2(s.vy, s.vx), c, n, effect, element)
+  }
+}
+// Persistent effects are simulated only by the host. Each holds just one
+// timed action, regardless of how many zombies stand in its path.
+function field(t, x, y, a, c, n, effect, element) {
+  const f = {
+    t,
+    x,
+    y,
+    a,
+    c,
+    n,
+    effect,
+    element,
+    age: 0,
+    pulses: 0,
+    life: t === -5 ? 0.68 : t === -4 ? 0.82 : 0.76,
+  }
+  ;(G.fields ??= []).push(f)
+}
+function fieldArt(f) {
+  return { type: 'field', kind: f.t, x: f.x, y: f.y, a: f.a, c: f.c, l: f.life - f.age, life: f.life }
+}
+function inStars(x, y, angle, r) {
+  // A point lies inside the triangle when it clears all three edges.
+  for (let j = 0; j < 3; j++) {
+    const a = angle + (j * TAU) / 3
+    if (x * cos(a) + y * sin(a) < -r) return false
+  }
+  return true
+}
+function stepFields(dt) {
+  if (!G.fields?.length) return
+  for (const f of G.fields) {
+    f.age += dt
+    const fault = f.t === -5,
+      stars = f.t === -6
+    const period = fault ? 0.069 : stars ? 0.152 : 0.18
+    while (f.pulses < (fault ? 7 : 5) && f.age >= f.pulses * period) {
+      const k = f.pulses++,
+        u = cos(f.a),
+        v = sin(f.a)
+      const x = f.x + (fault ? u * (26 + k * 41) : 0),
+        y = f.y + (fault ? v * (26 + k * 41) : 0)
+      if (fault) {
+        if (x < -18 || x > W + 18 || y < 0 || y > H + 20) continue
+        burst(x, y - 7, f.c, busyScreen ? 3 : 8, 80)
+        circleFX(x, y, 29, f.c, 0.25)
+      }
+      G.hitEffect = f.effect
+      for (const z of G.zs) {
+        if (z.hp <= 0) continue
+        const dx = z.x - x,
+          dy = z.y - y
+        if (fault) {
+          if (hypot(dx, dy) > 30 + z.r) continue
+          // A single target can catch two adjacent eruptions.
+          if (z.lastFault === f) damage(z, f.n * 0.32)
+          else {
+            damage(z, f.n)
+            z.lastFault = f
+          }
+        } else if (stars) {
+          if (!inStars(dx, dy, f.a + k * period * 2.7, 54 + z.r)) continue
+          z.slow = max(z.slow, 0.44)
+          damage(z, f.n * 0.2)
+        } else {
+          if (abs(dx * u + dy * v) > 9 + z.r || abs(dy * u - dx * v) > 63 + z.r) continue
+          z.slow = max(z.slow, 0.27)
+          damage(z, f.n * 0.135)
+        }
+        if (f.element === 18) z.slow = max(z.slow, 0.7)
+      }
+      G.hitEffect = undefined
+    }
+  }
+  G.fields = G.fields.filter((f) => f.age < f.life)
+}
+function arcadeSprite(t, c) {
+  const deep = '#32234d',
+    gold = '#ffb43c'
+  if (t === -1) {
+    box(8, -8, 15, 8, '#9a336c')
+    box(9, -8, 10, 5, c)
+    for (const [x, y, r] of [
+      [11, -10, 5],
+      [17, -8, 3],
+      [24, -5, 3],
+    ]) {
+      oval(x, y, r, r, c)
+      box(x - 2, y - 2, 2, 2, white)
+    }
+    box(19, -9, 3, 9, white)
+    box(19, -4, 3, 3, '#f39bcc')
+  }
+  if (t === -2) {
+    for (const y of [-11, -3]) poly('#52b37c', 6, -5, 14, y - 2, 21, y - 1, 15, -5)
+    for (let i = 0; i < 6; i++)
+      oval(17 + cos((i * TAU) / 6) * 5, -6 + sin((i * TAU) / 6) * 5, 3, 3, i % 2 ? c : '#f7ffc1')
+    oval(17, -6, 4, 4, '#df672e')
+    star(17, -6, 2, sun)
+  }
+  if (t === -3) {
+    for (let i = 0; i < 16; i++) {
+      const y = sin(i * 0.48) * 3
+      box(8 + i, -6 + y, 3, 3, i < 8 ? c : '#ff59bc')
+      box(8 + i, -6 - y, 3, 3, i < 8 ? '#ff59bc' : c)
+    }
+    for (const x of [9, 21]) {
+      box(x, -10, 3, 11, '#67619e')
+      box(x, -9, 2, 7, white)
+    }
+  }
+  if (t === -4) {
+    box(9, -11, 5, 13, '#4daba9')
+    for (const y of [-11, -2]) {
+      box(10, y, 13, 4, '#39718d')
+      box(13, y, 10, 2, c)
+      box(22, y - 1, 3, 5, white)
+    }
+    line(23, -9, 23, -2, c, 1)
+    star(17, -5, 3, c)
+  }
+  if (t === -5) {
+    for (let i = 0; i < 3; i++) {
+      const x = 7 + i * 6,
+        y = -12 - i * 2
+      poly(i === 1 ? gold : c, x, -3, x + 3, y, x + 7, -4, x + 4, 1)
+      line(x + 3, y + 2, x + 5, -5, white)
+      box(x, -3, 6, 4, '#9c3e45')
+    }
+    box(7, -6, 18, 3, deep)
+    box(11, -5, 10, 1, sun)
+  }
+  if (t === -6) {
+    poly(gold, 6, -5, 14, -13, 25, -12, 21, -5, 25, 1, 14, 1)
+    poly(deep, 10, -5, 15, -11, 23, -10, 20, -5, 23, 0, 15, -1)
+    for (const [x, y] of [
+      [14, -5],
+      [22, -10],
+      [22, -1],
+    ])
+      star(x, y, 3, white)
+    line(14, -5, 22, -10, c)
+    line(14, -5, 22, -1, c)
+    line(22, -1, 22, -10, c)
+    star(26, -5, 2, c)
+  }
+}
+function drawArcadeShot(s, x, y) {
+  const c = s.skin && !s.element ? chroma(s.skin) : s.c,
+    t = s.tier
+  if (t === -1) {
+    oval(x, y, 7, 7, c + '62')
+    ring(x, y, 6, c, 1, 2)
+    box(x - 3, y - 4, 3, 2, white)
+    box(x + 3, y + 2, 2, 2, white)
+  } else if (t === -2) {
+    for (let i = 0; i < 5; i++)
+      oval(x + 4 * cos(time * 14 + (i * TAU) / 5), y + 4 * sin(time * 14 + (i * TAU) / 5), 3, 3, c)
+    star(x, y, 4, sun)
+  } else if (t === -7) {
+    const u = s.vx / 48,
+      v = s.vy / 48
+    poly(c, x + u, y + v, x - v * 0.5, y + u * 0.5, x - u, y - v, x + v * 0.5, y - u * 0.5)
+    line(x - u, y - v, x - u * 2, y - v * 2, c + '85', 2)
+    star(x, y, 2, white)
+  } else if (t === -3) {
+    const tint = s.element || s.skin || s.sign !== -1 ? c : '#ff59bc'
+    let X = x,
+      Y = y
+    for (let i = 1; i <= 7 && s.sign; i++) {
+      const d = min(s.phase, i * 0.39),
+        bend = (sin(s.phase - d) - sin(s.phase)) * s.sign * 10
+      const U = x - (cos(s.axis) * d * 429) / 29 - sin(s.axis) * bend
+      const V = y - (sin(s.axis) * d * 429) / 29 + cos(s.axis) * bend
+      line(X - 1, Y - 1, U - 1, V - 1, tint + (i < 5 ? '70' : '44'), 4)
+      line(X, Y, U, V, tint, i < 5 ? 2 : 1)
+      X = U
+      Y = V
+      if (d >= s.phase) break
+    }
+    star(x, y, 3, white)
+  } else if (t === -4) {
+    ring(x, y, 6, c)
+    ring(x, y, 3, white)
+    star(x, y, 7, c)
+  }
+}
+function drawField(b) {
+  const { x, y, c, a, kind } = b,
+    age = b.life - b.l
+  ctx.save()
+  ctx.globalAlpha *= clamp(b.l * 7, 0, 1)
+  if (kind === -4) {
+    const u = -sin(a),
+      v = cos(a)
+    for (let sign of [-1, 1]) {
+      const dx = x + sign * u * 63,
+        dy = y + sign * v * 63 - 9
+      oval(dx, dy + 9, 7, 3, ink)
+      box(dx - 3, dy - 9, 6, 16, '#436984')
+      box(dx - 1, dy - 9, 2, 16, c)
+      star(dx, dy - 7, 5, white)
+    }
+    for (let i = -63; i < 63; i += 9) {
+      const d = sin(age * 35 + i * 0.5) * 4,
+        e = sin(age * 35 + (i + 9) * 0.5) * 4
+      const X = x + i * u + d * v,
+        Y = y + i * v - d * u - 9
+      const U = x + (i + 9) * u + e * v,
+        V = y + (i + 9) * v - e * u - 9
+      line(X - 2, Y - 2, U - 2, V - 2, c + '80', 5)
+      line(X, Y, U, V, c, 2)
+      line(X, Y, U, V, white)
+    }
+  } else if (kind === -5) {
+    for (let k = 0; k < 7; k++) {
+      const progress = (age - 0.069 * k) / 0.265
+      if (progress < 0 || progress >= 1) continue
+      const X = x + cos(a) * (26 + 41 * k),
+        Y = y + sin(a) * (26 + 41 * k)
+      const rise = sin(progress * Math.PI)
+      oval(X, Y, 20 * rise, 5, '#51243eca')
+      for (let j = -1; j <= 1; j++) {
+        const left = X + j * 11,
+          top = Y - rise * (j ? 24 : 42)
+        poly(c, left - 9, Y, left + j * 7, top, left + 8, Y)
+        poly('#fff095', left, Y, left + j * 7, top, left + 7, Y)
+        line(left - 4, Y - 7, left + j * 7, top, white, 2)
+      }
+    }
+  } else if (kind === -6) {
+    const angle = a + age * 2.7
+    let pts = []
+    for (let i = 0; i < 3; i++) {
+      const q = angle + (i * TAU) / 3
+      pts.push(x + 108 * cos(q), y + 108 * sin(q))
+    }
+    poly(c + '28', ...pts)
+    for (let i = 0; i < 6; i += 2) {
+      const X = pts[i],
+        Y = pts[i + 1],
+        U = pts[(i + 2) % 6],
+        V = pts[(i + 3) % 6]
+      line(X - 2, Y - 2, U - 2, V - 2, c + '83', 5)
+      line(X, Y, U, V, c, 2)
+      line(X, Y, U, V, white)
+      line(X, Y, x, y, c + '9a')
+      glow(X, Y, 22, c + 'aa')
+      star(X, Y, 11, c)
+      star(X, Y, 6, white)
+    }
+    star(x, y, 7 + sin(age * 28) * 3, white)
+    ring(x, y, 17 + 3 * sin(age * 36), c, 0.75)
+  }
+  ctx.restore()
+}
+
 // World coordinates use feet for positioning and the torso for aiming.
 let trigger = null,
   pending = null,
@@ -10730,7 +11156,7 @@ function supportShot(from, to, id, mul) {
 function shoot(a) {
   const element = sel >= 18 ? sel : 0
   let w = weapon(),
-    t = p.tier,
+    t = shotPattern(p.tier),
     c = element ? heroes[element].color : tint(p.skin) || w.color,
     n = w.power * p.damage
   faceDir(p, a)
@@ -10743,7 +11169,7 @@ function shoot(a) {
   let x = p.x + cos(a) * 12,
     y = p.y - 10 + sin(a) * 12
   G.bits.push({ type: 'flash', x, y, t: a, l: 0.08, c })
-  fx(t ? 'tier' + (t > 8 ? [3, 5, 7][(t - 9) % 3] : t) : 'shot' + heroes[sel].base)
+  fx(shotSound(p.tier, sel))
   function bolt(angle, mul = 1, offset = 0, through = 0) {
     let crit = rand() < 0.08
     G.shots.push({
@@ -10777,6 +11203,10 @@ function shoot(a) {
         if (!t) z.slow = 1.4
       }
     }
+  }
+  if (t < 0) {
+    launchArcade(t, a, bolt, c, n, element)
+    return
   }
   if (t === 0) {
     if (heroes[sel].base === 0) beam(a)
@@ -10839,6 +11269,11 @@ function impact(z, s) {
   if (s.element) {
     if (s.element === 18) z.slow = max(z.slow, 0.7)
     burst(z.x, z.y - 9, c, busyScreen ? 2 : 4, 63)
+  }
+  if (t < 0) {
+    if (base === 0) z.slow = max(z.slow, 1.05)
+    arcadeImpact(z, s)
+    return
   }
   if (t > 8 && (t - 9) % 7 >= 3) {
     if ((t - 9) % 7 === 3) z.slow = 1.4
@@ -10977,7 +11412,12 @@ const helpText = [
   'Take 12% less damage per level.',
 ]
 const limits = [Infinity, Infinity, Infinity, Infinity, Infinity, 7, 5, 6]
-function weapon(tier = p.tier) {
+function weapon(level = p.tier) {
+  const tier = shotPattern(level)
+  if (tier < 0) return specials[-tier]
+  return classicWeapon(tier)
+}
+function classicWeapon(tier) {
   if (tier > 8) {
     let k = tier - 9,
       index = k % 7,
@@ -11352,10 +11792,11 @@ function shock(x, y, r, c) {
     G.bits.push({ type: 'streak', x, y, vx: cos(a) * r, vy: sin(a) * r, c, l: 0.25 })
   }
 }
-function gunSprite(tier) {
-  if (!tier) return caster(sel)
-  return sprite('gun' + tier, 60, 23, () => {
-    let c = weapon(tier).color,
+function gunSprite(level) {
+  if (!level) return caster(sel)
+  const tier = shotPattern(level)
+  return sprite('gun' + level, 60, 23, () => {
+    let c = weapon(level).color,
       d = '#31344e',
       l = '#939bb8',
       m = '#616487'
@@ -11365,6 +11806,7 @@ function gunSprite(tier) {
     box(2, -1, 4, 4, m)
     box(1, -5, 6, 2, c)
     box(2, -6, 4, 1, white)
+    if (tier < 0) arcadeSprite(tier, c)
     if (tier === 1) {
       for (let y of [-8, -3]) {
         box(9, y, 12, 3, d)
@@ -12622,7 +13064,9 @@ function stepFoes(dt) {
   G.danger = G.danger.filter((h) => h.t > 0)
 }
 function stepItems(dt) {
+  stepFields(dt)
   for (let s of G.shots) {
+    if (s.tier === -3) weave(s, dt)
     if (s.returnAt > 0 && (s.returnAt -= dt) <= 0) {
       s.vx *= -1
       s.vy *= -1
@@ -12969,6 +13413,12 @@ const shotSounds = {
   shot0: [[630, 470, 315, 213, 158], 0.155, 'sine', 2900, 0.047],
   shot1: [[345, 224, 154, 99], 0.089, 'triangle', 1950, 0.118],
   shot2: [[535, 333, 414, 230, 157], 0.158, 'triangle', 3200, 0.078],
+  bubble: [[197, 258, 369, 545, 312], 0.115, 'sine', 2090, 0.052],
+  bloom: [[464, 349, 554, 698, 360], 0.168, 'triangle', 3030, 0.082],
+  helix: [[384, 512, 350, 456, 252], 0.117, 'sine', 2260, 0.079],
+  fence: [[212, 318, 424, 636, 318], 0.177, 'triangle', 2440, 0.085],
+  fault: [[262, 165, 124, 98, 73, 48], 0.228, 'triangle', 1070, 0.189],
+  loom: [[392, 494, 587, 784, 988, 587], 0.227, 'sine', 3300, 0.064],
   tier1: [[390, 258, 198, 138], 0.105, 'triangle', 2170, 0.094],
   tier2: [[239, 154, 103, 77], 0.158, 'square', 1390, 0.22],
   tier3: [[492, 598, 323, 230, 157], 0.132, 'triangle', 3100, 0.09],
@@ -13163,7 +13613,7 @@ function soundSettings(back = closeModal) {
   }
   $('hearGun').onclick = () => {
     let tier = scene === 'home' ? 0 : p.tier
-    fx(tier ? 'tier' + min(8, tier) : 'shot' + heroes[sel].base)
+    fx(shotSound(tier, sel))
   }
   $('soundDone').onclick = back
   sync()
@@ -13297,7 +13747,7 @@ function playerLabel(str, x, y, s, c) {
     plate = make(width * 2, s + 9, () => label(str, width, s + 2, s, c))
     tags.set(key, plate)
   }
-  blit(plate, x - plate.width / 2, y - s - 2)
+  ctx.drawImage(plate, screenPixel(x - plate.width / 2), screenPixel(y - s - 2))
 }
 function label(str, x, y, s, c = white) {
   ctx.font = s + 'px Game,monospace'
@@ -13315,6 +13765,7 @@ const cashIcon = drawIcon('coin'),
 function drawFX(a) {
   let { type, x, y, u, v, l, c } = a
   ctx.globalAlpha = min(1, l * (type === 'txt' ? 4 : 8))
+  if (type === 'field') drawField(a)
   if (type === 'shade') {
     let r = (0.28 - l) * 80
     line(x - r, y - r - 10, x + r, y + r - 10, '#ae79ff', 4)
@@ -13494,6 +13945,7 @@ function render() {
   drawLoot()
   if (party) partyLabels()
   if (G.practice) practiceMarker()
+  for (const f of G.fields || []) drawField(fieldArt(f))
   for (let s of G.shots) {
     let x = s.x,
       y = s.y - 9
@@ -13501,6 +13953,9 @@ function render() {
       oval(x, y, 5, 5, '#461531')
       oval(x, y, 4, 4, s.c)
       oval(x - 1, y - 1, 2, 2, '#fffadc')
+    } else if (s.tier < 0) {
+      drawArcadeShot(s, x, y)
+      if (s.element && heroes[s.element]) elementalShot(s, x, y)
     } else if (s.element && heroes[s.element]) elementalShot(s, x, y)
     else {
       let c = s.c || sun
@@ -14333,6 +14788,8 @@ function setLabel(el, text) {
 }
 function refreshShop() {
   let key =
+    p.tier +
+    '|' +
     G.coins +
     '|' +
     G.buys.join() +
@@ -14374,7 +14831,10 @@ function refreshShop() {
     let name = !i ? (maxed ? 'Max level' : 'Upgrade gun') : items[i]
     b.querySelector('.itemName').textContent = name + (i >= 5 && G.buys[i] ? ' ' + G.buys[i] : '')
     b.querySelector('.cost').textContent = maxed ? 'MAX' : cost.toLocaleString('en-US')
-    b.setAttribute('aria-label', name + (maxed ? ' max' : ' for ' + cost + ' coins'))
+    b.setAttribute(
+      'aria-label',
+      name + (!i ? ' to ' + weapon(p.tier + 1).name : '') + (maxed ? ' max' : ' for ' + cost + ' coins'),
+    )
   }
   $('placing').hidden = !G.place
   $('intermission').hidden = isGuest() || G.cleared !== G.wave || !!G.place || scene === 'victory'
@@ -14393,7 +14853,7 @@ function updateHUD(force = false) {
   refreshShop()
   setLabel($('hp'), p.hp + ' / ' + p.maxhp)
   $('hpBar').style.width = (p.hp / p.maxhp) * 100 + '%'
-  $('counter').dataset.night = G.night || ''
+  if ($('counter').dataset.night !== (G.night || '')) $('counter').dataset.night = G.night || ''
   setLabel($('round'), (hard ? difficulty().name.toUpperCase() + ' ' : '') + 'WAVE ' + G.wave)
   const score = $('score'),
     total = fmt(G.score)
@@ -15060,6 +15520,7 @@ document.addEventListener('visibilitychange', () => {
 // The web copy and clients without sockets still support the older room API.
 function arenaState() {
   return {
+    serial: G.serial,
     w: W,
     h: H,
     wave: G.wave,
@@ -15197,7 +15658,11 @@ function updateMotion(dt) {
   }
   if (scene === 'play' && p.hp > 0 && liveMovement()) {
     const gap = hypot(m.adjustX, m.adjustY)
-    const f = min(1 - Math.exp(-dt * 14), (dt * (54 + min(350, gap * 3))) / max(0.01, gap))
+    // A small correction should never turn a steady input into a stop.
+    const pace = m.steps.at(-1)
+    const steering = pace && hypot(pace[1], pace[2]) > 0
+    const cap = steering ? min(280, 18 + gap * 2.7) : min(404, 68 + gap * 4)
+    const f = min(1 - Math.exp(-dt * (steering ? 9 : 17)), (dt * cap) / max(0.01, gap))
     p.x = clamp(p.x + f * m.adjustX, 22, W - 22)
     p.y = clamp(p.y + f * m.adjustY, 68, H - 23)
     m.adjustX *= 1 - f
@@ -15208,7 +15673,7 @@ function updateMotion(dt) {
   const vx = last?.[1] || 0,
     vy = last?.[2] || 0
   const changed = m.vx !== vx || m.vy !== vy || m.play !== moving
-  const wait = changed ? 14 : vx || vy || m.dir !== p.dir || abs(m.face - p.face) > 0.05 ? 25 : 220
+  const wait = changed ? 13 : vx || vy || m.dir !== p.dir || abs(m.face - p.face) > 0.05 ? 23 : 220
   if (live ? now - m.sent < wait || m.ws.bufferedAmount > 4200 : m.request || now - m.sent < 48) return
   const seq = ++m.seq,
     steps = moving ? m.steps : []
@@ -15248,7 +15713,11 @@ function timePose(s, old, now, clock) {
 // Save samples on the sender's timeline. A burst can contain a whole turn.
 // The history follows the slot, independently of the host's world frames.
 function rememberPose(s, old, now, clock) {
-  if (old && (clock <= old.clock || clock - old.clock > 1800 || now - old.at > 1800)) old = null
+  if (old && clock === old.clock) {
+    Object.assign(s, old)
+    return
+  }
+  if (old && (clock < old.clock || clock - old.clock > 1800 || now - old.at > 1800)) old = null
   timePose(s, old, now, clock)
   s.clock = clock
   const a = (s.path = old?.path || [])
@@ -15267,32 +15736,38 @@ function rememberPose(s, old, now, clock) {
   }
   a.push({ t: clock, x: s.x, y: s.y, vx: s.vx, vy: s.vy, dir: s.dir })
   s.cursor = old?.cursor
+  s.stride = old?.stride || 0
   s.jitter = old ? old.jitter * 0.87 + 0.13 * min(150, abs(now - old.at - (clock - old.clock))) : 0
 }
 function followPose(q, s, dt, lead, x0, x1, y0, y1) {
   const now = prev || performance.now(),
     ms = dt * 1000
-  // Play a little more history on uneven connections, and lead steady
-  // motion on a clean link. Never wind the playback clock backwards.
-  const margin = clamp((s.jitter - 8) * 0.8, 0, 52)
-  const target = now - s.base + min(lead * 0.42, 34) - margin
-  if (s.cursor == null || abs(target - s.cursor) > 600) s.cursor = target
-  else s.cursor += ms + clamp((target - s.cursor - ms) * dt * 6, -ms * 0.19, ms * 0.29)
+  // Keep a little history at turns. When delivery gets uneven, absorb
+  // the extra time gradually, independent of packet and display rates.
+  const margin = clamp((s.jitter - 8) * 0.55, 0, 38) - clamp(lead * 0.48, 0, 34)
+  const target = now - s.base - margin
+  advanceCursor(s, target, ms)
   const a = s.path
   let i = a.length - 1
   while (i > 0 && a[i].t > s.cursor) i--
   const l = a[i],
     r = a[i + 1]
-  let tx, ty
+  let tx,
+    ty,
+    vx = l.vx,
+    vy = l.vy
   if (r) {
     const f = clamp((s.cursor - l.t) / (r.t - l.t), 0, 1)
     tx = l.x + (r.x - l.x) * f
     ty = l.y + (r.y - l.y) * f
+    vx = ((r.x - l.x) * 1000) / (r.t - l.t)
+    vy = ((r.y - l.y) * 1000) / (r.t - l.t)
   } else {
     const maxTime = hypot(l.vx, l.vy) > 315 ? min(s.dashLeft ?? 100, 155) : clamp(123 + s.jitter, 130, 195)
     const ahead = clamp(s.cursor - l.t, 0, maxTime) / 1000
     tx = l.x + l.vx * ahead
     ty = l.y + l.vy * ahead
+    if (s.cursor - l.t >= maxTime) vx = vy = 0
   }
   tx = clamp(tx, x0, x1)
   ty = clamp(ty, y0, y1)
@@ -15302,24 +15777,146 @@ function followPose(q, s, dt, lead, x0, x1, y0, y1) {
   // Limit travel per rendered frame, even after a stall. Only actual
   // dashes get the higher speed budget, including the last step of a dash.
   const pace = max(105, q.speed || 0, hypot(l.vx, l.vy), r ? hypot(r.vx, r.vy) : 0)
-  const cap = pace * 1.16 + min(172, d * 3.4)
-  // Keep a steady stride during straight runs. Correct small timing errors
-  // over several frames instead of changing speed with each packet.
-  const ex = s.cursor - l.t,
-    coast = !r && ex > 0 && ex < 110
+  const cap = pace * 1.22 + min(163, d * 3.8)
+  // Velocity carries a straight stride. Filter positional error rather
+  // than forcing the sprite to reach a new packet target each frame.
   let mx = dx,
     my = dy
-  if (coast && d > 0 && (l.vx || l.vy) && dx * l.vx + dy * l.vy > 0) {
-    const blend = 1 - Math.exp(-dt * 18)
-    mx = l.vx * dt * (1 - blend) + dx * blend
-    my = l.vy * dt * (1 - blend) + dy * blend
+  if ((vx || vy) && dx * vx + dy * vy > 0) {
+    const blend = 1 - Math.exp(-dt * (d > 5 ? 32 : 17))
+    mx = vx * dt * (1 - blend) + dx * blend
+    my = vy * dt * (1 - blend) + dy * blend
+  } else if (!(vx || vy) && d > 0.06) {
+    const blend = 1 - Math.exp(-dt * 47)
+    mx *= blend
+    my *= blend
   }
   const travel = hypot(mx, my)
   const f = min(1, (cap * dt) / max(0.00001, travel))
-  q.x = clamp(q.x + mx * f, x0, x1)
-  q.y = clamp(q.y + my * f, y0, y1)
+  const x = q.x,
+    y = q.y
+  q.x = clamp(x + mx * f, x0, x1)
+  q.y = clamp(y + my * f, y0, y1)
   q.dir = l.dir
-  return travel * f > 0.04
+  s.stride = hypot(q.x - x, q.y - y) > dt * 7 ? 0.054 : max(0, s.stride - dt)
+  return s.stride > 0
+}
+function advanceCursor(s, target, ms) {
+  if (s.cursor == null || abs(target - s.cursor) > 600) s.cursor = target
+  else {
+    const error = target - s.cursor - ms
+    s.cursor += ms + clamp(error * ms * 0.004, -ms * 0.12, ms * 0.22)
+  }
+}
+// Use a single host clock for the horde. The newest snapshot can repeat
+// the previous simulation tick when a guest buys gear or presses a button.
+function hordeClock(old, now, clock) {
+  if (old && old.clock === clock) {
+    old.continued = true
+    return old
+  }
+  if (old && (clock < old.clock || clock - old.clock > 420 || now - old.at > 600)) old = null
+  const s = { clock, cursor: old?.cursor, continued: !!old }
+  timePose(s, old, now, clock)
+  const delta = old ? clock - old.clock : 34
+  s.period = old ? old.period * 0.88 + 0.12 * clamp(delta, 14, 100) : delta
+  s.jitter = old ? old.jitter * 0.88 + 0.12 * min(105, abs(now - old.at - delta)) : 0
+  return s
+}
+function trackFoe(z, old, timing) {
+  const t = timing.clock
+  let path = old?.trailFrames,
+    tail = path?.at(-1)
+  if (
+    !timing.continued ||
+    !tail ||
+    old.id !== z.id ||
+    hypot(z.x - tail.x, z.y - tail.y) > 68 ||
+    (old.warp && !z.warp && hypot(z.x - tail.x, z.y - tail.y) > 19)
+  ) {
+    z.trailFrames = [{ x: z.x, y: z.y, vx: 0, vy: 0, t, dir: z.dir }]
+    return
+  }
+  z.trailFrames = path
+  if (t > tail.t) {
+    const dx = z.x - tail.x,
+      dy = z.y - tail.y,
+      d = hypot(dx, dy)
+    const cap = z.boss ? 330 : z.lunge ? 285 : 180
+    const scale = z.freeze || z.nest ? 0 : min(1000 / (t - tail.t), cap / max(0.001, d))
+    let vx = dx * scale,
+      vy = dy * scale
+    // Suppress quarter-pixel sampling noise without rounding off corners.
+    const delta = hypot(vx - tail.vx, vy - tail.vy)
+    const steady = delta < 11 && vx * tail.vx + vy * tail.vy > 0
+    if (delta < 24 && vx * tail.vx + vy * tail.vy > 0) {
+      const a = 1 - Math.exp(-(t - tail.t) / (steady ? 74 : 32))
+      vx = tail.vx + (vx - tail.vx) * a
+      vy = tail.vy + (vy - tail.vy) * a
+    }
+    if (path.length >= 8) path.shift()
+    path.push({ x: z.x, y: z.y, t, vx, vy, steady, dir: z.dir })
+  }
+  z.x = old.x
+  z.y = old.y
+  z.walk = old.walk
+  z.dir = old.dir
+}
+function playHorde(rows, s, now, dt) {
+  if (!s) return
+  // Coasting a few milliseconds on a steady link avoids adding a full
+  // packet of latency. More history is useful for a busy or jittery host.
+  const delay = clamp((s.period - 40) * 0.14 + (s.jitter - 22) * 0.35, -8, 18)
+  advanceCursor(s, now - s.base - delay, dt * 1000)
+  const cursor = s.cursor,
+    blend = 1 - Math.exp(-dt * 26)
+  for (const z of rows) {
+    const a = z.trailFrames
+    if (!a || a.length < 2) continue
+    let i = a.length - 1
+    while (i > 0 && a[i].t > cursor) i--
+    const l = a[i],
+      r = a[i + 1]
+    let x = l.x,
+      y = l.y,
+      vx = 0,
+      vy = 0
+    if (r) {
+      const f = clamp((cursor - l.t) / (r.t - l.t), 0, 1)
+      x += (r.x - x) * f
+      y += (r.y - y) * f
+      vx = r.vx
+      vy = r.vy
+    } else {
+      // Coast for a missing update, then ease to rest. A disconnected host
+      // must never leave the horde running indefinitely.
+      // Only extend a predictable walk. Cap the lead for faster enemies.
+      const coast = l.steady ? clamp(11500 / max(1, hypot(l.vx, l.vy)), 92, 166) : 92
+      const ms = clamp(cursor - l.t, 0, coast + 62),
+        fade = clamp((ms - coast) / 62, 0, 1)
+      const ahead = (ms - 31 * fade * fade) / 1000
+      x += l.vx * ahead
+      y += l.vy * ahead
+      vx = l.vx * (1 - fade)
+      vy = l.vy * (1 - fade)
+    }
+    const dx = x - z.x,
+      dy = y - z.y,
+      d = hypot(dx, dy)
+    let mx = dx,
+      my = dy
+    if (d > 0.018) {
+      mx = dx * blend + vx * dt * (1 - blend)
+      my = dy * blend + vy * dt * (1 - blend)
+    }
+    const span = hypot(mx, my)
+    const travel = min(span, dt * (max(47, hypot(vx, vy) * 1.23) + min(220, 6 * d)))
+    const f = travel / max(0.000001, span)
+    z.x += mx * f
+    z.y += my * f
+    z.dir = l.dir
+    if (!z.freeze && !z.nest && travel > 0.001) z.walk = (z.walk + max(2 * dt, 0.28 * travel)) % 8
+  }
 }
 function teammatePose(slot) {
   const m = party?.motion,
@@ -15849,7 +16446,7 @@ function applyGear(q, input) {
   } else if (i === 0) {
     q.tier++
     q.gun = 0
-    q.receipt = weapon(q.tier).name + ' equipped'
+    q.receipt = weapon(q.tier).name + ' • ' + weapon(q.tier).desc
   } else if (i === 5) {
     q.maxhp += 30
     q.hp = min(q.maxhp, q.hp + 50)
@@ -16059,13 +16656,18 @@ function pickFields(obj, fields) {
 }
 function snapshot(win = false, quit = false) {
   const bits = []
+  for (const f of G.fields || []) bits.push(fieldArt(f))
   // Decorative sparks are rebuilt on each screen from the death effect.
   for (let j = G.bits.length - 1; j >= 0 && bits.length < 44; j--) {
     const a = G.bits[j]
     if (a.type !== 'spark' && a.type !== 'streak') bits.push(a)
   }
+  // Keep serial first so a stalled guest can discard old frames cheaply.
+  G.serial = (G.serial || 0) + 1
   let frame = {
+    serial: G.serial,
     ...pickFields(G, syncFields),
+    tick: round(G.total * 1000),
     stage,
     hard,
     W,
@@ -16097,6 +16699,7 @@ function snapshot(win = false, quit = false) {
         s.enemy ? 1 : 0,
         (s.netId ??= G.netId = (G.netId || 0) + 1),
         s.element || 0,
+        ...(s.tier === -3 ? [s.axis, s.phase, s.sign] : []),
       ]),
     danger: G.danger.map(({ z, fuse, ...h }) => h),
     bits: bits.reverse(),
@@ -16155,10 +16758,23 @@ function takeControl(q, row, now) {
   }
   if (now - q.lastTime > 600) q.rx = {}
 }
+function queueArena(squad, frame, arrived) {
+  if (!frame || frame === squad.previous) return
+  // Read only the prefix before coalescing. Reconnects, transport changes
+  // and delayed callbacks can otherwise rewind a run, even across waves.
+  const serial = Number(/^\{"serial":(\d+),/.exec(frame)?.[1])
+  if (Number.isSafeInteger(serial)) {
+    if (serial <= (squad.receivedSerial || 0)) return
+    squad.receivedSerial = serial
+  }
+  squad.previous = frame
+  squad.arrived = arrived
+  squad.latest = frame
+}
 function consumeArena(squad) {
   const frame = squad.latest
   squad.latest = null
-  if (squad === party && squad.playing && squad.slot) applyFrame(JSON.parse(frame))
+  if (squad === party && squad.playing && squad.slot) applyFrame(JSON.parse(frame), squad.arrived)
 }
 function partyResult(squad, data) {
   if (party !== squad || data.error) return
@@ -16167,11 +16783,7 @@ function partyResult(squad, data) {
     return
   }
   if (squad.slot) {
-    if (data.frame && squad.previous !== data.frame) {
-      squad.previous = data.frame
-      // Don't replay a queue of old positions after jitter or an expensive draw.
-      squad.latest = data.frame
-    }
+    queueArena(squad, data.frame, performance.now())
   } else if (data.control) {
     const q = G.friends.find((q) => q.slot === data.control.slot)
     if (q) takeControl(q, data.control, performance.now())
@@ -16240,12 +16852,13 @@ function networkLoop(squad, readySocket = null) {
       const probe = now - (squad.probed || -2000) > 1100 ? (squad.probed = now) : undefined
       ws.send(JSON.stringify({ ...packet, key: device, probe }))
     } else {
-      if (scene === lastScene && now < next) return
+      if (scene === lastScene && now < next - 1) return
+      if (scene !== lastScene) next = 0
       lastScene = scene
       const slow = (squad.rtt || 0) > 300 || ws.bufferedAmount > 6500
       const busy = G.zs.length + G.shots.length > 80
-      const delay = scene !== 'play' && scene !== 'rest' ? 200 : slow ? 83 : busy ? 53 : 34
-      next = now + delay
+      const delay = scene !== 'play' && scene !== 'rest' ? 200 : slow ? 80 : busy ? 50 : 1000 / 30
+      next = max(next, now - delay * 0.22) + delay
       ws.send(JSON.stringify({ key: device, stamp: now, ...partyPacket(squad) }))
     }
     sent = now
@@ -16254,7 +16867,7 @@ function networkLoop(squad, readySocket = null) {
     if (closed) return
     if (squad !== party || Date.now() - squad.last > 3500) return fallback()
     send()
-    timer = setTimeout(pump, squad.slot ? 22 : clamp(next - performance.now(), 12, 240))
+    timer = setTimeout(pump, squad.slot ? 22 : clamp(ceil(next - performance.now()), 6, 240))
   }
   squad.last = Date.now()
   squad.reply = () => {
@@ -16391,7 +17004,7 @@ function reconcileGuest(me) {
   if (party.input.dash > me.lastDash && now - party.dashedAt < 600) me.dashWait = p.dashWait
 }
 
-function applyFrame(f) {
+function applyFrame(f, arrived = performance.now()) {
   if (
     !Array.isArray(f.people) ||
     !Array.isArray(f.zs) ||
@@ -16405,7 +17018,7 @@ function applyFrame(f) {
     return
   if (f.packed === 2) {
     f.zs = f.zs.map(unpackFoe)
-    f.shots = f.shots.map(([x, y, vx, vy, c, tier, skin, enemy, netId, element]) => ({
+    f.shots = f.shots.map(([x, y, vx, vy, c, tier, skin, enemy, netId, element, axis, phase, sign]) => ({
       x,
       y,
       vx,
@@ -16416,12 +17029,16 @@ function applyFrame(f) {
       enemy,
       netId,
       element,
+      axis,
+      phase,
+      sign,
     }))
   }
   let me = f.people.find((q) => q.slot === party.slot)
   if (!me || !heroes[me.id] || !Number.isInteger(f.cleared) || f.cleared < 0 || f.cleared > 5000) return
   const sameArena = party.started && G.wave === f.wave && W === f.W && H === f.H && stage === f.stage
   const predict = sameArena && scene === 'play' && f.phase === 'play'
+  if (predict && f.tick != null && f.tick < party.frameTiming?.clock) return
   if (!predict) {
     party.localDash = 0
     party.correctX = undefined
@@ -16437,14 +17054,13 @@ function applyFrame(f) {
     stage = f.stage
     W = party.frameW = f.W
     H = party.frameH = f.H
-    cv.width = W
-    cv.height = H
-    target(cv)
+    fitView()
     buildMap()
   }
   hard = f.hard
   const oldWave = G.wave,
     oldKills = G.kills
+  const refresh = !predict || !!party.order || me.hp !== p.hp || me.coins !== G.coins || f.done !== G.done
   if (f.wave !== oldWave) {
     resetInput()
     fx('start')
@@ -16453,30 +17069,12 @@ function applyFrame(f) {
   }
   const last = new Map()
   for (const z of G.zs) last.set(z.uid, z)
-  const step = f.total - G.total
-  const dt = clamp(step, 0.012, 0.23)
-  // Estimate extra delivery time once for the entire snapshot. Use the host's
-  // simulation clock so pauses, wave resets and resizes don't predict motion.
-  const timing = {}
-  timePose(timing, predict ? party.frameTiming : null, performance.now(), f.total * 1000)
+  const clock = Number.isFinite(f.tick) ? f.tick : f.total * 1000
+  const step = (clock - (party.frameTiming?.clock ?? clock)) / 1000
+  const timing = hordeClock(predict ? party.frameTiming : null, arrived, clock)
   party.frameTiming = timing
-  function smooth(o, prev) {
-    if (!predict || !prev || dist(o, prev) > 68 || step <= 0 || step > 0.42) return
-    const dx = o.x - (prev.tx ?? prev.x),
-      dy = o.y - (prev.ty ?? prev.y)
-    const limit = o.freeze
-      ? 0
-      : min(1, (dt * (o.human ? 425 : o.boss ? 310 : 158)) / max(0.001, hypot(dx, dy)))
-    o.pvx = (dx / dt) * limit
-    o.pvy = (dy / dt) * limit
-    o.tx = o.x
-    o.ty = o.y
-    o.x = prev.x
-    o.y = prev.y
-    o.age = clamp(timing.late / 1000, -0.014, 0.035)
-  }
-  for (let z of f.zs) smooth(z, last.get(z.uid))
-  if (predict && step > 0 && step < 0.38) {
+  for (const z of f.zs) trackFoe(z, last.get(z.uid), timing)
+  if (predict && step >= 0 && step < 0.38) {
     const shots = new Map(G.shots.map((s) => [s.netId, s]))
     for (const s of f.shots) {
       const prior = s.netId && shots.get(s.netId)
@@ -16495,7 +17093,7 @@ function applyFrame(f) {
       // Keep the two transport clocks separate. If a socket drops we still
       // have a fresh, smoothed world path, even after missing many frames.
       const last = prev.backup,
-        elapsed = last ? f.total * 1000 - last.clock : 0
+        elapsed = last ? clock - last.clock : 0
       const scale =
         elapsed > 0 && elapsed < 400
           ? min(1000 / elapsed, 425 / max(0.001, hypot(q.x - last.x, q.y - last.y)))
@@ -16507,15 +17105,14 @@ function applyFrame(f) {
         vx: q.move && scale ? (q.x - last.x) * scale : 0,
         vy: q.move && scale ? (q.y - last.y) * scale : 0,
       }
-      rememberPose(sample, last, performance.now(), f.total * 1000)
+      rememberPose(sample, predict ? last : null, arrived, clock)
       q.backup = sample
       q.x = prev.x
       q.y = prev.y
       q.step = prev.step
       q.move = prev.move
     }
-    if (q !== me && (prev?.shotNo || 0) < q.shotNo)
-      fx(q.tier ? 'tier' + (q.tier > 8 ? [3, 5, 7][(q.tier - 9) % 3] : q.tier) : 'shot' + heroes[q.id].base)
+    if (q !== me && (prev?.shotNo || 0) < q.shotNo) fx(shotSound(q.tier, q.id))
   }
   if (me.hp < p.hp) {
     fx('hurt')
@@ -16556,7 +17153,6 @@ function applyFrame(f) {
     coins: me.coins ?? f.coins,
     orbs: f.orbs,
     boss: f.zs.find((z) => z.boss),
-    hudTime: -1,
   })
   G.drops = (f.drops || []).map(([x, y, n, seed, age]) => ({ x, y, n, seed, age }))
   p = me
@@ -16591,7 +17187,7 @@ function applyFrame(f) {
     }[f.phase] || ''
   scene = f.phase === 'rest' ? 'rest' : party.wait ? 'waiting' : 'play'
   if (party.wait && scene !== 'rest') resetInput()
-  updateHUD(true)
+  updateHUD(refresh)
 }
 function partyCamera() {
   // Crop the arena on a guest device with a different display shape.
@@ -16600,30 +17196,24 @@ function partyCamera() {
     party.viewport = size
     party.view = $('hud').clientWidth
     party.offset = ''
+    const scale = (party.zoom = max(party.view / W, innerHeight / H))
+    Object.assign(cv.style, { width: W * scale + 'px', height: H * scale + 'px', left: '0', top: '0' })
   }
   const view = party.view,
-    side = innerWidth - view
-  const s = max(view / W, innerHeight / H)
-  let w = W * s,
-    h = H * s
+    s = party.zoom
   const focus = p.hp <= 0 ? G.friends.find((q) => q.hp > 0) || p : p
-  let x = side + clamp(view / 2 - focus.x * s, view - w, 0)
-  let y = clamp(innerHeight / 2 - focus.y * s, innerHeight - h, 0)
-  const offset = round(x) + ',' + round(y)
+  // Anchor the camera to the very same sub-pixel as the displayed player.
+  const x = innerWidth - view + clamp(view / 2 - screenPixel(focus.x) * s, view - W * s, 0)
+  const y = clamp(innerHeight / 2 - screenPixel(focus.y) * s, innerHeight - H * s, 0)
+  const offset = x + 'px,' + y + 'px'
   if (offset !== party.offset) {
     party.offset = offset
-    Object.assign(cv.style, {
-      width: w + 'px',
-      height: h + 'px',
-      left: round(x) + 'px',
-      top: round(y) + 'px',
-    })
+    cv.style.transform = 'translate3d(' + offset + ',0)'
   }
 }
 function tweenParty(dt) {
   if (!party.started) return
   moveGuest(dt)
-  partyCamera()
   if (
     scene === 'play' &&
     p.hp > 0 &&
@@ -16635,7 +17225,7 @@ function tweenParty(dt) {
     time >= (party.flashAt || 0)
   ) {
     const a = aimAngle(),
-      t = p.tier,
+      t = shotPattern(p.tier),
       element = sel >= 18 ? sel : 0,
       c = element ? heroes[sel].color : weapon().color
     party.flashAt = time + weapon().cd / (heroes[sel].base === 1 && t ? 1.12 : 1)
@@ -16665,33 +17255,21 @@ function tweenParty(dt) {
       c,
       element,
     })
-    fx(t ? 'tier' + (t > 8 ? [3, 5, 7][(t - 9) % 3] : t) : 'shot' + heroes[sel].base)
+    fx(shotSound(p.tier, sel))
   }
   // Interpolate between poses. Carry motion across short delivery gaps,
   // then stop instead of drifting through walls during a lost connection.
-  for (let rows of [G.friends, G.zs])
-    for (let o of rows) {
-      if (o.human) {
-        if (o.hp <= 0) continue
-        if (!(scene === 'play' && followTeammate(o, dt)) && o.backup)
-          o.move = followPose(o, o.backup, dt, 0, 22, W - 22, 68, H - 23)
-        o.step += dt * (o.move ? 1.04 : 0.88)
-        continue
-      }
-      if (scene !== 'play') continue
-      if (o.tx == null) continue
-      const span = 0.115
-      const sub = clamp(o.age + dt, 0, span)
-      const coast = min(dt, max(0, span - o.age))
-      o.age += dt
-      const f = 1 - Math.exp(-dt * 27)
-      o.x += o.pvx * coast
-      o.y += o.pvy * coast
-      o.x += (o.tx + o.pvx * sub - o.x) * f
-      o.y += (o.ty + o.pvy * sub - o.y) * f
-    }
+  for (const o of G.friends) {
+    if (o.hp <= 0) continue
+    if (scene !== 'play') o.move = false
+    else if (!followTeammate(o, dt) && o.backup)
+      o.move = followPose(o, o.backup, dt, 0, 22, W - 22, 68, H - 23)
+    o.step += dt * (o.move ? 1.04 : 0.88)
+  }
+  if (scene === 'play') playHorde(G.zs, party.frameTiming, prev || performance.now(), dt)
   animateParticles(dt)
   for (let s of G.shots) {
+    if (s.tier === -3 && s.sign) weave(s, dt)
     s.x += s.vx * dt
     s.y += s.vy * dt
     if (s.errX || s.errY) {
@@ -17604,10 +18182,11 @@ function initTown() {
     $('username').select()
   }
   $('interact').onclick = () => atStand()?.open()
-  if (!localGame && saved.onlineName) {
-    $('username').value = saved.onlineName
+  if (!localGame && deviceName()) {
+    $('username').value = deviceName()
     resumeAccount()
-  } else if (localGame && saved.name && saved.name.toLowerCase() !== 'jasem') enterTown()
+  } else if (!localGame) checkSaves()
+  else if (saved.name && saved.name.toLowerCase() !== 'jasem') enterTown()
   window.addEventListener('pagehide', () => {
     if (inTown() && accountReady)
       navigator.sendBeacon(
@@ -17851,7 +18430,47 @@ function townCamera() {
   const { edge } = townBounds()
   const rest = town.zone === 'shop' ? W / 2 - min(54, W * 0.23) : min(105, W * 0.15)
   const center = clamp(300, town.x - rest, town.x + rest)
-  return round(W >= 600 + 2 * edge ? (600 - W) / 2 : clamp(center - W / 2, -edge, 600 + edge - W))
+  return screenPixel(W >= 600 + 2 * edge ? (600 - W) / 2 : clamp(center - W / 2, -edge, 600 + edge - W))
+}
+function sendTownMotion(u) {
+  if (party || !accountReady || document.hidden || blocked) return
+  const change = u.wasMoving !== u.run || u.sentZone !== u.zone
+  const turn = abs((u.wasX || 0) - u.vx) + abs((u.wasY || 0) - u.vy) > 38
+  if (!u.pending && (time >= u.next || (change && u.stream?.readyState !== 1))) sendPose()
+  if (
+    u.stream?.readyState !== 1 ||
+    u.stream.bufferedAmount >= 2048 ||
+    !(change || (turn && time >= (u.turnAt || 0)) || time >= (u.streamAt || 0))
+  )
+    return
+  const { zone, x, y, dir, run, hero, skin, hat, pet, vx, vy, aura } = u
+  const probe = performance.now() - (u.probed || -2000) > 1100 ? (u.probed = performance.now()) : undefined
+  u.stream.send(
+    JSON.stringify({
+      key: device,
+      op: 'presence',
+      stamp: floor(performance.timeOrigin + prev),
+      probe,
+      zone,
+      x,
+      y,
+      dir,
+      run,
+      hero,
+      skin,
+      hat,
+      pet,
+      vx,
+      vy,
+      aura,
+    }),
+  )
+  u.streamAt = time + (run ? 0.024 : 1.05)
+  u.turnAt = time + 0.017
+  u.wasX = vx
+  u.wasY = vy
+  u.wasMoving = run
+  u.sentZone = zone
 }
 function drawTown(dt) {
   const u = town,
@@ -17894,6 +18513,7 @@ function drawTown(dt) {
     hat: inventory.hat,
     aura: inventory.aura,
   })
+  sendTownMotion(u)
   u.camera = townCamera()
   ctx.save()
   ctx.translate(-u.camera, 0)
@@ -17969,51 +18589,15 @@ function drawTown(dt) {
     b.style.left = clamp(((s.x - u.camera) / W) * 100, 22, 78) + '%'
   }
   b.hidden = !s
-  if (!party && accountReady && !document.hidden && !blocked) {
-    const change = u.wasMoving !== u.run || u.sentZone !== u.zone
-    const turn = abs((u.wasX || 0) - u.vx) + abs((u.wasY || 0) - u.vy) > 38
-    if (!u.pending && (time >= u.next || (change && u.stream?.readyState !== 1))) sendPose()
-    if (
-      u.stream?.readyState === 1 &&
-      (change || (turn && time >= (u.turnAt || 0)) || time >= (u.streamAt || 0)) &&
-      u.stream.bufferedAmount < 2048
-    ) {
-      const { zone, x, y, dir, run, hero, skin, hat, pet, vx, vy, aura } = u
-      const probe =
-        performance.now() - (u.probed || -2000) > 1100 ? (u.probed = performance.now()) : undefined
-      u.stream.send(
-        JSON.stringify({
-          key: device,
-          op: 'presence',
-          stamp: floor(performance.timeOrigin + prev),
-          probe,
-          zone,
-          x,
-          y,
-          dir,
-          run,
-          hero,
-          skin,
-          hat,
-          pet,
-          vx,
-          vy,
-          aura,
-        }),
-      )
-      u.streamAt = time + (run ? 0.032 : 1.05)
-      u.turnAt = time + 0.017
-      u.wasX = vx
-      u.wasY = vy
-      u.wasMoving = run
-      u.sentZone = zone
-    }
-  }
-  const status = localGame
-    ? 'Offline'
-    : !u.last || time - u.last > 6
-      ? 'Connecting…'
-      : u.crowd.length + 1 + ' here'
+  const status = browserSaveFailed
+    ? 'Save failed'
+    : localGame
+      ? 'Offline'
+      : savePending
+        ? 'Sync pending'
+        : !u.last || time - u.last > 6
+          ? 'Connecting…'
+          : u.crowd.length + 1 + ' here'
   if ($('online').textContent !== status) {
     $('online').textContent = status
     $('online').classList.toggle('away', localGame || !u.last || time - u.last > 6)
@@ -18066,7 +18650,11 @@ function liveTown() {
   }
 }
 function remotePose({ name, pose, ts, clock }, old) {
-  if (old && (old.ts > ts || (old.ts === ts && (!clock || old.sample.clock >= clock)))) return old
+  if (
+    old &&
+    (old.ts > ts || (old.ts === ts && (!clock || old.sample.clock >= clock)) || clock === old.sample.clock)
+  )
+    return old
   const [toX, toY, dir, run, hero, skin, hat, pet, vx = 0, vy = 0, aura = 0] = JSON.parse(pose)
   const sample = { x: toX, y: toY, dir, vx: run ? vx : 0, vy: run ? vy : 0 }
   rememberPose(sample, old?.sample, performance.now(), clock || ts)
@@ -18511,6 +19099,7 @@ function acceptDaily(state) {
   if (!state || (dailyData && state.count < dailyData.count)) return false
   dailyTick = performance.now()
   dailyData = state
+  if (!localGame) saved.lastDaily = { last: state.last, count: state.count }
   refreshDaily()
   return true
 }
@@ -18783,13 +19372,13 @@ async function callServer(op, data = {}) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ op, key: device, ...data }),
-    signal: AbortSignal.timeout(8500),
+    signal: AbortSignal.timeout(['resume', 'saves', 'claim'].includes(op) ? 60000 : 8500),
   })
   if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json'))
     throw Error('Server unavailable. Try again in a moment.')
   let info = await response.json()
   if (info.until) banScreen(info)
-  if (info.error) throw Error(info.error)
+  if (info.error) throw Object.assign(Error(info.error), { code: info.code })
   online = true
   return info
 }
@@ -18815,7 +19404,110 @@ function loginError(message) {
   }
 }
 let lastCloud = '',
-  restoring = false
+  restoring = false,
+  saveStorage = '',
+  savePending = false,
+  needsPin = false
+function deviceName() {
+  const name = saved.onlineName || saved.name
+  const c = account()
+  return isTag(name) &&
+    (saved.onlineName ||
+      saved.visitedPlaza ||
+      saved.revision != null ||
+      saved.kills ||
+      saved.waveBest ||
+      c.balance ||
+      c.earned ||
+      c.owned?.length > 3 ||
+      c.found?.length)
+    ? name
+    : ''
+}
+function saveNotice(e) {
+  if (browserSaveFailed) {
+    modal(
+      '<h1>STORAGE FULL</h1><p>Allow site storage or free up space on this device so Deadshift can keep your progress.</p><small>Keep this site’s data.</small><button class="pixel gold" id="retryAccount">TRY AGAIN</button>',
+    )
+    $('retryAccount').onclick = () => location.reload()
+    return
+  }
+  modal(
+    '<h1>RECONNECT</h1><div id="saveNotice" class="stack"><p>Waiting for the save server. Reconnecting automatically…</p>' +
+      (deviceName()
+        ? '<small>This browser still has a copy for <em>' +
+          tag(deviceName()) +
+          '</em>. Keep your browser data.</small>'
+        : '') +
+      '<button class="pixel gold" id="retryAccount">TRY AGAIN</button></div>',
+  )
+  $('retryAccount').onclick = () => location.reload()
+  const notice = $('saveNotice')
+  const retry = async () => {
+    if (!notice.isConnected || $('veil').hidden || blocked || accountReady) return
+    try {
+      await callServer('saves')
+      if (!notice.isConnected || $('veil').hidden) return
+      if (deviceName()) resumeAccount()
+      else closeModal()
+    } catch {
+      setTimeout(retry, 5500)
+    }
+  }
+  setTimeout(retry, 3500)
+}
+async function checkSaves() {
+  if (browserSaveFailed) {
+    saveNotice()
+    return
+  }
+  try {
+    const r = await callServer('saves')
+    saveStorage = r.storage
+  } catch (e) {
+    if (!accountReady && !blocked && !claiming && scene === 'home' && $('veil').hidden) saveNotice(e)
+  }
+}
+function recoverPlayer(data, next) {
+  const name = deviceName(),
+    r = stats()
+  if (!name) {
+    closeModal()
+    loginError('Please log in again.')
+    return
+  }
+  $('username').value = name
+  const known = !!data.exists
+  modal(
+    '<h1>' +
+      (known ? 'WELCOME BACK' : 'SAVE FOUND') +
+      '</h1><div class="stack" id="deviceSave">' +
+      '<em>' +
+      tag(name) +
+      '</em><div class="stat"><span>Wave ' +
+      fmt(r.wave) +
+      '</span><span>' +
+      fmt(r.kills) +
+      ' kills</span><span>' +
+      ticket(3) +
+      ' ' +
+      fmt(r.balance) +
+      '</span></div>' +
+      '<small>' +
+      (known
+        ? 'Your account exists. Log in with your code to load the server save.'
+        : 'This browser still has your progress. We couldn’t find your account in this database. Restore here only if this is your original device and the game owner has finished moving saves.') +
+      '</small>' +
+      (!known ? '<button class="pixel gold" id="recoverDevice">RESTORE MY SAVE</button>' : '') +
+      '<button class="pixel ' +
+      (known ? 'gold' : '') +
+      '" id="resumeLogin">LOG IN</button><button class="pixel" id="retrySave">Check again</button></div>',
+    closeModal,
+  )
+  if (!known) $('recoverDevice').onclick = () => identify(next, 'restore')
+  $('resumeLogin').onclick = () => identify(next, 'login')
+  $('retrySave').onclick = () => resumeAccount(next)
+}
 function progressData() {
   const out = {}
   for (const k of 'sel stage collection belt blueprints gear drills hard impossible waveBest high stars kills tutorialDone visitedPlaza best quests autoStart'.split(
@@ -18824,8 +19516,64 @@ function progressData() {
     if (saved[k] !== undefined) out[k] = saved[k]
   return out
 }
+// Explicit logout must remove the session even in browser-save mode.
+// Keep a separate PIN-locked copy of progress only, with no device token.
+const closedSave = (name) => 'deadshiftClosed8/' + name.toLowerCase()
+const encodeBytes = (bytes) =>
+  btoa(Array.from(new Uint8Array(bytes), (n) => String.fromCharCode(n)).join(''))
+const decodeBytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+async function localLock(pin, salt = encodeBytes(crypto.getRandomValues(new Uint8Array(16)))) {
+  if (!crypto.subtle) return null
+  const pass = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, [
+    'deriveBits',
+  ])
+  const key = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: decodeBytes(salt), iterations: 210000, hash: 'SHA-256' },
+    pass,
+    256,
+  )
+  return { salt, key: encodeBytes(key) }
+}
+async function archiveLogout() {
+  const lock = saved.localLock
+  if (!lock) throw Error('Use the secure game address to protect this save before logging out.')
+  const key = await crypto.subtle.importKey('raw', decodeBytes(lock.key), 'AES-GCM', false, ['encrypt'])
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const body = JSON.stringify({ progress: progressData(), daily: saved.lastDaily, sourceName: saved.name })
+  const encrypted = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    new TextEncoder().encode(body),
+  )
+  localStorage.setItem(
+    closedSave(saved.name),
+    JSON.stringify({ iv: encodeBytes(iv), salt: lock.salt, data: encodeBytes(encrypted) }),
+  )
+}
+async function openLogout(name, pin) {
+  const cached = localStorage.getItem(closedSave(name))
+  if (!cached) return
+  try {
+    const { iv, salt, data } = JSON.parse(cached),
+      lock = await localLock(pin, salt)
+    const key = await crypto.subtle.importKey('raw', decodeBytes(lock.key), 'AES-GCM', false, ['decrypt'])
+    const bytes = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: decodeBytes(iv) },
+      key,
+      decodeBytes(data),
+    )
+    const copy = JSON.parse(new TextDecoder().decode(bytes))
+    if (copy.sourceName.toLowerCase() === name.toLowerCase()) return copy
+  } catch {
+    /* An incorrect code must leave the archive intact. */
+  }
+}
 function identify(next, mode = 'create') {
   if (claiming || restoring) return
+  if (!localGame && browserSaveFailed) {
+    saveNotice()
+    return
+  }
   if (accountReady) return next()
   const name = $('username').value.trim() || (localGame ? randomName() : '')
   $('username').value = name
@@ -18841,8 +19589,17 @@ function identify(next, mode = 'create') {
     return
   }
   const login = mode === 'login',
-    bind = mode === 'bind'
-  const title = login ? 'LOG IN' : bind ? 'SAVE YOUR PLAYER' : 'CREATE ACCOUNT'
+    bind = mode === 'bind',
+    recover = mode === 'restore'
+  if (!login && !bind && deviceName()) {
+    if (deviceName().toLowerCase() !== name.toLowerCase()) {
+      loginError('Your browser has a save for ' + deviceName() + '. Restore that player first.')
+      return
+    }
+    if (!recover) return resumeAccount(next)
+  }
+  if (!login && !bind && !recover && localStorage.getItem(closedSave(name))) return identify(next, 'login')
+  const title = login ? 'LOG IN' : recover ? 'RESTORE SAVE' : bind ? 'SAVE YOUR PLAYER' : 'CREATE ACCOUNT'
   modal(
     '<h1>' +
       title +
@@ -18851,9 +19608,11 @@ function identify(next, mode = 'create') {
       '</em><small>' +
       (login
         ? 'Use the code you chose for this game.'
-        : bind
-          ? 'Keep your progress. Set a code on this device first.'
-          : 'Your name is permanent. Use a new code just for this game.') +
+        : recover
+          ? 'Choose a code to protect the progress on this device. This database has no code for your player yet.'
+          : bind
+            ? 'Keep your progress. Set a code on this device first.'
+            : 'Your name is permanent. Use a new code just for this game.') +
       '</small><label>' +
       (login ? '4-digit code' : 'Choose a 4-digit code') +
       '<input id="gamePin" placeholder="• • • •" type="password" inputmode="numeric" autocomplete="off" class="pixel entry" maxlength="4" required></label>' +
@@ -18861,7 +19620,7 @@ function identify(next, mode = 'create') {
         ? '<label>Server owner code<input id="ownerPin" type="password" maxlength="64" autocomplete="off" class="pixel entry"></label>'
         : '') +
       '<small role="alert" id="authWarn"></small><button id="confirmAccount" class="pixel gold">' +
-      (login ? 'LOG IN' : bind ? 'SAVE CODE' : 'CREATE & PLAY') +
+      (login ? 'LOG IN' : recover ? 'RESTORE & PLAY' : bind ? 'SAVE CODE' : 'CREATE & PLAY') +
       '</button><small>Stay signed in until you log out from your name in the lobby.</small></form>',
     closeModal,
   )
@@ -18880,54 +19639,115 @@ function identify(next, mode = 'create') {
     claiming = true
     btn.disabled = true
     try {
-      const info = await callServer('claim', {
+      const progress = login ? undefined : progressData()
+      if (recover) progress.waveBest = stats().wave
+      const request = {
         mode,
         name,
         pin: pin.value,
         code: $('ownerPin')?.value,
-        progress: login ? undefined : progressData(),
-      })
+        progress,
+        ...(recover ? { sourceName: deviceName(), daily: saved.lastDaily } : {}),
+      }
+      let info
+      try {
+        info = await callServer('claim', request)
+      } catch (error) {
+        if (!login || error.code !== 'NO_ACCOUNT') throw error
+        const copy = await openLogout(name, request.pin)
+        if (!copy) throw error
+        info = await callServer('claim', { ...request, ...copy, name: copy.sourceName, mode: 'restore' })
+      }
+      saved.localLock = info.browserSave ? await localLock(request.pin) : null
       pin.value = ''
       saved.onlineName = info.name
       if (login) delete saved.revision
       save()
-      await resumeAccount(next, info.created)
+      await resumeAccount(next, info.created && !login)
     } catch (e) {
-      warn.textContent = e.message
-      pin.select()
+      if (e.code === 'SAVE_DOWN') saveNotice(e)
+      else {
+        warn.textContent = e.message
+        pin.select()
+      }
     } finally {
       claiming = false
       btn.disabled = false
     }
   }
 }
+function keepTicket(data) {
+  saveStorage = data.storage
+  needsPin = !!data.needsPin
+  if (data.ticket) saved.deviceTicket = data.ticket
+  else delete saved.deviceTicket
+}
+// A cold Render instance has no record of this session. Rebuild only
+// an absent name. A failed database request never takes this path.
+async function resumeOrRestore() {
+  const name = deviceName()
+  let data = await callServer('resume', { name })
+  if (data.stats || !data.automatic || !name) return data
+  const progress = progressData()
+  progress.waveBest = stats().wave
+  progress.kills = max(progress.kills || 0, saved.confirmedKills || 0)
+  try {
+    await callServer('claim', {
+      mode: 'restore',
+      automatic: true,
+      name,
+      sourceName: name,
+      ticket: saved.deviceTicket,
+      daily: saved.lastDaily,
+      progress,
+    })
+  } catch (e) {
+    if (e.code === 'OWNER_CHECK') return { ...data, verifyOwner: true }
+    if (e.code === 'SAVE_DOWN') throw e
+    // Another tab can finish restoring the same session first.
+  }
+  data = await callServer('resume', { name })
+  if (data.stats) data.returning = true
+  return data
+}
 async function resumeAccount(next = enterTown, fresh = false) {
+  if (browserSaveFailed) {
+    saveNotice()
+    return
+  }
   restoring = true
   try {
-    const data = await callServer('resume')
+    const data = await resumeOrRestore()
     if (!data.stats) {
       restoring = false
+      if (data.verifyOwner) {
+        $('username').value = deviceName()
+        identify(next, 'restore')
+        return
+      }
       if (data.bind) {
         $('username').value = data.name
         identify(next, 'bind')
         return
       }
-      closeModal()
-      delete saved.onlineName
-      delete saved.revision
-      save()
-      loginError('Please log in again. If this server was reset, create your player again.')
+      recoverPlayer(data, next)
       return
     }
     const copy = data.progress,
       stats = data.stats
+    keepTicket(data)
+    if (data.daily) acceptDaily(data.daily)
     // Prefer a newer cloud revision from another device. Keep unsent
     // changes on this device if the last server revision still matches.
-    const local = fresh || (saved.revision === data.revision && saved.onlineName === data.name)
+    const local =
+      fresh || data.returning || (saved.revision === data.revision && saved.onlineName === data.name)
     if (!local) {
       const loaded = {
         ...copy,
         key: device,
+        localLock: saved.localLock,
+        deviceTicket: data.ticket,
+        lastDaily: saved.lastDaily,
         onlineName: data.name,
         name: data.name,
         revision: data.revision,
@@ -18952,6 +19772,10 @@ async function resumeAccount(next = enterTown, fresh = false) {
     saved.kills = max(saved.kills || 0, stats.kills)
     saved.waveBest = max(saved.waveBest || 0, stats.wave)
     save()
+    if (saved.localLock)
+      try {
+        localStorage.removeItem(closedSave(saved.name))
+      } catch {}
     accountReady = true
     showOwner(data.admin)
     showBalance()
@@ -18959,24 +19783,56 @@ async function resumeAccount(next = enterTown, fresh = false) {
     publishTotals()
     next()
   } catch (e) {
-    if (!blocked) {
-      modal(
-        '<h1>SIGN IN</h1><p>Could not load your save. Please reconnect and try again.</p><button id="retryAccount" class="pixel gold">RETRY</button>',
-      )
-      $('retryAccount').onclick = () => resumeAccount(next, fresh)
-    }
+    if (!blocked) saveNotice(e)
   } finally {
     restoring = false
+  }
+}
+function firstLoginCode() {
+  modal(
+    '<h1>LOGIN CODE</h1><form class="stack" id="firstCode"><small>You’re already signed in. Choose a code to log in again later.</small><label>4-digit game code<input class="pixel entry" type="password" inputmode="numeric" autocomplete="off" id="newCode" maxlength="4" required></label><small id="codeResult"></small><button class="pixel gold">Save code</button></form>',
+    playerAccount,
+  )
+  $('firstCode').onsubmit = async (event) => {
+    event.preventDefault()
+    const pin = $('newCode').value
+    if (!/^\d{4}$/.test(pin)) {
+      $('codeResult').textContent = 'Enter exactly four digits.'
+      return
+    }
+    try {
+      const result = await callServer('firstPin', { pin })
+      if (result.ticket) saved.deviceTicket = result.ticket
+      saved.localLock = saveStorage === 'device' ? await localLock(pin) : null
+      needsPin = false
+      save()
+      playerAccount()
+    } catch (e) {
+      if ($('codeResult')) $('codeResult').textContent = e.message
+    }
   }
 }
 function playerAccount() {
   modal(
     '<h1>ACCOUNT</h1><div class="stack"><em>' +
       tag(saved.name) +
-      '</em><small>Your name stays the same. On another device, open this game and use Log in.</small><button class="pixel" id="logOut">Log out on this device</button><button class="pixel gold" id="accountBack">Back to lobby</button><small id="logStatus"></small></div>',
+      '</em><small id="saveState"></small><small>' +
+      (saveStorage === 'device'
+        ? 'Use this same browser. Clearing its data can erase your save.'
+        : 'Your account loads automatically on this device.') +
+      '</small>' +
+      (needsPin
+        ? '<button class="pixel" id="setLoginCode">Set a login code</button>'
+        : '<button class="pixel" id="logOut">Log out on this device</button>') +
+      '<button class="pixel gold" id="accountBack">Back to lobby</button><small id="logStatus"></small></div>',
     closeModal,
   )
   $('accountBack').onclick = closeModal
+  showSaveState()
+  if (needsPin) {
+    $('setLoginCode').onclick = firstLoginCode
+    return
+  }
   const btn = $('logOut'),
     status = $('logStatus')
   btn.onclick = async () => {
@@ -18987,6 +19843,7 @@ function playerAccount() {
       if (!online || !accountReady || JSON.stringify(progressData()) !== lastCloud) await publishTotals()
       if (!online || !accountReady || JSON.stringify(progressData()) !== lastCloud)
         throw Error('Reconnect to save before logging out.')
+      if (saveStorage === 'device') await archiveLogout()
       await callServer('logout')
       accountReady = false
       departTown()
@@ -18997,6 +19854,24 @@ function playerAccount() {
       btn.disabled = false
     }
   }
+}
+function showSaveState() {
+  const status = $('saveState')
+  if (!status) return
+  const store =
+    {
+      device: 'This browser',
+      supabase: 'Supabase',
+      postgres: 'PostgreSQL',
+      disk: 'Render disk',
+      hosted: 'Online',
+      sqlite: 'Local server',
+    }[saveStorage] || 'Server'
+  status.textContent = browserSaveFailed
+    ? 'Browser storage full • Free up space'
+    : savePending
+      ? 'Waiting to sync • Keep this tab open'
+      : store + ' • Save synced'
 }
 function realMatch() {
   return !!G && !G.practice && !['ended', 'home', 'trained'].includes(scene)
@@ -19043,6 +19918,8 @@ function publishTotals() {
           accountReady = false
           return
         }
+        savePending = false
+        showSaveState()
         // An older sync can finish after the claim response. Never undo the payment.
         if (data.daily && !acceptDaily(data.daily)) continue
         if (data.daily && data.daily.last >= floor(data.daily.now / 86400000)) dailyMessage = ''
@@ -19052,6 +19929,7 @@ function publishTotals() {
           c.earned = max(c.earned, data.earned)
           c.spent = max(c.spent, data.spent)
         }
+        saved.confirmedKills = data.kills
         if (!playing) {
           saved.kills = max(saved.kills || 0, data.kills)
           saved.waveBest = max(saved.waveBest || 0, data.wave)
@@ -19072,17 +19950,34 @@ function publishTotals() {
       }
     } catch (e) {
       online = false
-      if (e.message === 'Choose your username first.' && scene === 'home' && accountReady) {
-        accountReady = false
-        showOwner(false)
-        departTown()
-        town.mode = ''
-        $('home').classList.remove('inTown')
-        $('welcome').hidden = false
-        $('hub').hidden = true
-        resize()
-        delete saved.onlineName
-        save()
+      savePending = true
+      showSaveState()
+      if (e.message === 'Choose your username first.' && accountReady) {
+        try {
+          const player = await resumeOrRestore()
+          if (player.stats && player.name === saved.onlineName) {
+            keepTicket(player)
+            if (player.returning) {
+              saved.revision = player.revision
+              lastCloud = JSON.stringify(player.progress)
+            }
+            save()
+            setTimeout(publishTotals, 80)
+          } else if (scene === 'home') {
+            accountReady = false
+            showOwner(false)
+            departTown()
+            town.mode = ''
+            $('home').classList.remove('inTown')
+            $('welcome').hidden = false
+            $('hub').hidden = true
+            resize()
+            save()
+            resumeAccount()
+          }
+        } catch {
+          /* Keep the browser copy and retry on the next heartbeat. */
+        }
       }
     } finally {
       posting = null
@@ -19284,7 +20179,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v7.8 · ' +
+    'v8.0 · ' +
     transport +
     ping +
     (fps ? ' · ' + fps + ' FPS' : '') +
@@ -19307,6 +20202,10 @@ function frame(ts) {
   if (ts - measuredAt > 1000) {
     fps = round((1000 * frames) / (ts - measuredAt))
     if (fps < 38) busyScreen = true
+    if (measuredAt > 0 && viewScale === 2 && fps < 54 && !document.hidden && ts - measuredAt < 1350) {
+      preferNative = true
+      fitView()
+    }
     if (fps > 49) busyScreen = false
     frames = 0
     measuredAt = ts
@@ -19327,6 +20226,7 @@ function frame(ts) {
     // Get input on the wire before the expensive part of a crowded frame.
     if (party?.playing) {
       updateMotion(dt)
+      if (party.slot && party.started) partyCamera()
       if (!party.slot && party.urgent) {
         party.urgent = false
         party.reply?.()

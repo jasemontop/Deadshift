@@ -56,7 +56,7 @@ function roomRelay(db) {
       if (!text[zone]) text[zone] = JSON.stringify({ poses: groups[zone] })
       actor.link.pose(text[zone])
     }
-  }, 16).unref()
+  }, 10).unref()
   setInterval(() => {
     const now = Date.now()
     for (const [id, a] of actors) if (now - a.self.ts > 5400) depart(id)
@@ -122,6 +122,12 @@ function roomRelay(db) {
     push(room, id, frame, mode, now, link, meta) {
       const r = fresh(room, now)
       if (!r || id !== r.owner || r.mode === 'end') return { error: 'This party has closed.' }
+      // Ignore a delayed upload from a replaced connection. End frames
+      // intentionally do not carry movement metadata.
+      if (mode === 'play' && Number.isSafeInteger(meta?.serial)) {
+        if (meta.serial <= (r.serial || 0)) return {}
+        r.serial = meta.serial
+      }
       r.at = now
       r.frame = frame
       r.mode = mode

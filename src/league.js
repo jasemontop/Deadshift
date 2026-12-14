@@ -26,13 +26,13 @@ async function callServer(op, data = {}) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ op, key: device, ...data }),
-    signal: AbortSignal.timeout(8500),
+    signal: AbortSignal.timeout(['resume', 'saves', 'claim'].includes(op) ? 60000 : 8500),
   })
   if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json'))
     throw Error('Server unavailable. Try again in a moment.')
   let info = await response.json()
   if (info.until) banScreen(info)
-  if (info.error) throw Error(info.error)
+  if (info.error) throw Object.assign(Error(info.error), { code: info.code })
   online = true
   return info
 }
@@ -58,7 +58,110 @@ function loginError(message) {
   }
 }
 let lastCloud = '',
-  restoring = false
+  restoring = false,
+  saveStorage = '',
+  savePending = false,
+  needsPin = false
+function deviceName() {
+  const name = saved.onlineName || saved.name
+  const c = account()
+  return isTag(name) &&
+    (saved.onlineName ||
+      saved.visitedPlaza ||
+      saved.revision != null ||
+      saved.kills ||
+      saved.waveBest ||
+      c.balance ||
+      c.earned ||
+      c.owned?.length > 3 ||
+      c.found?.length)
+    ? name
+    : ''
+}
+function saveNotice(e) {
+  if (browserSaveFailed) {
+    modal(
+      '<h1>STORAGE FULL</h1><p>Allow site storage or free up space on this device so Deadshift can keep your progress.</p><small>Keep this site’s data.</small><button class="pixel gold" id="retryAccount">TRY AGAIN</button>',
+    )
+    $('retryAccount').onclick = () => location.reload()
+    return
+  }
+  modal(
+    '<h1>RECONNECT</h1><div id="saveNotice" class="stack"><p>Waiting for the save server. Reconnecting automatically…</p>' +
+      (deviceName()
+        ? '<small>This browser still has a copy for <em>' +
+          tag(deviceName()) +
+          '</em>. Keep your browser data.</small>'
+        : '') +
+      '<button class="pixel gold" id="retryAccount">TRY AGAIN</button></div>',
+  )
+  $('retryAccount').onclick = () => location.reload()
+  const notice = $('saveNotice')
+  const retry = async () => {
+    if (!notice.isConnected || $('veil').hidden || blocked || accountReady) return
+    try {
+      await callServer('saves')
+      if (!notice.isConnected || $('veil').hidden) return
+      if (deviceName()) resumeAccount()
+      else closeModal()
+    } catch {
+      setTimeout(retry, 5500)
+    }
+  }
+  setTimeout(retry, 3500)
+}
+async function checkSaves() {
+  if (browserSaveFailed) {
+    saveNotice()
+    return
+  }
+  try {
+    const r = await callServer('saves')
+    saveStorage = r.storage
+  } catch (e) {
+    if (!accountReady && !blocked && !claiming && scene === 'home' && $('veil').hidden) saveNotice(e)
+  }
+}
+function recoverPlayer(data, next) {
+  const name = deviceName(),
+    r = stats()
+  if (!name) {
+    closeModal()
+    loginError('Please log in again.')
+    return
+  }
+  $('username').value = name
+  const known = !!data.exists
+  modal(
+    '<h1>' +
+      (known ? 'WELCOME BACK' : 'SAVE FOUND') +
+      '</h1><div class="stack" id="deviceSave">' +
+      '<em>' +
+      tag(name) +
+      '</em><div class="stat"><span>Wave ' +
+      fmt(r.wave) +
+      '</span><span>' +
+      fmt(r.kills) +
+      ' kills</span><span>' +
+      ticket(3) +
+      ' ' +
+      fmt(r.balance) +
+      '</span></div>' +
+      '<small>' +
+      (known
+        ? 'Your account exists. Log in with your code to load the server save.'
+        : 'This browser still has your progress. We couldn’t find your account in this database. Restore here only if this is your original device and the game owner has finished moving saves.') +
+      '</small>' +
+      (!known ? '<button class="pixel gold" id="recoverDevice">RESTORE MY SAVE</button>' : '') +
+      '<button class="pixel ' +
+      (known ? 'gold' : '') +
+      '" id="resumeLogin">LOG IN</button><button class="pixel" id="retrySave">Check again</button></div>',
+    closeModal,
+  )
+  if (!known) $('recoverDevice').onclick = () => identify(next, 'restore')
+  $('resumeLogin').onclick = () => identify(next, 'login')
+  $('retrySave').onclick = () => resumeAccount(next)
+}
 function progressData() {
   const out = {}
   for (const k of 'sel stage collection belt blueprints gear drills hard impossible waveBest high stars kills tutorialDone visitedPlaza best quests autoStart'.split(
@@ -67,8 +170,64 @@ function progressData() {
     if (saved[k] !== undefined) out[k] = saved[k]
   return out
 }
+// Explicit logout must remove the session even in browser-save mode.
+// Keep a separate PIN-locked copy of progress only, with no device token.
+const closedSave = (name) => 'deadshiftClosed8/' + name.toLowerCase()
+const encodeBytes = (bytes) =>
+  btoa(Array.from(new Uint8Array(bytes), (n) => String.fromCharCode(n)).join(''))
+const decodeBytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+async function localLock(pin, salt = encodeBytes(crypto.getRandomValues(new Uint8Array(16)))) {
+  if (!crypto.subtle) return null
+  const pass = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, [
+    'deriveBits',
+  ])
+  const key = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: decodeBytes(salt), iterations: 210000, hash: 'SHA-256' },
+    pass,
+    256,
+  )
+  return { salt, key: encodeBytes(key) }
+}
+async function archiveLogout() {
+  const lock = saved.localLock
+  if (!lock) throw Error('Use the secure game address to protect this save before logging out.')
+  const key = await crypto.subtle.importKey('raw', decodeBytes(lock.key), 'AES-GCM', false, ['encrypt'])
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const body = JSON.stringify({ progress: progressData(), daily: saved.lastDaily, sourceName: saved.name })
+  const encrypted = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    new TextEncoder().encode(body),
+  )
+  localStorage.setItem(
+    closedSave(saved.name),
+    JSON.stringify({ iv: encodeBytes(iv), salt: lock.salt, data: encodeBytes(encrypted) }),
+  )
+}
+async function openLogout(name, pin) {
+  const cached = localStorage.getItem(closedSave(name))
+  if (!cached) return
+  try {
+    const { iv, salt, data } = JSON.parse(cached),
+      lock = await localLock(pin, salt)
+    const key = await crypto.subtle.importKey('raw', decodeBytes(lock.key), 'AES-GCM', false, ['decrypt'])
+    const bytes = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: decodeBytes(iv) },
+      key,
+      decodeBytes(data),
+    )
+    const copy = JSON.parse(new TextDecoder().decode(bytes))
+    if (copy.sourceName.toLowerCase() === name.toLowerCase()) return copy
+  } catch {
+    /* An incorrect code must leave the archive intact. */
+  }
+}
 function identify(next, mode = 'create') {
   if (claiming || restoring) return
+  if (!localGame && browserSaveFailed) {
+    saveNotice()
+    return
+  }
   if (accountReady) return next()
   const name = $('username').value.trim() || (localGame ? randomName() : '')
   $('username').value = name
@@ -84,8 +243,17 @@ function identify(next, mode = 'create') {
     return
   }
   const login = mode === 'login',
-    bind = mode === 'bind'
-  const title = login ? 'LOG IN' : bind ? 'SAVE YOUR PLAYER' : 'CREATE ACCOUNT'
+    bind = mode === 'bind',
+    recover = mode === 'restore'
+  if (!login && !bind && deviceName()) {
+    if (deviceName().toLowerCase() !== name.toLowerCase()) {
+      loginError('Your browser has a save for ' + deviceName() + '. Restore that player first.')
+      return
+    }
+    if (!recover) return resumeAccount(next)
+  }
+  if (!login && !bind && !recover && localStorage.getItem(closedSave(name))) return identify(next, 'login')
+  const title = login ? 'LOG IN' : recover ? 'RESTORE SAVE' : bind ? 'SAVE YOUR PLAYER' : 'CREATE ACCOUNT'
   modal(
     '<h1>' +
       title +
@@ -94,9 +262,11 @@ function identify(next, mode = 'create') {
       '</em><small>' +
       (login
         ? 'Use the code you chose for this game.'
-        : bind
-          ? 'Keep your progress. Set a code on this device first.'
-          : 'Your name is permanent. Use a new code just for this game.') +
+        : recover
+          ? 'Choose a code to protect the progress on this device. This database has no code for your player yet.'
+          : bind
+            ? 'Keep your progress. Set a code on this device first.'
+            : 'Your name is permanent. Use a new code just for this game.') +
       '</small><label>' +
       (login ? '4-digit code' : 'Choose a 4-digit code') +
       '<input id="gamePin" placeholder="• • • •" type="password" inputmode="numeric" autocomplete="off" class="pixel entry" maxlength="4" required></label>' +
@@ -104,7 +274,7 @@ function identify(next, mode = 'create') {
         ? '<label>Server owner code<input id="ownerPin" type="password" maxlength="64" autocomplete="off" class="pixel entry"></label>'
         : '') +
       '<small role="alert" id="authWarn"></small><button id="confirmAccount" class="pixel gold">' +
-      (login ? 'LOG IN' : bind ? 'SAVE CODE' : 'CREATE & PLAY') +
+      (login ? 'LOG IN' : recover ? 'RESTORE & PLAY' : bind ? 'SAVE CODE' : 'CREATE & PLAY') +
       '</button><small>Stay signed in until you log out from your name in the lobby.</small></form>',
     closeModal,
   )
@@ -123,54 +293,115 @@ function identify(next, mode = 'create') {
     claiming = true
     btn.disabled = true
     try {
-      const info = await callServer('claim', {
+      const progress = login ? undefined : progressData()
+      if (recover) progress.waveBest = stats().wave
+      const request = {
         mode,
         name,
         pin: pin.value,
         code: $('ownerPin')?.value,
-        progress: login ? undefined : progressData(),
-      })
+        progress,
+        ...(recover ? { sourceName: deviceName(), daily: saved.lastDaily } : {}),
+      }
+      let info
+      try {
+        info = await callServer('claim', request)
+      } catch (error) {
+        if (!login || error.code !== 'NO_ACCOUNT') throw error
+        const copy = await openLogout(name, request.pin)
+        if (!copy) throw error
+        info = await callServer('claim', { ...request, ...copy, name: copy.sourceName, mode: 'restore' })
+      }
+      saved.localLock = info.browserSave ? await localLock(request.pin) : null
       pin.value = ''
       saved.onlineName = info.name
       if (login) delete saved.revision
       save()
-      await resumeAccount(next, info.created)
+      await resumeAccount(next, info.created && !login)
     } catch (e) {
-      warn.textContent = e.message
-      pin.select()
+      if (e.code === 'SAVE_DOWN') saveNotice(e)
+      else {
+        warn.textContent = e.message
+        pin.select()
+      }
     } finally {
       claiming = false
       btn.disabled = false
     }
   }
 }
+function keepTicket(data) {
+  saveStorage = data.storage
+  needsPin = !!data.needsPin
+  if (data.ticket) saved.deviceTicket = data.ticket
+  else delete saved.deviceTicket
+}
+// A cold Render instance has no record of this session. Rebuild only
+// an absent name. A failed database request never takes this path.
+async function resumeOrRestore() {
+  const name = deviceName()
+  let data = await callServer('resume', { name })
+  if (data.stats || !data.automatic || !name) return data
+  const progress = progressData()
+  progress.waveBest = stats().wave
+  progress.kills = max(progress.kills || 0, saved.confirmedKills || 0)
+  try {
+    await callServer('claim', {
+      mode: 'restore',
+      automatic: true,
+      name,
+      sourceName: name,
+      ticket: saved.deviceTicket,
+      daily: saved.lastDaily,
+      progress,
+    })
+  } catch (e) {
+    if (e.code === 'OWNER_CHECK') return { ...data, verifyOwner: true }
+    if (e.code === 'SAVE_DOWN') throw e
+    // Another tab can finish restoring the same session first.
+  }
+  data = await callServer('resume', { name })
+  if (data.stats) data.returning = true
+  return data
+}
 async function resumeAccount(next = enterTown, fresh = false) {
+  if (browserSaveFailed) {
+    saveNotice()
+    return
+  }
   restoring = true
   try {
-    const data = await callServer('resume')
+    const data = await resumeOrRestore()
     if (!data.stats) {
       restoring = false
+      if (data.verifyOwner) {
+        $('username').value = deviceName()
+        identify(next, 'restore')
+        return
+      }
       if (data.bind) {
         $('username').value = data.name
         identify(next, 'bind')
         return
       }
-      closeModal()
-      delete saved.onlineName
-      delete saved.revision
-      save()
-      loginError('Please log in again. If this server was reset, create your player again.')
+      recoverPlayer(data, next)
       return
     }
     const copy = data.progress,
       stats = data.stats
+    keepTicket(data)
+    if (data.daily) acceptDaily(data.daily)
     // Prefer a newer cloud revision from another device. Keep unsent
     // changes on this device if the last server revision still matches.
-    const local = fresh || (saved.revision === data.revision && saved.onlineName === data.name)
+    const local =
+      fresh || data.returning || (saved.revision === data.revision && saved.onlineName === data.name)
     if (!local) {
       const loaded = {
         ...copy,
         key: device,
+        localLock: saved.localLock,
+        deviceTicket: data.ticket,
+        lastDaily: saved.lastDaily,
         onlineName: data.name,
         name: data.name,
         revision: data.revision,
@@ -195,6 +426,10 @@ async function resumeAccount(next = enterTown, fresh = false) {
     saved.kills = max(saved.kills || 0, stats.kills)
     saved.waveBest = max(saved.waveBest || 0, stats.wave)
     save()
+    if (saved.localLock)
+      try {
+        localStorage.removeItem(closedSave(saved.name))
+      } catch {}
     accountReady = true
     showOwner(data.admin)
     showBalance()
@@ -202,24 +437,56 @@ async function resumeAccount(next = enterTown, fresh = false) {
     publishTotals()
     next()
   } catch (e) {
-    if (!blocked) {
-      modal(
-        '<h1>SIGN IN</h1><p>Could not load your save. Please reconnect and try again.</p><button id="retryAccount" class="pixel gold">RETRY</button>',
-      )
-      $('retryAccount').onclick = () => resumeAccount(next, fresh)
-    }
+    if (!blocked) saveNotice(e)
   } finally {
     restoring = false
+  }
+}
+function firstLoginCode() {
+  modal(
+    '<h1>LOGIN CODE</h1><form class="stack" id="firstCode"><small>You’re already signed in. Choose a code to log in again later.</small><label>4-digit game code<input class="pixel entry" type="password" inputmode="numeric" autocomplete="off" id="newCode" maxlength="4" required></label><small id="codeResult"></small><button class="pixel gold">Save code</button></form>',
+    playerAccount,
+  )
+  $('firstCode').onsubmit = async (event) => {
+    event.preventDefault()
+    const pin = $('newCode').value
+    if (!/^\d{4}$/.test(pin)) {
+      $('codeResult').textContent = 'Enter exactly four digits.'
+      return
+    }
+    try {
+      const result = await callServer('firstPin', { pin })
+      if (result.ticket) saved.deviceTicket = result.ticket
+      saved.localLock = saveStorage === 'device' ? await localLock(pin) : null
+      needsPin = false
+      save()
+      playerAccount()
+    } catch (e) {
+      if ($('codeResult')) $('codeResult').textContent = e.message
+    }
   }
 }
 function playerAccount() {
   modal(
     '<h1>ACCOUNT</h1><div class="stack"><em>' +
       tag(saved.name) +
-      '</em><small>Your name stays the same. On another device, open this game and use Log in.</small><button class="pixel" id="logOut">Log out on this device</button><button class="pixel gold" id="accountBack">Back to lobby</button><small id="logStatus"></small></div>',
+      '</em><small id="saveState"></small><small>' +
+      (saveStorage === 'device'
+        ? 'Use this same browser. Clearing its data can erase your save.'
+        : 'Your account loads automatically on this device.') +
+      '</small>' +
+      (needsPin
+        ? '<button class="pixel" id="setLoginCode">Set a login code</button>'
+        : '<button class="pixel" id="logOut">Log out on this device</button>') +
+      '<button class="pixel gold" id="accountBack">Back to lobby</button><small id="logStatus"></small></div>',
     closeModal,
   )
   $('accountBack').onclick = closeModal
+  showSaveState()
+  if (needsPin) {
+    $('setLoginCode').onclick = firstLoginCode
+    return
+  }
   const btn = $('logOut'),
     status = $('logStatus')
   btn.onclick = async () => {
@@ -230,6 +497,7 @@ function playerAccount() {
       if (!online || !accountReady || JSON.stringify(progressData()) !== lastCloud) await publishTotals()
       if (!online || !accountReady || JSON.stringify(progressData()) !== lastCloud)
         throw Error('Reconnect to save before logging out.')
+      if (saveStorage === 'device') await archiveLogout()
       await callServer('logout')
       accountReady = false
       departTown()
@@ -240,6 +508,24 @@ function playerAccount() {
       btn.disabled = false
     }
   }
+}
+function showSaveState() {
+  const status = $('saveState')
+  if (!status) return
+  const store =
+    {
+      device: 'This browser',
+      supabase: 'Supabase',
+      postgres: 'PostgreSQL',
+      disk: 'Render disk',
+      hosted: 'Online',
+      sqlite: 'Local server',
+    }[saveStorage] || 'Server'
+  status.textContent = browserSaveFailed
+    ? 'Browser storage full • Free up space'
+    : savePending
+      ? 'Waiting to sync • Keep this tab open'
+      : store + ' • Save synced'
 }
 function realMatch() {
   return !!G && !G.practice && !['ended', 'home', 'trained'].includes(scene)
@@ -286,6 +572,8 @@ function publishTotals() {
           accountReady = false
           return
         }
+        savePending = false
+        showSaveState()
         // An older sync can finish after the claim response. Never undo the payment.
         if (data.daily && !acceptDaily(data.daily)) continue
         if (data.daily && data.daily.last >= floor(data.daily.now / 86400000)) dailyMessage = ''
@@ -295,6 +583,7 @@ function publishTotals() {
           c.earned = max(c.earned, data.earned)
           c.spent = max(c.spent, data.spent)
         }
+        saved.confirmedKills = data.kills
         if (!playing) {
           saved.kills = max(saved.kills || 0, data.kills)
           saved.waveBest = max(saved.waveBest || 0, data.wave)
@@ -315,17 +604,34 @@ function publishTotals() {
       }
     } catch (e) {
       online = false
-      if (e.message === 'Choose your username first.' && scene === 'home' && accountReady) {
-        accountReady = false
-        showOwner(false)
-        departTown()
-        town.mode = ''
-        $('home').classList.remove('inTown')
-        $('welcome').hidden = false
-        $('hub').hidden = true
-        resize()
-        delete saved.onlineName
-        save()
+      savePending = true
+      showSaveState()
+      if (e.message === 'Choose your username first.' && accountReady) {
+        try {
+          const player = await resumeOrRestore()
+          if (player.stats && player.name === saved.onlineName) {
+            keepTicket(player)
+            if (player.returning) {
+              saved.revision = player.revision
+              lastCloud = JSON.stringify(player.progress)
+            }
+            save()
+            setTimeout(publishTotals, 80)
+          } else if (scene === 'home') {
+            accountReady = false
+            showOwner(false)
+            departTown()
+            town.mode = ''
+            $('home').classList.remove('inTown')
+            $('welcome').hidden = false
+            $('hub').hidden = true
+            resize()
+            save()
+            resumeAccount()
+          }
+        } catch {
+          /* Keep the browser copy and retry on the next heartbeat. */
+        }
       }
     } finally {
       posting = null

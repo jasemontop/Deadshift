@@ -258,10 +258,14 @@ let saved = {}
 try {
   saved = JSON.parse(localStorage.deadshiftV1 || '{}')
 } catch {}
+let browserSaveFailed = false
 const save = () => {
   try {
     localStorage.deadshiftV1 = JSON.stringify(saved)
-  } catch {}
+    browserSaveFailed = false
+  } catch {
+    browserSaveFailed = true
+  }
 }
 let sel = saved.sel ?? 1,
   stage = saved.stage ?? 0,
@@ -364,9 +368,7 @@ function resize() {
   }
   document.documentElement.style.fontSize = h / 100 + 'px'
   document.body.classList.toggle('compact', fullW / h < 1.18)
-  cv.width = W
-  cv.height = H
-  target(cv)
+  fitView()
   if ($('lesson') && G?.practice) lessonCopy()
 }
 window.addEventListener('resize', resize)

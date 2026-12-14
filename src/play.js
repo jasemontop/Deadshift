@@ -614,7 +614,9 @@ function stepFoes(dt) {
   G.danger = G.danger.filter((h) => h.t > 0)
 }
 function stepItems(dt) {
+  stepFields(dt)
   for (let s of G.shots) {
+    if (s.tier === -3) weave(s, dt)
     if (s.returnAt > 0 && (s.returnAt -= dt) <= 0) {
       s.vx *= -1
       s.vy *= -1

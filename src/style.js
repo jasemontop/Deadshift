@@ -2,7 +2,7 @@
 function drawHat(i, x, y, s, t) {
   if (!hatLevels[i - 1] && i !== 1 && i !== 2) return
   ctx.save()
-  ctx.translate(round(x), round(y - 34 * s))
+  ctx.translate(screenPixel(x), screenPixel(y - 34 * s))
   ctx.scale(s, s)
   const k = hatLevels[i - 1],
     p = round(sin(t * 4) * 1.5),
@@ -189,7 +189,7 @@ function rareBurst(x, y, i, t) {
   const col = chroma(i),
     spin = ((i % 3) - 1) * t * 1.17
   ctx.save()
-  ctx.translate(round(x), round(y))
+  ctx.translate(screenPixel(x), screenPixel(y))
   if (rank >= 3) {
     glow(0, 0, 44, col + '88')
     ring(0, 0, radius * 0.87, col, i % 2 ? 0.55 : 1)

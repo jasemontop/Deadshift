@@ -20,9 +20,30 @@ let ctx,
   ink = '#120e26',
   white = '#fff7e8',
   sun = '#ffda48'
+let viewScale = 1,
+  preferNative = false
+function screenPixel(v) {
+  return round(v * viewScale) / viewScale
+}
 function target(c) {
   ctx = c.getContext('2d')
+  if (c === cv) ctx.setTransform(viewScale, 0, 0, viewScale, 0, 0)
   ctx.imageSmoothingEnabled = false
+}
+function fitView() {
+  // Keep pixel art crisp, but allow half-pixel movement on large displays.
+  // Offscreen art and game coordinates always retain their native size.
+  const onlineView = scene === 'home' ? $('home').classList.contains('inTown') : !!party?.playing
+  viewScale =
+    onlineView &&
+    !preferNative &&
+    W * H <= 410000 &&
+    innerHeight * devicePixelRatio >= H * (scene === 'home' ? 1.53 : 1.94)
+      ? 2
+      : 1
+  cv.width = W * viewScale
+  cv.height = H * viewScale
+  target(cv)
 }
 function box(x, y, w, h, c) {
   ctx.fillStyle = c
@@ -137,7 +158,8 @@ function sprite(id, w, h, draw) {
 }
 function stamp(img, x, y, s, dir = 1, angle = 0) {
   ctx.save()
-  ctx.translate(round(x), round(y))
+  const snap = ctx.canvas === cv ? screenPixel : round
+  ctx.translate(snap(x), snap(y))
   ctx.scale(dir * s, s)
   if (angle) ctx.rotate(angle)
   blit(img, -img.width / 2, 3 - img.height)

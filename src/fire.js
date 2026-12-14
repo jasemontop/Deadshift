@@ -47,7 +47,7 @@ function supportShot(from, to, id, mul) {
 function shoot(a) {
   const element = sel >= 18 ? sel : 0
   let w = weapon(),
-    t = p.tier,
+    t = shotPattern(p.tier),
     c = element ? heroes[element].color : tint(p.skin) || w.color,
     n = w.power * p.damage
   faceDir(p, a)
@@ -60,7 +60,7 @@ function shoot(a) {
   let x = p.x + cos(a) * 12,
     y = p.y - 10 + sin(a) * 12
   G.bits.push({ type: 'flash', x, y, t: a, l: 0.08, c })
-  fx(t ? 'tier' + (t > 8 ? [3, 5, 7][(t - 9) % 3] : t) : 'shot' + heroes[sel].base)
+  fx(shotSound(p.tier, sel))
   function bolt(angle, mul = 1, offset = 0, through = 0) {
     let crit = rand() < 0.08
     G.shots.push({
@@ -94,6 +94,10 @@ function shoot(a) {
         if (!t) z.slow = 1.4
       }
     }
+  }
+  if (t < 0) {
+    launchArcade(t, a, bolt, c, n, element)
+    return
   }
   if (t === 0) {
     if (heroes[sel].base === 0) beam(a)
@@ -156,6 +160,11 @@ function impact(z, s) {
   if (s.element) {
     if (s.element === 18) z.slow = max(z.slow, 0.7)
     burst(z.x, z.y - 9, c, busyScreen ? 2 : 4, 63)
+  }
+  if (t < 0) {
+    if (base === 0) z.slow = max(z.slow, 1.05)
+    arcadeImpact(z, s)
+    return
   }
   if (t > 8 && (t - 9) % 7 >= 3) {
     if ((t - 9) % 7 === 3) z.slow = 1.4

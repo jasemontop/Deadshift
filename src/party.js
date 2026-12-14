@@ -513,7 +513,7 @@ function applyGear(q, input) {
   } else if (i === 0) {
     q.tier++
     q.gun = 0
-    q.receipt = weapon(q.tier).name + ' equipped'
+    q.receipt = weapon(q.tier).name + ' • ' + weapon(q.tier).desc
   } else if (i === 5) {
     q.maxhp += 30
     q.hp = min(q.maxhp, q.hp + 50)
@@ -723,13 +723,18 @@ function pickFields(obj, fields) {
 }
 function snapshot(win = false, quit = false) {
   const bits = []
+  for (const f of G.fields || []) bits.push(fieldArt(f))
   // Decorative sparks are rebuilt on each screen from the death effect.
   for (let j = G.bits.length - 1; j >= 0 && bits.length < 44; j--) {
     const a = G.bits[j]
     if (a.type !== 'spark' && a.type !== 'streak') bits.push(a)
   }
+  // Keep serial first so a stalled guest can discard old frames cheaply.
+  G.serial = (G.serial || 0) + 1
   let frame = {
+    serial: G.serial,
     ...pickFields(G, syncFields),
+    tick: round(G.total * 1000),
     stage,
     hard,
     W,
@@ -761,6 +766,7 @@ function snapshot(win = false, quit = false) {
         s.enemy ? 1 : 0,
         (s.netId ??= G.netId = (G.netId || 0) + 1),
         s.element || 0,
+        ...(s.tier === -3 ? [s.axis, s.phase, s.sign] : []),
       ]),
     danger: G.danger.map(({ z, fuse, ...h }) => h),
     bits: bits.reverse(),
@@ -819,10 +825,23 @@ function takeControl(q, row, now) {
   }
   if (now - q.lastTime > 600) q.rx = {}
 }
+function queueArena(squad, frame, arrived) {
+  if (!frame || frame === squad.previous) return
+  // Read only the prefix before coalescing. Reconnects, transport changes
+  // and delayed callbacks can otherwise rewind a run, even across waves.
+  const serial = Number(/^\{"serial":(\d+),/.exec(frame)?.[1])
+  if (Number.isSafeInteger(serial)) {
+    if (serial <= (squad.receivedSerial || 0)) return
+    squad.receivedSerial = serial
+  }
+  squad.previous = frame
+  squad.arrived = arrived
+  squad.latest = frame
+}
 function consumeArena(squad) {
   const frame = squad.latest
   squad.latest = null
-  if (squad === party && squad.playing && squad.slot) applyFrame(JSON.parse(frame))
+  if (squad === party && squad.playing && squad.slot) applyFrame(JSON.parse(frame), squad.arrived)
 }
 function partyResult(squad, data) {
   if (party !== squad || data.error) return
@@ -831,11 +850,7 @@ function partyResult(squad, data) {
     return
   }
   if (squad.slot) {
-    if (data.frame && squad.previous !== data.frame) {
-      squad.previous = data.frame
-      // Don't replay a queue of old positions after jitter or an expensive draw.
-      squad.latest = data.frame
-    }
+    queueArena(squad, data.frame, performance.now())
   } else if (data.control) {
     const q = G.friends.find((q) => q.slot === data.control.slot)
     if (q) takeControl(q, data.control, performance.now())
@@ -904,12 +919,13 @@ function networkLoop(squad, readySocket = null) {
       const probe = now - (squad.probed || -2000) > 1100 ? (squad.probed = now) : undefined
       ws.send(JSON.stringify({ ...packet, key: device, probe }))
     } else {
-      if (scene === lastScene && now < next) return
+      if (scene === lastScene && now < next - 1) return
+      if (scene !== lastScene) next = 0
       lastScene = scene
       const slow = (squad.rtt || 0) > 300 || ws.bufferedAmount > 6500
       const busy = G.zs.length + G.shots.length > 80
-      const delay = scene !== 'play' && scene !== 'rest' ? 200 : slow ? 83 : busy ? 53 : 34
-      next = now + delay
+      const delay = scene !== 'play' && scene !== 'rest' ? 200 : slow ? 80 : busy ? 50 : 1000 / 30
+      next = max(next, now - delay * 0.22) + delay
       ws.send(JSON.stringify({ key: device, stamp: now, ...partyPacket(squad) }))
     }
     sent = now
@@ -918,7 +934,7 @@ function networkLoop(squad, readySocket = null) {
     if (closed) return
     if (squad !== party || Date.now() - squad.last > 3500) return fallback()
     send()
-    timer = setTimeout(pump, squad.slot ? 22 : clamp(next - performance.now(), 12, 240))
+    timer = setTimeout(pump, squad.slot ? 22 : clamp(ceil(next - performance.now()), 6, 240))
   }
   squad.last = Date.now()
   squad.reply = () => {
@@ -1055,7 +1071,7 @@ function reconcileGuest(me) {
   if (party.input.dash > me.lastDash && now - party.dashedAt < 600) me.dashWait = p.dashWait
 }
 
-function applyFrame(f) {
+function applyFrame(f, arrived = performance.now()) {
   if (
     !Array.isArray(f.people) ||
     !Array.isArray(f.zs) ||
@@ -1069,7 +1085,7 @@ function applyFrame(f) {
     return
   if (f.packed === 2) {
     f.zs = f.zs.map(unpackFoe)
-    f.shots = f.shots.map(([x, y, vx, vy, c, tier, skin, enemy, netId, element]) => ({
+    f.shots = f.shots.map(([x, y, vx, vy, c, tier, skin, enemy, netId, element, axis, phase, sign]) => ({
       x,
       y,
       vx,
@@ -1080,12 +1096,16 @@ function applyFrame(f) {
       enemy,
       netId,
       element,
+      axis,
+      phase,
+      sign,
     }))
   }
   let me = f.people.find((q) => q.slot === party.slot)
   if (!me || !heroes[me.id] || !Number.isInteger(f.cleared) || f.cleared < 0 || f.cleared > 5000) return
   const sameArena = party.started && G.wave === f.wave && W === f.W && H === f.H && stage === f.stage
   const predict = sameArena && scene === 'play' && f.phase === 'play'
+  if (predict && f.tick != null && f.tick < party.frameTiming?.clock) return
   if (!predict) {
     party.localDash = 0
     party.correctX = undefined
@@ -1101,14 +1121,13 @@ function applyFrame(f) {
     stage = f.stage
     W = party.frameW = f.W
     H = party.frameH = f.H
-    cv.width = W
-    cv.height = H
-    target(cv)
+    fitView()
     buildMap()
   }
   hard = f.hard
   const oldWave = G.wave,
     oldKills = G.kills
+  const refresh = !predict || !!party.order || me.hp !== p.hp || me.coins !== G.coins || f.done !== G.done
   if (f.wave !== oldWave) {
     resetInput()
     fx('start')
@@ -1117,30 +1136,12 @@ function applyFrame(f) {
   }
   const last = new Map()
   for (const z of G.zs) last.set(z.uid, z)
-  const step = f.total - G.total
-  const dt = clamp(step, 0.012, 0.23)
-  // Estimate extra delivery time once for the entire snapshot. Use the host's
-  // simulation clock so pauses, wave resets and resizes don't predict motion.
-  const timing = {}
-  timePose(timing, predict ? party.frameTiming : null, performance.now(), f.total * 1000)
+  const clock = Number.isFinite(f.tick) ? f.tick : f.total * 1000
+  const step = (clock - (party.frameTiming?.clock ?? clock)) / 1000
+  const timing = hordeClock(predict ? party.frameTiming : null, arrived, clock)
   party.frameTiming = timing
-  function smooth(o, prev) {
-    if (!predict || !prev || dist(o, prev) > 68 || step <= 0 || step > 0.42) return
-    const dx = o.x - (prev.tx ?? prev.x),
-      dy = o.y - (prev.ty ?? prev.y)
-    const limit = o.freeze
-      ? 0
-      : min(1, (dt * (o.human ? 425 : o.boss ? 310 : 158)) / max(0.001, hypot(dx, dy)))
-    o.pvx = (dx / dt) * limit
-    o.pvy = (dy / dt) * limit
-    o.tx = o.x
-    o.ty = o.y
-    o.x = prev.x
-    o.y = prev.y
-    o.age = clamp(timing.late / 1000, -0.014, 0.035)
-  }
-  for (let z of f.zs) smooth(z, last.get(z.uid))
-  if (predict && step > 0 && step < 0.38) {
+  for (const z of f.zs) trackFoe(z, last.get(z.uid), timing)
+  if (predict && step >= 0 && step < 0.38) {
     const shots = new Map(G.shots.map((s) => [s.netId, s]))
     for (const s of f.shots) {
       const prior = s.netId && shots.get(s.netId)
@@ -1159,7 +1160,7 @@ function applyFrame(f) {
       // Keep the two transport clocks separate. If a socket drops we still
       // have a fresh, smoothed world path, even after missing many frames.
       const last = prev.backup,
-        elapsed = last ? f.total * 1000 - last.clock : 0
+        elapsed = last ? clock - last.clock : 0
       const scale =
         elapsed > 0 && elapsed < 400
           ? min(1000 / elapsed, 425 / max(0.001, hypot(q.x - last.x, q.y - last.y)))
@@ -1171,15 +1172,14 @@ function applyFrame(f) {
         vx: q.move && scale ? (q.x - last.x) * scale : 0,
         vy: q.move && scale ? (q.y - last.y) * scale : 0,
       }
-      rememberPose(sample, last, performance.now(), f.total * 1000)
+      rememberPose(sample, predict ? last : null, arrived, clock)
       q.backup = sample
       q.x = prev.x
       q.y = prev.y
       q.step = prev.step
       q.move = prev.move
     }
-    if (q !== me && (prev?.shotNo || 0) < q.shotNo)
-      fx(q.tier ? 'tier' + (q.tier > 8 ? [3, 5, 7][(q.tier - 9) % 3] : q.tier) : 'shot' + heroes[q.id].base)
+    if (q !== me && (prev?.shotNo || 0) < q.shotNo) fx(shotSound(q.tier, q.id))
   }
   if (me.hp < p.hp) {
     fx('hurt')
@@ -1220,7 +1220,6 @@ function applyFrame(f) {
     coins: me.coins ?? f.coins,
     orbs: f.orbs,
     boss: f.zs.find((z) => z.boss),
-    hudTime: -1,
   })
   G.drops = (f.drops || []).map(([x, y, n, seed, age]) => ({ x, y, n, seed, age }))
   p = me
@@ -1255,7 +1254,7 @@ function applyFrame(f) {
     }[f.phase] || ''
   scene = f.phase === 'rest' ? 'rest' : party.wait ? 'waiting' : 'play'
   if (party.wait && scene !== 'rest') resetInput()
-  updateHUD(true)
+  updateHUD(refresh)
 }
 function partyCamera() {
   // Crop the arena on a guest device with a different display shape.
@@ -1264,30 +1263,24 @@ function partyCamera() {
     party.viewport = size
     party.view = $('hud').clientWidth
     party.offset = ''
+    const scale = (party.zoom = max(party.view / W, innerHeight / H))
+    Object.assign(cv.style, { width: W * scale + 'px', height: H * scale + 'px', left: '0', top: '0' })
   }
   const view = party.view,
-    side = innerWidth - view
-  const s = max(view / W, innerHeight / H)
-  let w = W * s,
-    h = H * s
+    s = party.zoom
   const focus = p.hp <= 0 ? G.friends.find((q) => q.hp > 0) || p : p
-  let x = side + clamp(view / 2 - focus.x * s, view - w, 0)
-  let y = clamp(innerHeight / 2 - focus.y * s, innerHeight - h, 0)
-  const offset = round(x) + ',' + round(y)
+  // Anchor the camera to the very same sub-pixel as the displayed player.
+  const x = innerWidth - view + clamp(view / 2 - screenPixel(focus.x) * s, view - W * s, 0)
+  const y = clamp(innerHeight / 2 - screenPixel(focus.y) * s, innerHeight - H * s, 0)
+  const offset = x + 'px,' + y + 'px'
   if (offset !== party.offset) {
     party.offset = offset
-    Object.assign(cv.style, {
-      width: w + 'px',
-      height: h + 'px',
-      left: round(x) + 'px',
-      top: round(y) + 'px',
-    })
+    cv.style.transform = 'translate3d(' + offset + ',0)'
   }
 }
 function tweenParty(dt) {
   if (!party.started) return
   moveGuest(dt)
-  partyCamera()
   if (
     scene === 'play' &&
     p.hp > 0 &&
@@ -1299,7 +1292,7 @@ function tweenParty(dt) {
     time >= (party.flashAt || 0)
   ) {
     const a = aimAngle(),
-      t = p.tier,
+      t = shotPattern(p.tier),
       element = sel >= 18 ? sel : 0,
       c = element ? heroes[sel].color : weapon().color
     party.flashAt = time + weapon().cd / (heroes[sel].base === 1 && t ? 1.12 : 1)
@@ -1329,33 +1322,21 @@ function tweenParty(dt) {
       c,
       element,
     })
-    fx(t ? 'tier' + (t > 8 ? [3, 5, 7][(t - 9) % 3] : t) : 'shot' + heroes[sel].base)
+    fx(shotSound(p.tier, sel))
   }
   // Interpolate between poses. Carry motion across short delivery gaps,
   // then stop instead of drifting through walls during a lost connection.
-  for (let rows of [G.friends, G.zs])
-    for (let o of rows) {
-      if (o.human) {
-        if (o.hp <= 0) continue
-        if (!(scene === 'play' && followTeammate(o, dt)) && o.backup)
-          o.move = followPose(o, o.backup, dt, 0, 22, W - 22, 68, H - 23)
-        o.step += dt * (o.move ? 1.04 : 0.88)
-        continue
-      }
-      if (scene !== 'play') continue
-      if (o.tx == null) continue
-      const span = 0.115
-      const sub = clamp(o.age + dt, 0, span)
-      const coast = min(dt, max(0, span - o.age))
-      o.age += dt
-      const f = 1 - Math.exp(-dt * 27)
-      o.x += o.pvx * coast
-      o.y += o.pvy * coast
-      o.x += (o.tx + o.pvx * sub - o.x) * f
-      o.y += (o.ty + o.pvy * sub - o.y) * f
-    }
+  for (const o of G.friends) {
+    if (o.hp <= 0) continue
+    if (scene !== 'play') o.move = false
+    else if (!followTeammate(o, dt) && o.backup)
+      o.move = followPose(o, o.backup, dt, 0, 22, W - 22, 68, H - 23)
+    o.step += dt * (o.move ? 1.04 : 0.88)
+  }
+  if (scene === 'play') playHorde(G.zs, party.frameTiming, prev || performance.now(), dt)
   animateParticles(dt)
   for (let s of G.shots) {
+    if (s.tier === -3 && s.sign) weave(s, dt)
     s.x += s.vx * dt
     s.y += s.vy * dt
     if (s.errX || s.errY) {

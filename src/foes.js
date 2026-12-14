@@ -185,7 +185,7 @@ function zombie(z) {
     shadow = make(2 * sw + 1, 2 * sh + 1, () => oval(sw, sh, sw, sh, '#221b3466'))
     footShadows.set(key, shadow)
   }
-  blit(shadow, x - sw, y + 2 - sh)
+  ctx.drawImage(shadow, screenPixel(x) - sw, screenPixel(y) + 2 - sh)
   if (z.nest) {
     let im = sprite('nest', 52, 51, () => {
       for (let [x, y, r] of [

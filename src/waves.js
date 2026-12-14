@@ -45,6 +45,7 @@ function prepareWave() {
     eventT: rand(6, 9),
     zs: [],
     danger: [],
+    fields: [],
     shots: [],
     orbs: [],
     nodes: [],

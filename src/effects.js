@@ -10,7 +10,7 @@ function playerLabel(str, x, y, s, c) {
     plate = make(width * 2, s + 9, () => label(str, width, s + 2, s, c))
     tags.set(key, plate)
   }
-  blit(plate, x - plate.width / 2, y - s - 2)
+  ctx.drawImage(plate, screenPixel(x - plate.width / 2), screenPixel(y - s - 2))
 }
 function label(str, x, y, s, c = white) {
   ctx.font = s + 'px Game,monospace'
@@ -28,6 +28,7 @@ const cashIcon = drawIcon('coin'),
 function drawFX(a) {
   let { type, x, y, u, v, l, c } = a
   ctx.globalAlpha = min(1, l * (type === 'txt' ? 4 : 8))
+  if (type === 'field') drawField(a)
   if (type === 'shade') {
     let r = (0.28 - l) * 80
     line(x - r, y - r - 10, x + r, y + r - 10, '#ae79ff', 4)
@@ -207,6 +208,7 @@ function render() {
   drawLoot()
   if (party) partyLabels()
   if (G.practice) practiceMarker()
+  for (const f of G.fields || []) drawField(fieldArt(f))
   for (let s of G.shots) {
     let x = s.x,
       y = s.y - 9
@@ -214,6 +216,9 @@ function render() {
       oval(x, y, 5, 5, '#461531')
       oval(x, y, 4, 4, s.c)
       oval(x - 1, y - 1, 2, 2, '#fffadc')
+    } else if (s.tier < 0) {
+      drawArcadeShot(s, x, y)
+      if (s.element && heroes[s.element]) elementalShot(s, x, y)
     } else if (s.element && heroes[s.element]) elementalShot(s, x, y)
     else {
       let c = s.c || sun
