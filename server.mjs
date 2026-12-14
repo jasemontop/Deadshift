@@ -133,9 +133,18 @@ const server = createServer(async (req, res) => {
     }
     res.writeHead(404)
     res.end()
-  } catch {
-    res.writeHead(400)
-    res.end()
+  } catch (error) {
+    console.error('Request failed:', error)
+
+    // A request may already have sent its headers before an error reaches
+    // this handler. Never try to send a second response in that case.
+    if (res.headersSent) {
+      if (!res.writableEnded) res.end()
+      return
+    }
+
+    res.writeHead(500, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({ error: 'Internal server error' }))
   }
 })
 await enableRealtime(server, adapter)
