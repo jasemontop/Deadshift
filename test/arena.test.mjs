@@ -1,0 +1,195 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import vm from 'node:vm'
+import { startArena } from '../arena.mjs'
+import { createMovement } from '../movement.mjs'
+import { createSimulation } from '../simulation.mjs'
+
+const roster = [
+  { slot: 0, hero: 1, name: 'Leader' },
+  { slot: 1, hero: 2, name: 'Guest' },
+]
+const options = { w: 600, h: 360, stage: 0, hard: 0 }
+const decoder = vm.createContext({ performance })
+vm.runInContext(readFileSync(new URL('../src/stream.js', import.meta.url), 'utf8'), decoder)
+
+test('Independent server clock keeps a crowded party running without host frames', () => {
+  const room = startArena(roster, options, createMovement(), 0)
+  room.run(1900)
+  for (let j = 0; j < 6; j++) assert.equal(room.game.extraHorde(0, 20), 20)
+  const first = room.packet.data.serial
+  const client = {}
+  let full = 0,
+    sent = 0
+  for (let step = 1; step <= 120; step++) {
+    const previous = room.packet
+    room.run(1900 + (step * 1000) / 60 + 0.01)
+    if (previous === room.packet) continue
+    const packet = room.packet
+    const wire = (client.baseFrame && packet.delta) || packet.full
+    decoder.receiveState(client, JSON.parse(wire))
+    assert.deepEqual(JSON.parse(JSON.stringify(client.latest)), packet.data)
+    // The renderer is allowed to modify visible coordinates.
+    client.latest.people[0].x = -100
+    full += packet.full.length
+    sent += wire.length
+  }
+  assert.ok(room.packet.data.zs.length >= 100)
+  assert.equal(room.packet.data.serial - first, 60)
+  assert.ok(sent < full * 0.75, 'compact frames should save at least 25% of uncompressed data')
+  assert.equal(room.packet.data.need, 167)
+})
+test('A fresh full frame recovers a skipped delta and late packets cannot rewind it', () => {
+  const room = startArena(roster, options, createMovement(), 0)
+  const s = {}
+  decoder.receiveState(s, JSON.parse(room.packet.full))
+  room.run(1950)
+  const older = room.packet
+  room.run(1990)
+  decoder.receiveState(s, JSON.parse(room.packet.delta))
+  assert.equal(s.resync, true)
+  decoder.receiveState(s, JSON.parse(room.packet.full))
+  assert.equal(s.resync, false)
+  decoder.receiveState(s, JSON.parse(older.full))
+  assert.equal(s.latest.serial, room.packet.serial)
+})
+test('The server validates purchases for both slots and applies each order once', () => {
+  const room = startArena(roster, options, createMovement(), 0)
+  const skills = [1, 0, 1, 3, 0, 0, 0, 4]
+  const order = [1, 1, 1, 0, 120, 110, false]
+  room.controls(0, { skills }, 500)
+  room.controls(1, { skills }, 500)
+  room.run(1910)
+  room.controls(1, { order, wave: 1 }, 1950)
+  room.controls(1, { order, wave: 1 }, 1960)
+  room.controls(0, { order: [1, 3, 3, 0, 241, 163, true], wave: 1 }, 1970)
+  room.run(2010)
+  const state = room.packet.data
+  assert.deepEqual(
+    state.people.map((q) => q.coins),
+    [12, 22],
+  )
+  assert.deepEqual(
+    state.builds.map((b) => b.owner),
+    [1, 0],
+  )
+  assert.equal(state.builds[1].rot, true)
+  assert.equal(room.game.extraHorde(7, 1), 0)
+  assert.equal(room.game.extraHorde(0, 21), 0)
+})
+test('Movement gaps recover without double-counting late or repeated commands', () => {
+  const m = createMovement()
+  const g = createSimulation(roster, options, m)
+  m.update(g.arenaState(), 100)
+  const start = g.frame(0).people[1].x
+  const base = { world: '1/600/360', steps: [[50, 100, 0, 0]], t: 60 }
+  m.input(1, { ...base, seq: 1 }, 130)
+  const row = {
+    ...base,
+    seq: 3,
+    backup: [
+      [1, base.steps],
+      [2, base.steps],
+    ],
+  }
+  m.input(1, row, 250)
+  m.input(1, { ...base, seq: 2 }, 251)
+  m.input(1, row, 260)
+  g.tick(265, 1 / 60)
+  assert.equal(g.frame(0).people[1].x, start + 15)
+})
+test('Only the leader advances a cleared wave and old inputs cannot start the next one', () => {
+  const g = createSimulation(
+    [
+      { slot: 0, hero: 20, name: 'A' },
+      { slot: 1, hero: 20, name: 'B' },
+    ],
+    options,
+    createMovement(),
+  )
+  for (let n = 0; n < 3000 && g.phase === 'play'; n++) {
+    if (n % 3 === 0) {
+      const f = g.frame(0)
+      for (const q of f.people) {
+        const targets = f.zs
+          .slice()
+          .sort(
+            (a, b) =>
+              Math.hypot(a[1] / 4 - q.x, a[2] / 4 - q.y) - Math.hypot(b[1] / 4 - q.x, b[2] / 4 - q.y),
+          )
+        if (targets.length) {
+          const [, x, y] = targets[0]
+          g.controls(q.slot, { fire: true, a: Math.atan2(y / 4 - q.y, x / 4 - q.x) }, n * 17)
+        }
+      }
+    }
+    g.tick(n * 17, 1 / 60)
+  }
+  assert.equal(g.phase, 'rest')
+  const f = g.frame(0)
+  assert.equal(f.done, f.need)
+  assert.equal(g.extraHorde(2, 5), 0)
+  g.controls(1, { wave: 1, advance: true }, 52000)
+  assert.equal(g.phase, 'rest')
+  g.controls(0, { wave: 1, advance: true }, 52020)
+  assert.equal(g.wave, 2)
+  assert.equal(g.phase, 'play')
+  g.controls(0, { wave: 1, advance: true }, 52060)
+  assert.equal(g.wave, 2)
+})
+
+import { roomRelay } from '../realtime.mjs'
+import { handle } from '../service.mjs'
+import { DatabaseSync } from 'node:sqlite'
+import { randomBytes } from 'node:crypto'
+
+test('Only the owner can send a group and a request cannot follow a player into another wave', async () => {
+  const token = () => randomBytes(24).toString('hex')
+  const sql = new DatabaseSync(':memory:')
+  sql.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'))
+  const db = {
+    pin: token(),
+    sessions: new Map(),
+    prepare(query) {
+      const stmt = sql.prepare(query)
+      return {
+        bind(...a) {
+          return {
+            run: async () => ({ meta: stmt.run(...a) }),
+            first: () => stmt.get(...a),
+            all: () => ({ results: stmt.all(...a) }),
+          }
+        },
+      }
+    },
+  }
+  db.relay = roomRelay(db)
+  const send = (key, op, fields = {}) => handle(db, { key, op, ...fields })
+  const owner = token(),
+    user = token(),
+    target = 'Visitor'
+  assert.equal((await send(owner, 'claim', { name: 'jasem', pin: '1398', code: db.pin })).admin, true)
+  assert.equal((await send(user, 'claim', { name: target, pin: '3271' })).name, target)
+  const state = { playing: true, runKey: '12-34-56', currentWave: 3, active: true }
+  await send(user, 'sync', state)
+  const request = { target, action: 'spawn', kind: 1, count: 5, wave: 3, runKey: state.runKey }
+  assert.equal((await send(user, 'admin', request)).error, 'Owner only.')
+  assert((await send(owner, 'admin', { ...request, count: 99 })).error)
+  assert((await send(owner, 'admin', { ...request, kind: 6 })).error)
+  assert((await send(owner, 'admin', { ...request, wave: 2 })).error)
+  assert.equal((await send(owner, 'admin', request)).queued, true)
+  assert((await send(owner, 'admin', request)).error)
+  assert.equal((await send(user, 'sync', state)).spawn.count, 5)
+  assert.equal((await send(user, 'sync', state)).spawn, undefined)
+  await send(user, 'sync', { ...state, runKey: '55-23-90' })
+  assert((await send(owner, 'admin', request)).error)
+  assert((await send(owner, 'admin', { ...request, runKey: '55-23-90' })).queued)
+  assert.equal(
+    (await send(user, 'sync', { ...state, runKey: '55-23-90', currentWave: 4 })).spawn,
+    undefined,
+  )
+  await send(user, 'sync', { playing: false })
+  assert((await send(owner, 'admin', request)).error)
+  sql.close()
+})

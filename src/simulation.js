@@ -1,0 +1,203 @@
+// One isolated game per Node party. The build inserts the same rules used in solo.
+export function createSimulation(roster, options, motion) {
+  const { sin, cos, abs, floor, ceil, round, max, min, sqrt, atan2, hypot } = Math
+  const TAU = Math.PI * 2,
+    white = '#fff7e8',
+    sun = '#ffda48'
+  const { w: W, h: H, hard } = options
+  let stage = options.stage,
+    scene = 'play',
+    G,
+    p,
+    sel,
+    hitNoise = 0,
+    clock = 0,
+    win = false,
+    quit = false
+  const busyScreen = false,
+    touch = false,
+    drills = Array(5).fill(0)
+  // The browser handles audio, tiny particles, account saves and HUD changes.
+  function burst() {}
+  function resetInput() {}
+  function bankTrophies() {}
+  function updateHUD() {}
+  function creditWave() {}
+  function tally() {}
+  function account() {
+    return p
+  }
+  function isGuest() {
+    return true
+  }
+  let sounds = []
+  function fx(name) {
+    if (['boom', 'level', 'goal', 'power', 'gem'].includes(name) && !sounds.includes(name))
+      sounds.push(name)
+  }
+
+  /* SHARED RULES */
+
+  function makePlayer(row) {
+    const id = row.hero,
+      bonus = heroes[id].bonus,
+      hp = 100 + bonus
+    return {
+      ...initialPlayer(),
+      name: row.name,
+      slot: row.slot,
+      id,
+      human: true,
+      skin: row.skin,
+      hat: row.hat,
+      pet: row.pet,
+      effect: row.effect,
+      aura: row.aura,
+      damage: 1 + bonus / 100,
+      hp,
+      maxhp: hp,
+      spent: 0,
+      starting: 0,
+      buys: Array(8).fill(0),
+      ack: 0,
+      rx: {},
+      lastTap: 0,
+      lastCast: 0,
+      lastDash: 0,
+    }
+  }
+  G = initialRun(0, 0)
+  const everyone = new Map(roster.map((q) => [q.slot, makePlayer(q)]))
+  p = G.host = everyone.get(0)
+  sel = p.id
+  G.coop = true
+  G.friends = [...everyone.values()].filter((q) => q !== p)
+  G.buys = p.buys
+  prepareWave()
+  function controls(slot, input, now) {
+    const q = everyone.get(slot)
+    if (!q || scene === 'ended') return
+    if (input.seq && q.sequence >= input.seq) return
+    q.sequence = input.seq || q.sequence
+    if (input.wave && input.wave !== G.wave) return
+    q.rx = input
+    q.lastInput = now
+    applyGear(q, input)
+    if (slot === 0) {
+      G.coins = q.starting + G.earned - q.spent
+      if (scene === 'rest' && input.wave === G.wave) {
+        if (G.wave % 5 === 0 && input.map != null && input.map !== stage) {
+          stage = input.map
+          G.builds = []
+        }
+        if (input.advance) {
+          scene = 'play'
+          prepareWave()
+          for (const unit of everyone.values()) {
+            unit.rx = {}
+            unit.dashWait = 0
+          }
+        }
+      }
+    }
+  }
+  function updateHero(dt) {
+    const host = p
+    for (const q of everyone.values()) {
+      if (q.hp <= 0) continue
+      const i = clock - q.lastInput < 650 ? q.rx : {}
+      q.gun -= dt
+      q.dashWait -= dt
+      q.inv -= dt
+      q.dash -= dt
+      q.kick = max(0, q.kick - 9 * dt)
+      const pose = motion.read(q.slot, clock)
+      if (pose) {
+        q.x = pose.x
+        q.y = pose.y
+        q.dir = pose.dir
+        q.face = pose.face
+        q.move = !!(pose.vx || pose.vy)
+      } else q.move = false
+      if (i.dash > q.lastDash) {
+        q.lastDash = i.dash
+        if (q.dashWait <= 0.075) {
+          q.dash = 0.17
+          q.inv = max(q.inv, 0.31)
+          q.dashWait = 2.45 - 0.15 * (q.skills?.[4] || 0)
+          circleFX(q.x, q.y, 24, heroes[q.id].color)
+        }
+      }
+      q.step += dt * (q.move ? 1.04 : 0.88)
+      try {
+        p = q
+        sel = q.id
+        if (i.cast > q.lastCast) {
+          q.lastCast = i.cast
+          castSpecial()
+        }
+        if (q.gun <= 0 && (i.fire || i.tap > q.lastTap)) {
+          q.lastTap = i.tap
+          shoot(i.a || 0)
+        }
+        pulseSpecial(dt)
+      } finally {
+        p = host
+        sel = p.id
+      }
+    }
+    stepBuilds(dt)
+    assistPets(dt)
+  }
+  function endWave() {
+    settleWave()
+    scene = 'rest'
+  }
+  function finish(v = false, leave = false) {
+    scene = 'ended'
+    win = v
+    quit = leave
+  }
+  function tick(now, dt) {
+    clock = now
+    if (scene === 'play') update(dt)
+    else if (scene === 'rest') {
+      G.total += dt
+      G.toastT -= dt
+      animateParticles(dt)
+    }
+  }
+  function frame(loading) {
+    const data = worldFrame(win, quit, loading)
+    data.sounds = sounds
+    sounds = []
+    return data
+  }
+  function remove(slot) {
+    if (!slot) {
+      finish(G.cleared === 20 && scene === 'rest', true)
+      return
+    }
+    everyone.delete(slot)
+    G.friends = G.friends.filter((q) => q.slot !== slot)
+    motion.remove(slot)
+  }
+  return {
+    controls,
+    tick,
+    frame,
+    remove,
+    arenaState,
+    finish,
+    extraHorde,
+    get phase() {
+      return scene
+    },
+    get wave() {
+      return G.wave
+    },
+    get active() {
+      return scene === 'play' && !G.won
+    },
+  }
+}
