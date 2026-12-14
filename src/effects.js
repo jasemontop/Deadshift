@@ -1,0 +1,277 @@
+const tags = new Map()
+function playerLabel(str, x, y, s, c) {
+  if (document.fonts.status !== 'loaded') return label(str, x, y, s, c)
+  const key = c + '_' + s + '_' + str
+  let plate = tags.get(key)
+  if (!plate) {
+    if (tags.size > 150) tags.clear()
+    ctx.font = s + 'px Game,monospace'
+    const width = ceil(ctx.measureText(str).width / 2) + 4
+    plate = make(width * 2, s + 9, () => label(str, width, s + 2, s, c))
+    tags.set(key, plate)
+  }
+  blit(plate, x - plate.width / 2, y - s - 2)
+}
+function label(str, x, y, s, c = white) {
+  ctx.font = s + 'px Game,monospace'
+  ctx.lineWidth = 2.7
+  ctx.lineJoin = 'round'
+  ctx.textAlign = 'center'
+  ctx.strokeStyle = ink
+  ctx.fillStyle = c
+  ctx.strokeText(str, round(x), round(y))
+  ctx.fillText(str, round(x), round(y))
+}
+const cashIcon = drawIcon('coin'),
+  gems = drawIcon('gem'),
+  hearts = drawIcon('heart')
+function drawFX(a) {
+  let { type, x, y, u, v, l, c } = a
+  ctx.globalAlpha = min(1, l * (type === 'txt' ? 4 : 8))
+  if (type === 'shade') {
+    let r = (0.28 - l) * 80
+    line(x - r, y - r - 10, x + r, y + r - 10, '#ae79ff', 4)
+    line(x + r, y - r - 10, x - r, y + r - 10, white, 2)
+  }
+  if (type === 'finish') finisher(x, y, a.i, 1 - l / 0.49)
+  if (type === 'comet' || type === 'leaf') extraFX(a)
+  if (type === 'shock') {
+    let z = l / 0.32
+    glow(x, y, a.r, c + 'c0')
+    if (z > 0.45) {
+      oval(x, y, a.r * (z - 0.45), a.r * (z - 0.45), '#fff6a5ad')
+      star(x, y, round(a.r * z * 0.56), white)
+    }
+  }
+  if (type === 'streak') {
+    let f = 1 - l / 0.25
+    line(x + a.vx * f, y + a.vy * f, x + a.vx * (f + 0.22), y + a.vy * (f + 0.22), c, 2)
+  }
+  if (type === 'poof') {
+    let r = 1 - l / 0.19
+    ctx.globalAlpha = 0.82 - r * 0.78
+    stamp(
+      monster(a.id, 1),
+      x - a.dir * r * 9,
+      y - 10 * sin(r * 3.142),
+      a.s * (1 - r * 0.56),
+      a.dir,
+      -0.76 * r,
+    )
+  }
+  if (type === 'spark') box(x, y, a.size, a.size, c)
+  if (type === 'txt') label(a.str, x, y, 13, c)
+  if (type === 'ring') ring(x, y, a.r * sqrt(max(0, 1 - a.l / a.life)), c, 0.91, 2)
+  if (type === 'ray') {
+    line(x - 2, y - 2, u - 2, v - 2, '#168bff80', 5)
+    line(x - 1, y - 1, u - 1, v - 1, c, 3)
+    line(x, y, u, v, '#fff')
+  }
+  if (type === 'bolt') {
+    for (let i = 1; i <= 7; i++) {
+      let X = i === 7 ? u : a.x + ((u - a.x) * i) / 7 + rand(-4, 4),
+        Y = i === 7 ? v : a.y + ((v - a.y) * i) / 7 + rand(-6, 6)
+      line(x - 1, y - 1, X - 1, Y - 1, c, 3)
+      line(x, y, X, Y, '#fff')
+      x = X
+      y = Y
+    }
+  }
+  if (type === 'flash') {
+    glow(x, y, 15, c + '88')
+    x += cos(a.t) * 4
+    y += sin(a.t) * 4
+    star(x, y, 5, c)
+    oval(x, y, 3, 3, '#ffb92d')
+    star(x, y, 3, '#fffbb3')
+  }
+  if (type === 'train') {
+    for (let i = 0; i < W / 76; i++) {
+      let u = W * ((l / 0.45) * 2 - 1) + i * 78
+      box(u, y - 27, 76, 44, '#252138')
+      box(u + 2, y - 25, 72, 40, '#60637e')
+      box(u + 3, y - 23, 70, 27, '#978fa1')
+      stripes(u + 3, y + 6, 70, 5)
+    }
+  }
+  ctx.globalAlpha = 1
+}
+function render() {
+  ctx.save()
+  if (G.shake > 0) {
+    const amount = isGuest() ? min(1.3, G.shake * 0.5) : G.shake
+    ctx.translate(round(rand(-amount, amount)), round(rand(-amount, amount)))
+  }
+  arena()
+  for (let q of [p, ...G.friends]) drawTalent(q)
+  for (let h of G.danger) {
+    let { x, y, r, t } = h,
+      q = 1 - t / h.life
+    if (h.type === 'charge') {
+      ctx.globalAlpha = 0.33
+      line(x - r, y - r, x - r + h.tx * 186, y - r + h.ty * 186, '#ff374b', r * 2)
+      ctx.globalAlpha = 1
+    } else if (h.type === 'rail') {
+      box(0, y - r, W, r * 2, '#ff233d80')
+      box(0, y - r, W, 2, '#ff3245')
+      box(0, y + r, W, 2, '#ff3245')
+      label(G.boss?.id === 7 ? 'DODGE!' : 'TRAIN!', W / 2, y + 5, 16)
+    } else {
+      oval(x, y, r, r, '#f7154055')
+      ring(x, y, r, '#d51828', 1, 2)
+      ring(x, y, r * 0.97 * q, '#fff895', 1, 2)
+      label('!', x, y + 6, 20, '#fff383')
+    }
+  }
+  for (let o of G.orbs) {
+    let j = sin(G.t * 5 + o.x) * 1.9
+    oval(o.x, o.y + 2, 6, 2, '#291c3d44')
+    glow(o.x, o.y - 5, 13, o.med ? '#ff657774' : '#39ecff77')
+    blit(o.med ? hearts : gems, o.x - 5, o.y - 10 + j)
+  }
+  for (let a of G.bits)
+    if (a.type === 'ghost') {
+      ctx.globalAlpha = a.l * 2
+      stamp(person(sel, 2, true, false), a.x, a.y, 1, a.f)
+      ctx.globalAlpha = 1
+    }
+  for (let b of G.builds) drawBuild(b)
+  if (G.mission) drawJob(G.mission)
+  for (const q of [p, ...G.friends]) if (q.hp > 0) drawAura(q.aura, q.x, q.y, 0.83, time)
+  let sorted = [...G.zs, p, ...G.friends].sort((a, b) => a.y - b.y)
+  for (let z of sorted) {
+    if (z === p || z.human || z.maxhp == null) {
+      if (z.human && z.hp <= 0) {
+        oval(z.x, z.y, 14, 5, '#15122b99')
+        blit(hearts, z.x - 6, z.y - 14)
+        label('DOWN', z.x, z.y - 19, 11, '#ffafad')
+        continue
+      }
+      let main = z === p,
+        s = main || z.human ? 1 : 0.86
+      oval(z.x, z.y + 1, 15 * s, 5 * s, '#180e2d75')
+      if (main) {
+        ring(p.x, p.y + 1, 15, '#ffdc51', 0.33)
+        if (p.inv > 0 && G.t > 1.32 && floor(p.inv * 14) % 2) ctx.globalAlpha = 0.58
+      }
+      hero(
+        main ? sel : z.id,
+        z.x,
+        z.y,
+        s,
+        (z.step ?? p.step) + 1,
+        z.dir,
+        z.move ?? p.move,
+        z.face,
+        z.kick * 2,
+        z.human ? z.tier : 0,
+        z.skin || 0,
+      )
+      ctx.globalAlpha = 1
+
+      if (z.hat) drawHat(z.hat, z.x, z.y, s, time)
+      if (z.pet) {
+        const q = petPoint(z)
+        paintPet(z.pet, q.x, q.y, 0.86, time)
+      }
+      if (main) {
+        let x = clamp(p.x, 35, W - 35),
+          y = p.y - (p.hat ? 57 : 46)
+        if (!party && y > 33 && G.intro < 0.1) label(crownName(p.name || saved.name), x, y, 11, '#fffbd8')
+        poly(party ? partyColors[p.slot] : sun, p.x - 3, y + 1, p.x + 4, y + 1, p.x, y + 5)
+      }
+    } else zombie(z)
+  }
+  drawLoot()
+  if (party) partyLabels()
+  if (G.practice) practiceMarker()
+  for (let s of G.shots) {
+    let x = s.x,
+      y = s.y - 9
+    if (s.enemy) {
+      oval(x, y, 5, 5, '#461531')
+      oval(x, y, 4, 4, s.c)
+      oval(x - 1, y - 1, 2, 2, '#fffadc')
+    } else {
+      let c = s.c || sun
+      if (s.skin && sets[s.skin - 1]) {
+        c = chroma(s.skin)
+        for (let k = 1; k <= 4; k++) {
+          let d = k * 0.012
+          line(
+            x - s.vx * d,
+            y - s.vy * d,
+            x - s.vx * (d - 0.013),
+            y - s.vy * (d - 0.013),
+            chroma(s.skin, k),
+            2,
+          )
+        }
+      }
+      let sz = s.tier >= 8 ? 6 : s.tier === 5 ? 4 : 2
+      line(x, y, x - s.vx * 0.041, y - s.vy * 0.041, c + '62', 4)
+      line(x, y, x - s.vx * 0.029, y - s.vy * 0.029, c, 2)
+      if (sz > 2) {
+        glow(x, y, 19, c + 'b7')
+        oval(x, y, sz, sz, c)
+      }
+      star(x, y, sz, white)
+    }
+  }
+  let sparks = busyScreen ? 95 : 420
+  for (let a of G.bits) {
+    if ((a.type === 'spark' || a.type === 'streak') && --sparks < 0) continue
+    drawFX(a)
+  }
+  if (G.place && G.cursor) drawBuild(proposed(G.cursor), true)
+  else if ((aim || look) && !G.place && scene === 'play') {
+    let a = aim || look
+    ring(a.x, a.y, 7, ink, 1, 2)
+    ring(a.x, a.y, 7, white)
+    star(a.x, a.y, 2, '#ff5040')
+  }
+  if (trigger?.stick) {
+    let x = p.x + cos(trigger.a) * 43,
+      y = p.y - 10 + sin(trigger.a) * 43
+    ring(x, y, 5, white)
+    star(x, y, 2, sun)
+  }
+  if (stick && touch) {
+    ctx.globalAlpha = 0.6
+    oval(stick.x, stick.y, 24, 24, ink)
+    ring(stick.x, stick.y, 24, white)
+    let d = max(1, hypot(stick.dx, stick.dy) / 20)
+    oval(stick.x + stick.dx / d, stick.y + stick.dy / d, 10, 10, white)
+    ctx.globalAlpha = 1
+  }
+  if (G.red > 0) {
+    let g = ctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, W / 2)
+    g.addColorStop(0, '#ff183700')
+    g.addColorStop(1, '#ff1837bb')
+    ctx.globalAlpha = G.red
+    box(0, 0, W, H, g)
+  }
+  ctx.restore()
+}
+
+// Place crowded names in consistent slot order, including on the host.
+function partyLabels() {
+  const used = []
+  ctx.font = '11px Game,monospace'
+  for (let q of [p, ...G.friends].sort((a, b) => a.slot - b.slot)) {
+    const c = partyColors[q.slot],
+      name = crownName(q.name || 'Player')
+    const w = ctx.measureText(name).width / 2 + 4
+    const x = clamp(q.x, w, W - w)
+    let y = q.y - (q.hat ? 57 : 46)
+    for (let k = 0; k < 4 && used.some((b) => abs(x - b.x) < w + b.w && abs(y - b.y) < 12); k++) y -= 13
+    if (y < 16) y = q.y + 17 + q.slot * 11
+    if (abs(y - q.y + 46) > 4) line(q.x, q.y - 40, x, y - 4, c)
+    used.push({ x, y, w })
+    playerLabel(name, x, y, 11, c)
+    if (q !== p && q.maxhp) {
+      box(x - 13, y + 2, 26, 4, ink)
+      box(x - 12, y + 3, (24 * q.hp) / q.maxhp, 2, c)
+    }
+  }
+}
