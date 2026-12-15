@@ -309,7 +309,7 @@ function chooseHorde(q) {
         (result.count === 1 ? '' : 's') +
         ' • ' +
         q.name
-      const until = performance.now() + 5000
+      const until = performance.now() + 500
       function countdown() {
         if (!btn.isConnected) return
         const seconds = ceil((until - performance.now()) / 1000)
