@@ -8,7 +8,7 @@ SRC = ROOT / "src"
 ORDER = (
     "art", "city", "ui", "roster", "vault", "style", "collection", "unlocks", "world", "biomes", "foes", "horde", "night", "spirits",
     "waves", "rush", "arcade", "fire", "shop", "catalog", "workshop", "play", "audio", "music", "effects", "pickups", "menu", "hud",
-    "modes", "tutorial", "input", "motion", "stream", "party", "admin", "plaza", "town", "events", "daily", "league", "main",
+    "modes", "tutorial", "input", "motion", "stream", "party", "duel", "admin", "plaza", "town", "events", "daily", "league", "main",
 )
 
 

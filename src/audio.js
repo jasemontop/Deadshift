@@ -41,10 +41,12 @@ function prepareAudio() {
       let samples = noise.getChannelData(0)
       // Short, band-limited bursts give the arcade shots their percussive edge.
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
-      voiceBuffers = recordings.map((b64) => {
-        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
-        return ac.decodeAudioData(bytes.buffer).catch(() => null)
-      })
+      // Keep the first interaction responsive, especially on tablets.
+      const warm = () => {
+        for (const i of [0, 1, 18, 19]) decodeVoice(i)
+      }
+      if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 850 })
+      else setTimeout(warm, 160)
     }
     if (ac.state === 'suspended' || ac.state === 'interrupted')
       ac.resume()
@@ -94,10 +96,17 @@ const voices = [
   [16, 3, 12, 0.87],
   [17, 23, 9, 0.91],
 ]
+function decodeVoice(i) {
+  if (voiceBuffers[i]) return voiceBuffers[i]
+  const binary = atob(recordings[i]),
+    bytes = new Uint8Array(binary.length)
+  for (let j = 0; j < binary.length; j++) bytes[j] = binary.charCodeAt(j)
+  return (voiceBuffers[i] = ac.decodeAudioData(bytes.buffer).catch(() => null))
+}
 async function voiceClip(index, rate, level, pan, preview = false, limit = 5) {
   const owner = G
   if (!sound || !ac || !mixer.voices || !mixer.zombies) return
-  let buffer = await voiceBuffers[index]
+  let buffer = await decodeVoice(index)
   if (
     !buffer ||
     !sound ||

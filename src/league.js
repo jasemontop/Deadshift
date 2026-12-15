@@ -123,44 +123,14 @@ async function checkSaves() {
   }
 }
 function recoverPlayer(data, next) {
-  const name = deviceName(),
-    r = stats()
+  const name = deviceName()
   if (!name) {
     closeModal()
-    loginError('Please log in again.')
+    loginError('You have been logged out. Log back in.')
     return
   }
   $('username').value = name
-  const known = !!data.exists
-  modal(
-    '<h1>' +
-      (known ? 'WELCOME BACK' : 'SAVE FOUND') +
-      '</h1><div class="stack" id="deviceSave">' +
-      '<em>' +
-      tag(name) +
-      '</em><div class="stat"><span>Wave ' +
-      fmt(r.wave) +
-      '</span><span>' +
-      fmt(r.kills) +
-      ' kills</span><span>' +
-      ticket(3) +
-      ' ' +
-      fmt(r.balance) +
-      '</span></div>' +
-      '<small>' +
-      (known
-        ? 'Your account exists. Log in with your code to load the server save.'
-        : 'This browser still has your progress. We couldn’t find your account in this database. Restore here only if this is your original device and the game owner has finished moving saves.') +
-      '</small>' +
-      (!known ? '<button class="pixel gold" id="recoverDevice">RESTORE MY SAVE</button>' : '') +
-      '<button class="pixel ' +
-      (known ? 'gold' : '') +
-      '" id="resumeLogin">LOG IN</button><button class="pixel" id="retrySave">Check again</button></div>',
-    closeModal,
-  )
-  if (!known) $('recoverDevice').onclick = () => identify(next, 'restore')
-  $('resumeLogin').onclick = () => identify(next, 'login')
-  $('retrySave').onclick = () => resumeAccount(next)
+  identify(next, data.exists ? 'login' : 'restore', true)
 }
 function progressData() {
   const out = {}
@@ -222,7 +192,7 @@ async function openLogout(name, pin) {
     /* An incorrect code must leave the archive intact. */
   }
 }
-function identify(next, mode = 'create') {
+function identify(next, mode = 'create', loggedOut = false) {
   if (claiming || restoring) return
   if (!localGame && browserSaveFailed) {
     saveNotice()
@@ -253,29 +223,45 @@ function identify(next, mode = 'create') {
     if (!recover) return resumeAccount(next)
   }
   if (!login && !bind && !recover && localStorage.getItem(closedSave(name))) return identify(next, 'login')
-  const title = login ? 'LOG IN' : recover ? 'RESTORE SAVE' : bind ? 'SAVE YOUR PLAYER' : 'CREATE ACCOUNT'
+  const title = loggedOut
+    ? 'LOG BACK IN'
+    : login
+      ? 'LOG IN'
+      : recover
+        ? 'RESTORE SAVE'
+        : bind
+          ? 'SAVE YOUR PLAYER'
+          : 'CREATE ACCOUNT'
   modal(
     '<h1>' +
       title +
       '</h1><form id="accountForm" class="stack"><em>' +
       tag(name) +
       '</em><small>' +
-      (login
-        ? 'Use the code you chose for this game.'
-        : recover
-          ? 'Choose a code to protect the progress on this device. This database has no code for your player yet.'
-          : bind
-            ? 'Keep your progress. Set a code on this device first.'
+      (loggedOut
+        ? 'You have been logged out. Log back in.'
+        : login
+          ? ''
+          : recover || bind
+            ? 'Choose a 4-digit code.'
             : 'Your name is permanent. Use a new code just for this game.') +
       '</small><label>' +
-      (login ? '4-digit code' : 'Choose a 4-digit code') +
+      (login || loggedOut ? '4-digit code' : 'Choose a 4-digit code') +
       '<input id="gamePin" placeholder="• • • •" type="password" inputmode="numeric" autocomplete="off" class="pixel entry" maxlength="4" required></label>' +
       (name.toLowerCase() === 'jasem'
         ? '<label>Server owner code<input id="ownerPin" type="password" maxlength="64" autocomplete="off" class="pixel entry"></label>'
         : '') +
       '<small role="alert" id="authWarn"></small><button id="confirmAccount" class="pixel gold">' +
-      (login ? 'LOG IN' : recover ? 'RESTORE & PLAY' : bind ? 'SAVE CODE' : 'CREATE & PLAY') +
-      '</button><small>Stay signed in until you log out from your name in the lobby.</small></form>',
+      (loggedOut
+        ? 'LOG BACK IN'
+        : login
+          ? 'LOG IN'
+          : recover
+            ? 'RESTORE & PLAY'
+            : bind
+              ? 'SAVE CODE'
+              : 'CREATE & PLAY') +
+      '</button></form>',
     closeModal,
   )
   const pin = $('gamePin'),
@@ -376,12 +362,12 @@ async function resumeAccount(next = enterTown, fresh = false) {
       restoring = false
       if (data.verifyOwner) {
         $('username').value = deviceName()
-        identify(next, 'restore')
+        identify(next, 'restore', true)
         return
       }
       if (data.bind) {
         $('username').value = data.name
-        identify(next, 'bind')
+        identify(next, 'bind', true)
         return
       }
       recoverPlayer(data, next)
@@ -444,7 +430,7 @@ async function resumeAccount(next = enterTown, fresh = false) {
 }
 function firstLoginCode() {
   modal(
-    '<h1>LOGIN CODE</h1><form class="stack" id="firstCode"><small>You’re already signed in. Choose a code to log in again later.</small><label>4-digit game code<input class="pixel entry" type="password" inputmode="numeric" autocomplete="off" id="newCode" maxlength="4" required></label><small id="codeResult"></small><button class="pixel gold">Save code</button></form>',
+    '<h1>LOGIN CODE</h1><form class="stack" id="firstCode"><small>Choose a 4-digit code.</small><label>4-digit game code<input class="pixel entry" type="password" inputmode="numeric" autocomplete="off" id="newCode" maxlength="4" required></label><small id="codeResult"></small><button class="pixel gold">Save code</button></form>',
     playerAccount,
   )
   $('firstCode').onsubmit = async (event) => {
@@ -470,11 +456,7 @@ function playerAccount() {
   modal(
     '<h1>ACCOUNT</h1><div class="stack"><em>' +
       tag(saved.name) +
-      '</em><small id="saveState"></small><small>' +
-      (saveStorage === 'device'
-        ? 'Use this same browser. Clearing its data can erase your save.'
-        : 'Your account loads automatically on this device.') +
-      '</small>' +
+      '</em><small id="saveState"></small>' +
       (needsPin
         ? '<button class="pixel" id="setLoginCode">Set a login code</button>'
         : '<button class="pixel" id="logOut">Log out on this device</button>') +
@@ -501,6 +483,9 @@ function playerAccount() {
       await callServer('logout')
       accountReady = false
       departTown()
+      try {
+        sessionStorage.setItem('signedOutName', saved.name)
+      } catch {}
       localStorage.deadshiftV1 = JSON.stringify({ sound: saved.sound, mixer: saved.mixer })
       location.reload()
     } catch (e) {
@@ -541,7 +526,7 @@ function publishTotals() {
         const c = account(),
           r = stats(),
           playing = realMatch()
-        if (playing) {
+        if (playing && !party?.duel && !party?.visitor) {
           r.wave = max(r.wave, G.wave)
           r.kills += G.kills - (G.lastKills || 0)
         }
@@ -553,8 +538,8 @@ function publishTotals() {
           playing,
           runKey: playing ? G.runKey : undefined,
           room: party?.room,
-          currentWave: playing ? G.wave : 0,
-          active: playing && scene === 'play' && !G.won,
+          currentWave: playing && !party?.duel && !party?.visitor ? G.wave : 0,
+          active: playing && !party?.duel && scene === 'play' && !G.won,
           revision: saved.revision,
           progress: copy === lastCloud ? undefined : JSON.parse(copy),
         }
@@ -605,6 +590,7 @@ function publishTotals() {
           announce(data.news.body)
         }
         if (data.spawn) receiveHorde(data.spawn)
+        if (data.visit) welcomeOwner(data.visit)
         if (data.watching && playing) shareView()
       }
     } catch (e) {

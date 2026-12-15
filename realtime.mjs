@@ -1,5 +1,6 @@
 // Transient state belongs to the running Node process, on the same single
 // instance as the game. The HTTP transport and WebSockets share this relay.
+import { challenges } from './duel.mjs'
 import { startArena } from './arena.mjs'
 import { createMovement } from './movement.mjs'
 import { handle } from './service.mjs'
@@ -12,6 +13,58 @@ export function roomRelay(db) {
       .prepare(sql)
       .bind(...args)
       .run()
+  const first = (sql, ...args) =>
+    db
+      .prepare(sql)
+      .bind(...args)
+      .first()
+  const joining = new Set()
+  function busy(id) {
+    for (const r of rooms.values())
+      if (r.mode !== 'end' && (r.clients?.has(id) || r.guests?.has(id) || r.owner === id)) return true
+    return false
+  }
+  function launchServer(room, owner, members, now, options) {
+    const motion = createMovement(),
+      clients = new Map()
+    for (const q of members) clients.set(q.user, { slot: q.slot, ts: now })
+    const arena = startArena(members, options, motion, now)
+    rooms.set(room, { owner, clients, motion, at: now, arena, mode: 'play' })
+  }
+  const duel = challenges(
+    actors,
+    async (players, now) => {
+      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+      const owner = players[0].user
+      const code = Array.from(
+        crypto.getRandomValues(new Uint8Array(6)),
+        (n) => letters[n % letters.length],
+      ).join('')
+      // Private from the start. There is no joinable room before acceptance.
+      await run(
+        "INSERT INTO rooms (code,owner,ts,mode,frame,title,secret,stage) VALUES (?,?,?,'play','','1v1','closed',0)",
+        code,
+        owner,
+        now,
+      )
+      for (const q of players)
+        await run(
+          "INSERT INTO members (room,slot,user,name,hero,skin,pet,effect,ts,input) VALUES (?,?,?,?,?,?,?,?,?,'{}')",
+          code,
+          q.slot,
+          q.user,
+          q.name,
+          q.hero,
+          q.skin,
+          q.pet,
+          0,
+          now,
+        )
+      launchServer(code, owner, players, now, { duel: true })
+      return code
+    },
+    busy,
+  )
   function fresh(room, now) {
     const r = rooms.get(room)
     if (!r || now - r.at > 36000) return
@@ -32,6 +85,11 @@ export function roomRelay(db) {
     else {
       r.motion.remove(r.guests.get(id)?.slot)
       r.guests.delete(id)
+      if (r.visitOnly && r.mode === 'loading' && !r.guests.size) {
+        const owner = active.get(r.owner)
+        if (owner?.visit?.room === room) delete owner.visit
+        rooms.delete(room)
+      }
     }
   }
   function checkpoint(row, now, sql, ...args) {
@@ -42,6 +100,7 @@ export function roomRelay(db) {
     })
   }
   function depart(id) {
+    duel.leave(id)
     const a = actors.get(id)
     actors.delete(id)
     if (a) broadcast(a.self, id, true)
@@ -68,6 +127,7 @@ export function roomRelay(db) {
   }, 10).unref()
   setInterval(() => {
     const now = Date.now()
+    duel.sweep(now)
     for (const [id, a] of actors) if (now - a.self.ts > 5400) depart(id)
     for (const [room, r] of rooms) if (now - r.at > 36000) rooms.delete(room)
   }, 1000).unref()
@@ -78,7 +138,7 @@ export function roomRelay(db) {
     if (!g.link?.open() || now - g.ts > 5000) return
     const packet = r.arena.packet
     if (g.serial === packet.serial) return
-    const small = g.serial === packet.base && packet.delta
+    const small = g.serial === packet.base && packet.delta && (g.compact ? packet.delta : packet.legacy)
     if (g.link.arena(small || packet.full, packet.data.phase === 'ended')) g.serial = packet.serial
   }
   const pump = setInterval(() => {
@@ -86,7 +146,12 @@ export function roomRelay(db) {
     for (const [room, r] of rooms) {
       if (!r.arena || r.mode === 'end') continue
       try {
-        for (const [id, peer] of r.clients) if (now - peer.ts > 15500) leave(room, id)
+        for (const [id, peer] of r.clients)
+          if (now - peer.ts > 15500) {
+            leave(room, id)
+            if (peer.slot === 4)
+              run('DELETE FROM members WHERE room=? AND user=? AND slot=4', room, id).catch(() => {})
+          }
         r.arena.run(now)
         const packet = r.arena.packet
         if (packet.data.phase === 'ended') {
@@ -135,6 +200,7 @@ export function roomRelay(db) {
     if (event.until >= now && a.wave === event.wave) return event
   }
   return {
+    duel,
     command,
     status(id, b, now) {
       if (
@@ -156,6 +222,103 @@ export function roomRelay(db) {
       }
       Object.assign(a, { at: now, room: b.room || '', wave: b.currentWave, play: !!b.active })
       return command(id, now)
+    },
+    // Only the verified owner action can call this method. Slot 4 is
+    // reserved for an announced visit, even if all four party seats are taken.
+    async visit(targetPlayer, key, admin, player, now) {
+      const id = targetPlayer.id,
+        a = target(id, now)
+      if (!a || a.key !== key) return { error: 'The match changed. Refresh the list.' }
+      if (busy(admin) || joining.has(admin)) return { error: 'Leave the other match first.' }
+      joining.add(admin)
+      let code,
+        solo = false,
+        created = false
+      try {
+        let room = a.room
+        if (room) {
+          if (!room.arena.game.addOwner || room.mode !== 'play')
+            return { error: 'That match is watch-only.' }
+          code = active.get(id).room
+        } else {
+          if (busy(id)) return { error: 'This match has already changed.' }
+          const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+          code = Array.from(
+            crypto.getRandomValues(new Uint8Array(6)),
+            (n) => letters[n % letters.length],
+          ).join('')
+          solo = true
+          await run(
+            "INSERT INTO rooms (code,owner,ts,mode,frame,title,secret,stage) VALUES (?,?,?,'play','','Live visit','closed',0)",
+            code,
+            id,
+            now,
+          )
+          created = true
+          await run(
+            "INSERT INTO members (room,slot,user,name,hero,skin,pet,effect,ts,input) VALUES (?,0,?,?,0,0,0,0,?,'{}')",
+            code,
+            id,
+            targetPlayer.name,
+            now,
+          )
+          room = {
+            owner: id,
+            mode: 'loading',
+            motion: createMovement(),
+            at: now,
+            frame: '',
+            guests: new Map(),
+            visitOnly: true,
+          }
+        }
+        const last = await first('SELECT MAX(seq) AS seq FROM messages WHERE room=?', code)
+        const after = last?.seq || 0
+        const guest = { slot: 4, ts: now, input: '{}', chatAfter: after }
+        await run(
+          "INSERT INTO members (room,slot,user,name,hero,skin,pet,effect,ts,input) VALUES (?,4,?,?,?,?,?,?,?,'{}')",
+          code,
+          admin,
+          player.name,
+          player.hero,
+          player.skin,
+          player.pet,
+          player.effect,
+          now,
+        )
+        const latest = target(id, Date.now())
+        if (!latest || latest.key !== key || latest.room !== a.room || busy(admin)) throw Error()
+        if (solo) {
+          if (busy(id)) throw Error()
+          room.guests.set(admin, guest)
+          rooms.set(code, room)
+          a.visit = { key, room: code, player, until: now + 12500 }
+        } else {
+          if (!room.arena.game.addOwner(player)) throw Error()
+          room.clients.set(admin, guest)
+        }
+        depart(admin)
+        return { room: code, slot: 4, players: [player], after, dedicated: !solo }
+      } catch {
+        if (code) await run('DELETE FROM members WHERE room=? AND user=? AND slot=4', code, admin)
+        if (created) {
+          await run('DELETE FROM members WHERE room=?', code)
+          await run('DELETE FROM rooms WHERE code=?', code)
+        }
+        return { error: 'Could not join. Refresh the match list.' }
+      } finally {
+        joining.delete(admin)
+      }
+    },
+    visitRequest(id, now) {
+      const a = active.get(id),
+        v = a?.visit
+      if (!v || a.room || !a.play || v.until < now || !rooms.get(v.room)?.guests?.size) return
+      return v
+    },
+    chatFloor(room, id) {
+      const r = rooms.get(room)
+      return (r?.clients || r?.guests)?.get(id)?.chatAfter || 0
     },
     inspect(id, now) {
       const a = target(id, now)
@@ -185,11 +348,28 @@ export function roomRelay(db) {
       scope.sentAt = now
       return { count, queued: !a.room }
     },
+    refresh(room, id, now) {
+      const r = fresh(room, now)
+      const g = r?.arena && r.clients.get(id)
+      if (!g) return { closed: true }
+      g.serial = 0
+      return { state: r.arena.packet.data }
+    },
     dedicated(room) {
       return !!rooms.get(room)?.arena
     },
     depart,
     leave,
+    partyChat(room, messages) {
+      const r = rooms.get(room)
+      if (!r || r.mode === 'end') return
+      const event = { partyChat: messages }
+      if (!r.arena) r.host?.send(event)
+      for (const q of (r.clients || r.guests).values()) {
+        if (q.chatAfter) q.link?.send({ partyChat: messages.filter((m) => m.seq > q.chatAfter) })
+        else q.link?.send(event)
+      }
+    },
     chat(zone, name, body, ts) {
       const text = JSON.stringify({ zone, line: { name, body, ts } })
       for (const a of actors.values()) if (a.self.zone === zone && ts - a.self.ts < 5400) a.link?.pose(text)
@@ -234,14 +414,7 @@ export function roomRelay(db) {
       return out
     },
     launch(room, owner, members, now, options) {
-      if (options) {
-        const motion = createMovement(),
-          clients = new Map()
-        for (const q of members) clients.set(q.user, { slot: q.slot, ts: now })
-        const arena = startArena(members, options, motion, now)
-        rooms.set(room, { owner, clients, motion, at: now, arena, mode: 'play' })
-        return
-      }
+      if (options) return launchServer(room, owner, members, now, options)
       const guests = new Map()
       for (const { user, slot } of members) if (slot) guests.set(user, { slot, input: '{}', ts: now })
       rooms.set(room, { owner, guests, motion: createMovement(), at: now, frame: '', mode: 'loading' })
@@ -289,6 +462,7 @@ export function roomRelay(db) {
       if (r?.arena) {
         const g = r.clients.get(id)
         if (!g) return { closed: true }
+        g.compact = input.compact
         if (link !== g.link || input.resync) {
           g.serial = 0
           g.link = link
@@ -306,6 +480,11 @@ export function roomRelay(db) {
       const g = r?.guests?.get(id)
       if (!r || !g) return { error: 'The host is offline or you left this party.' }
       const first = link !== g.link
+      if (r.visitOnly && r.mode === 'loading' && now - r.at > 12500) {
+        rooms.delete(room)
+        return { closed: true }
+      }
+
       g.ts = now
       g.order = Math.max(now, (g.order || 0) + 1)
       g.input = JSON.stringify(input)
@@ -338,6 +517,7 @@ export async function enableRealtime(server, db) {
       threshold: 1000,
       zlibDeflateOptions: { level: 1, memLevel: 6 },
       concurrencyLimit: 6,
+      serverNoContextTakeover: true,
     },
   })
   server.on('upgrade', (req, socket, head) => {
@@ -358,7 +538,8 @@ export async function enableRealtime(server, db) {
       windowStart = last,
       count = 0,
       busy = false,
-      pending = null
+      pending = null,
+      inFlight = false
     const open = () => ws.readyState === 1
     function write(text, zip = false, callback) {
       if (open()) ws.send(text, { compress: zip }, callback)
@@ -385,8 +566,13 @@ export async function enableRealtime(server, db) {
       arena(text, last) {
         // Skip stale frames if the receiver is congested. Its next frame will
         // be complete. Never queue a delta with a missing predecessor.
-        if (!open() || (!last && ws.bufferedAmount > 24000)) return false
-        write(text, text.length > 950)
+        if (!open() || (!last && (inFlight || ws.bufferedAmount > 12000))) return false
+        // One outstanding write per viewer. A slow client skips to a fresh
+        // keyframe instead of making every client wait for a compression queue.
+        inFlight = true
+        write(text, text.length > 1500, () => {
+          inFlight = false
+        })
         return true
       },
       send(data) {

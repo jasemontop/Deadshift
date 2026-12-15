@@ -17,6 +17,14 @@ function receiveState(s, data) {
     const zs = new Map(prior.zs.map((row) => [row[0], row]))
     for (const uid of data.gone) zs.delete(uid)
     for (const row of data.put) zs.set(row[0], row)
+    if (data.steps)
+      for (const step of data.steps) {
+        const id = Math.floor(step / 16384),
+          row = zs.get(id).slice()
+        row[1] += ((step >> 7) & 127) - 64
+        row[2] += (step & 127) - 64
+        zs.set(id, row)
+      }
     const moves = data.move
     for (let i = 0; i < moves.length; i += 4) {
       const uid = moves[i],
@@ -41,11 +49,32 @@ function receiveState(s, data) {
   s.resync = false
   s.baseFrame = f
   s.arrived = performance.now()
+  s.worldTime = s.arrived
   s.latest = { ...f, people: f.people.map((row) => ({ ...row })), bits: f.bits.map((b) => ({ ...b })) }
   s.last = Date.now()
 }
+// A silent WebSocket can appear open for seconds. Fetch an independent
+// full state over HTTP while keeping its input and movement channels alive.
+function checkStream(squad, now) {
+  if (!squad.dedicated || !squad.started || scene !== 'play' || document.hidden) return
+  const gap = now - (squad.worldTime ?? now)
+  if (gap < 290 || squad.repair || now < (squad.refreshAfter || 0)) return
+  squad.repair = true
+  squad.refreshAfter = now + 510
+  squad.resync = true
+  squad.flush?.()
+  callServer('refresh', { room: squad.room })
+    .then((data) => {
+      if (squad !== party || !data.state) return
+      receiveState(squad, data)
+    })
+    .catch(() => {})
+    .finally(() => {
+      squad.repair = false
+    })
+}
 function serverLeader() {
-  return !!party?.dedicated && party.slot === 0
+  return !!party?.dedicated && !party.duel && party.slot === 0
 }
 function canAdvance() {
   return !isGuest() || serverLeader()

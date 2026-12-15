@@ -1,0 +1,330 @@
+// A challenge lives only on the game server. Each account can be involved
+// in one pending invitation, and only the addressed user can accept.
+export function challenges(actors, launch, busy) {
+  const offers = new Map(),
+    occupied = new Map(),
+    sent = new Map()
+  function here(id, now) {
+    const a = actors.get(id)?.self
+    if (a && now - a.ts < 5400 && a.zone === 'lobby' && !busy(id)) return a
+  }
+  function close(o, status) {
+    o.status = status
+    for (const id of [o.from, o.to]) if (occupied.get(id) === o) occupied.delete(id)
+  }
+  function leave(id) {
+    const o = occupied.get(id)
+    if (o?.status === 'waiting') close(o, 'left')
+  }
+  function sweep(now) {
+    for (const [key, o] of offers) {
+      if (o.status === 'waiting' && now >= o.until) close(o, 'expired')
+      if (now >= o.until + 20000) offers.delete(key)
+    }
+    for (const [id, until] of sent) if (now >= until) sent.delete(id)
+  }
+  function inbox(id, now) {
+    const o = occupied.get(id)
+    if (o?.to !== id || o.status !== 'waiting' || now >= o.until || !here(o.from, now)) return
+    return { duel: true, code: o.code, name: o.name, ts: o.ts, until: o.until }
+  }
+  function member(id, slot, now) {
+    const a = here(id, now)
+    if (!a) return null
+    const [, , , , hero, skin, hat, pet, , , aura] = JSON.parse(a.pose)
+    return { user: id, slot, name: a.name, hero, skin, hat, pet, aura, effect: 0 }
+  }
+  async function action(id, b, now) {
+    sweep(now)
+    if (b.action === 'challenge') {
+      const from = here(id, now)
+      if (!from) return { error: 'Step into the lobby to challenge someone.' }
+      const to = [...actors].find(
+        ([key, a]) => key !== id && a.self.name === b.target && here(key, now),
+      )?.[0]
+      if (!to) return { error: 'That player has left the lobby.' }
+      if (occupied.has(id) || occupied.has(to)) return { error: 'There’s already a challenge waiting.' }
+      if (sent.has(id)) return { error: 'Give them a moment before challenging again.' }
+      const code = crypto.randomUUID()
+      const o = { from: id, to, name: from.name, ts: now, until: now + 30000, code, status: 'waiting' }
+      offers.set(code, o)
+      occupied.set(id, o)
+      occupied.set(to, o)
+      sent.set(id, now + 5000)
+      return { code, status: o.status }
+    }
+    const o = offers.get(b.code)
+    if (!o || (id !== o.to && id !== o.from)) return { error: 'This challenge has expired.' }
+    const slot = id === o.from ? 0 : 1
+    if (o.status === 'waiting') {
+      if (!slot && b.action === 'cancel') close(o, 'cancelled')
+      else if (slot && b.action === 'decline') close(o, 'declined')
+      else if (slot && b.action === 'accept') {
+        const players = [member(o.from, 0, now), member(o.to, 1, now)]
+        if (players.some((q) => !q)) close(o, 'left')
+        else {
+          o.status = 'starting'
+          try {
+            o.room = await launch(players, now)
+            o.players = players.map(({ user, ...q }) => q)
+            close(o, 'matched')
+          } catch {
+            close(o, 'left')
+          }
+        }
+      } else if (b.action !== 'status') return { error: 'Only the invited player can accept.' }
+    }
+    if (o.status === 'matched') return { status: 'matched', room: o.room, slot, players: o.players }
+    return { status: o.status }
+  }
+  return { action, inbox, leave, sweep }
+}
+
+// Equal starting stats. Survival perks, equipment and rewards never enter
+// the duel. The server checks movement, hits, timers and the round score.
+export function createDuel(roster, options, motion) {
+  const W = 540,
+    H = 342
+  const colors = ['#ffd656', '#62f0ff']
+  const people = roster.map(({ slot, name, hero, skin, hat, pet, aura }) => ({
+    slot,
+    id: hero,
+    name,
+    skin,
+    hat,
+    pet,
+    aura,
+    human: true,
+    maxhp: 100,
+    speed: 115,
+    tier: 1,
+    armor: 1,
+    energy: 0,
+    powerT: 0,
+    step: 0,
+    shotNo: 0,
+    lastDash: 0,
+    lastTap: 0,
+    coins: 0,
+    buys: Array(8).fill(0),
+  }))
+  let serial = 0,
+    total = 0,
+    wave = 0,
+    phase = 'play',
+    status,
+    clock,
+    point = -1,
+    winner = -1,
+    reason = ''
+  let shots = [],
+    bits = [],
+    uid = 0,
+    shake = 0
+  const score = [0, 0]
+  const inputs = [{}, {}],
+    sequences = [0, 0]
+  function reset() {
+    wave++
+    status = 'ready'
+    clock = 2.5
+    point = -1
+    shots = []
+    bits = []
+    shake = 0
+    for (const q of people) {
+      const side = (q.slot + wave) % 2 === 1 ? 1 : -1
+      Object.assign(q, {
+        x: W / 2 - side * 134,
+        y: H / 2 + 14,
+        dir: side,
+        face: 0,
+        hp: 100,
+        move: false,
+        gun: 0,
+        kick: 0,
+        dashWait: 0,
+        inv: 0,
+      })
+      inputs[q.slot] = {}
+    }
+  }
+  reset()
+  function controls(slot, i, now) {
+    if (phase === 'ended' || i.wave !== wave || (i.seq && i.seq <= sequences[slot])) return
+    if (i.seq) sequences[slot] = i.seq
+    const q = people[slot]
+    if (status !== 'fight') {
+      q.lastTap = i.tap || 0
+      q.lastDash = i.dash || 0
+      return
+    }
+    inputs[slot] = { a: i.a || 0, tap: i.tap || 0, fire: i.fire, dash: i.dash || 0, at: now }
+  }
+  function finish(slot, why) {
+    phase = 'ended'
+    status = 'ended'
+    winner = slot
+    reason = why
+    shots = []
+  }
+  function endRound(slot) {
+    point = slot
+    if (slot >= 0) score[slot]++
+    shots = []
+    status = 'point'
+    clock = 1.55
+    for (const q of people) q.move = false
+  }
+  function tick(now, dt) {
+    if (phase === 'ended') return
+    total += dt
+    clock -= dt
+    shake = Math.max(0, shake - dt * 10)
+    for (const b of bits) {
+      b.l -= dt
+      if (b.dy) b.y += dt * b.dy
+    }
+    bits = bits.filter((b) => b.l > 0)
+    if (status === 'ready') {
+      if (clock <= 0) {
+        clock = 45
+        status = 'fight'
+      }
+      return
+    }
+    if (status === 'point') {
+      if (clock <= 0) {
+        if (point >= 0 && score[point] >= 2) finish(point, 'score')
+        else reset()
+      }
+      return
+    }
+    for (const q of people) {
+      const i = inputs[q.slot],
+        pose = motion.read(q.slot, now)
+      q.gun -= dt
+      q.dashWait = Math.max(0, q.dashWait - dt)
+      q.inv = Math.max(0, q.inv - dt)
+      q.kick = Math.max(0, q.kick - dt * 10)
+      if (pose) {
+        q.x = pose.x
+        q.y = pose.y
+        q.dir = pose.dir
+        q.face = pose.face
+        q.move = !!(pose.vx || pose.vy)
+      } else q.move = false
+      q.step += dt
+      if (i.at == null || now - i.at > 550) continue
+      if (i.dash > q.lastDash) {
+        q.lastDash = i.dash
+        if (q.dashWait <= 0.04) {
+          q.inv = 0.22
+          q.dashWait = 2.45
+          bits.push({ type: 'ring', x: q.x, y: q.y - 8, c: colors[q.slot], r: 28, l: 0.26, life: 0.26 })
+        }
+      }
+      if (q.gun <= 0 && (i.fire || i.tap > q.lastTap)) {
+        q.gun = 0.24
+        q.kick = 1
+        q.lastTap = i.tap
+        q.shotNo++
+        const u = Math.cos(i.a),
+          v = Math.sin(i.a)
+        q.dir = u < 0 ? -1 : 1
+        q.face = Math.atan2(v, Math.abs(u))
+        const c = colors[q.slot]
+        shots.push({
+          x: q.x + u * 6,
+          y: q.y + v * 6,
+          vx: u * 345,
+          vy: v * 345,
+          owner: q.slot,
+          c,
+          id: ++uid,
+        })
+        bits.push({ type: 'flash', x: q.x + u * 12, y: q.y - 10 + v * 12, t: i.a, l: 0.08, c })
+      }
+    }
+    // Resolve both players' shots before deciding a round. A trade is a draw.
+    shots = shots.filter((s) => {
+      s.x += s.vx * dt
+      s.y += s.vy * dt
+      const q = people[1 - s.owner]
+      if (q.inv <= 0 && Math.hypot(s.x - q.x, s.y - q.y) <= 15) {
+        q.hp = Math.max(0, q.hp - 20)
+        shake = 2
+        bits.push(
+          { type: 'ring', x: q.x, y: q.y - 11, c: s.c, r: 27, l: 0.23, life: 0.23 },
+          { type: 'txt', str: '−20', x: q.x, y: q.y - 33, dy: -30, c: s.c, l: 0.55 },
+        )
+        if (!q.hp) bits.push({ type: 'shock', x: q.x, y: q.y - 10, c: s.c, r: 42, l: 0.32 })
+        return false
+      }
+      return s.x >= 0 && s.x <= W && s.y >= 35 && s.y <= H
+    })
+    const [a, b] = people
+    if (!a.hp || !b.hp || clock <= 0) endRound(a.hp === b.hp ? -1 : a.hp > b.hp ? 0 : 1)
+  }
+  function frame(loading) {
+    return {
+      serial: ++serial,
+      wave,
+      t: total,
+      total,
+      tick: Math.round(total * 1000),
+      phase,
+      loading,
+      stage: 0,
+      hard: 0,
+      W,
+      H,
+      duel: { status, clock: Math.max(0, clock), point, winner, score: [...score], reason },
+      people: people.map(({ lastTap, ...q }) => q),
+      score: 0,
+      kills: 0,
+      cleared: 0,
+      chainTime: 0,
+      won: false,
+      coins: 0,
+      earned: 0,
+      night: '',
+      shake,
+      red: 0,
+      packed: 2,
+      zs: [],
+      drops: [],
+      orbs: [],
+      danger: [],
+      builds: [],
+      bits: bits.map((b) => ({ ...b })),
+      shots: shots.map((s) => [s.x, s.y, s.vx, s.vy, s.c, 1, 0, 0, s.id, 0]),
+    }
+  }
+  return {
+    controls,
+    tick,
+    frame,
+    arenaState() {
+      return {
+        w: W,
+        h: H,
+        wave,
+        play: status === 'fight',
+        players: people.map((q) => [q.slot, q.x, q.y, q.hp, q.speed, 2450]),
+      }
+    },
+    remove(slot) {
+      if (phase !== 'ended') finish(1 - slot, 'left')
+    },
+    get phase() {
+      return phase
+    },
+    get wave() {
+      return wave
+    },
+    get active() {
+      return false
+    },
+  }
+}

@@ -4714,3 +4714,339 @@ body:has(#veil:not([hidden])) #chat.lobbyTalk {
 #spawnNow {
   min-width: min(95%, 40rem);
 }
+
+/* Rooftop duels */
+.versusPair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  color: #ffde57;
+  font-size: min(5.2rem, 8vw);
+}
+.versusPair canvas:last-child {
+  transform: scaleX(-1);
+}
+#duelWait {
+  margin-bottom: 0.55rem;
+}
+#duelCancel {
+  margin: 2.3rem auto 0;
+  display: flex;
+}
+#duelGuest {
+  font-size: min(4rem, 7vw);
+}
+#duelGuest + small {
+  color: #ffdf8c;
+  margin-top: -0.35rem;
+}
+body.versus {
+  background: repeating-linear-gradient(135deg, #241d37 0 1rem, #201932 1rem 2rem);
+}
+.versus #hud {
+  width: 100%;
+  left: 0;
+  overflow: hidden;
+}
+.versus
+  #hud
+  :is(
+    #shop,
+    #shopToggle,
+    #tally,
+    #message,
+    #chain,
+    #counter,
+    #life,
+    #bossbar,
+    #placing,
+    #intermission,
+    #super,
+    #guidance,
+    #itemTip
+  ) {
+  display: none !important;
+}
+.versus #hud #goHome {
+  left: 1.5rem;
+  right: auto;
+  top: 1.5rem;
+  bottom: auto;
+  font-size: min(3rem, 3.7vw);
+  padding: 0 1.35rem 0.4rem;
+}
+.versus #chat {
+  top: 11.5rem;
+}
+#duelBoard {
+  position: absolute;
+  top: 1.35rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(73vw, 101rem);
+  display: grid;
+  grid-template-columns: 1fr 13% 1fr;
+  align-items: start;
+  gap: 0.5rem;
+}
+.duelSide,
+#duelCenter,
+#duelBanner,
+#duelHint {
+  border: 0.4rem solid #131026;
+  box-shadow:
+    inset 0 0.32rem #635679,
+    inset 0 -0.45rem #312641;
+  background: #211d38f7;
+  clip-path: var(--clip);
+}
+.duelSide {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 8.7rem;
+  min-width: 0;
+  padding: 0.3rem 1.45rem 0.65rem 0.5rem;
+  color: var(--team);
+}
+#fighter1 {
+  flex-direction: row-reverse;
+  padding-right: 0.5rem;
+  padding-left: 1.45rem;
+}
+#fighter1 .duelFace {
+  transform: scaleX(-1);
+}
+.duelFace {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 7rem;
+  height: 100%;
+}
+.duelStats {
+  flex: 1;
+  min-width: 0;
+}
+.duelName {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  justify-content: space-between;
+  font-size: min(3rem, 2.2vw);
+}
+.duelName span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.duelName b {
+  color: #fff;
+  font-size: 0.8em;
+  font-weight: 400;
+  flex: none;
+}
+.duelHP {
+  position: relative;
+  background: #100d24;
+  height: 1.85rem;
+  border: 0.25rem solid #0f0d1d;
+  margin-top: 0.32rem;
+}
+.duelHP i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--team);
+  box-shadow:
+    inset 0 0.28rem #ffffff75,
+    inset 0 -0.3rem #32123660;
+  transition: width 0.15s ease-out;
+}
+.duelHP:after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(20% - 0.23rem),
+    #17132e calc(20% - 0.23rem) 20%
+  );
+}
+.duelPoints {
+  display: flex;
+  gap: 0.73rem;
+  margin: 0 0.35rem;
+}
+.duelPoints i {
+  width: 1.6rem;
+  height: 1.6rem;
+  background: #574d6d;
+  transform: rotate(45deg);
+  outline: 0.3rem solid #100f23;
+}
+.duelPoints i.won {
+  background: var(--team);
+  box-shadow: inset 0.35rem 0.35rem #fff8;
+}
+#duelCenter {
+  text-align: center;
+  padding: 0.69rem 0 0.9rem;
+  font-size: min(2.25rem, 1.8vw);
+  white-space: nowrap;
+}
+#roundClock {
+  display: block;
+  color: #ffe581;
+  font-size: min(4.8rem, 3.6vw);
+  font-weight: 400;
+  line-height: 0.99;
+}
+#roundClock.urgent {
+  color: #ff808c;
+}
+#duelBanner,
+#duelHint {
+  position: absolute;
+  left: 50%;
+  text-align: center;
+  width: max-content;
+  max-width: 83vw;
+}
+#duelBanner {
+  top: 35%;
+  transform: translate(-50%, -50%);
+  padding: 1.3rem min(5rem, 5vw) 1.85rem;
+  font-size: min(3rem, 4.4vw);
+}
+#duelBanner strong {
+  display: block;
+  font-weight: 400;
+  font-size: min(6.75rem, 8vw);
+  text-shadow: 0 0.56rem #100b21;
+}
+#duelHint {
+  bottom: 5rem;
+  padding: 0.9rem 2.2rem 1.25rem;
+  transform: translateX(-50%);
+  font-size: min(2.8rem, 3.8vw);
+}
+@media (max-aspect-ratio: 6/5) {
+  #duelBoard {
+    top: 9.7rem;
+    width: 97vw;
+    grid-template-columns: 1fr 14% 1fr;
+  }
+  .duelSide,
+  #fighter1 {
+    padding: 0.28rem 1.2vw 0.6rem;
+    gap: 1.5vw;
+    height: 7rem;
+  }
+  .duelFace {
+    display: none;
+  }
+  .duelName {
+    font-size: 3.4vw;
+  }
+  .duelPoints {
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0 0.5vw;
+  }
+  .duelPoints i {
+    width: min(1.3rem, 1.6vw);
+    height: min(1.3rem, 1.6vw);
+  }
+  #duelCenter {
+    font-size: 2.7vw;
+  }
+  #roundClock {
+    font-size: 5vw;
+  }
+  .versus #chat {
+    top: 1.7rem;
+    right: 10rem;
+  }
+  #duelHint {
+    bottom: 12rem;
+  }
+}
+#chatBadge {
+  display: inline-block;
+  background: #ff6a77;
+  color: #151130;
+  padding: 0.08em 0.36em;
+  min-width: 1.2em;
+  text-align: center;
+  text-shadow: none;
+}
+#chatFold,
+#latestChat {
+  pointer-events: auto;
+  clip-path: var(--clip);
+  background: #19162fed;
+  color: #83f9fa;
+  min-height: 32px;
+  padding: 0.26em 0.58em;
+}
+#chatFold {
+  min-width: 34px;
+  font-size: 1.2em;
+}
+#latestChat {
+  align-self: center;
+  margin-top: -0.9em;
+  z-index: 2;
+  border: 0.25rem solid #75e8f8;
+  font-size: 0.86em;
+}
+#chats div {
+  animation: chatIn 0.16s ease-out;
+}
+#chat.writing #chats {
+  overscroll-behavior: contain;
+  max-height: min(28rem, 280px);
+}
+#chat.writing #typing {
+  border-color: #7ce8ed;
+}
+#chat.writing #typing button {
+  padding: 1.1rem 1.35rem;
+}
+@keyframes chatIn {
+  from {
+    opacity: 0.3;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #chats div {
+    animation: none;
+  }
+}
+#liveList .visitorRow {
+  display: flex;
+  align-items: center;
+  gap: min(1.2rem, 1.8vw);
+  width: 100%;
+  padding: 0.7rem 0;
+}
+.visitorRow > span {
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+  word-break: break-word;
+}
+.visitorRow small {
+  display: block;
+  color: #bfb8dd;
+  font-size: 0.82em;
+}
+#liveList .visitorRow button {
+  font-size: min(3rem, 4.5vw);
+  min-width: 0;
+  padding: 0 1.4rem 0.6rem;
+}

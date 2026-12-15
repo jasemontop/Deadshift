@@ -197,6 +197,7 @@ function refreshShop() {
   $('wallet').title = scene === 'shopping' ? 'Back to game' : 'Pause to shop (B)'
 }
 function updateHUD(force = false) {
+  if (party?.duel) return updateDuelHud()
   if (!force && G.total - G.hudTime < 0.045) return
   G.hudTime = G.total
   refreshShop()
@@ -256,7 +257,7 @@ function updateHUD(force = false) {
           ? '<em>' + escapeText(G.title.toUpperCase()) + '</em>' + escapeText(G.hint)
           : ''
   if (G.localUntil > performance.now()) msg = escapeText(G.localNote)
-  if (p.hp <= 0 && party) msg = 'Down • You return when the wave clears'
+  if (p.hp <= 0 && party) msg = 'Ghost • Float around until the next wave'
   $('message').style.opacity = msg ? 1 : 0
   if (msg !== G.lastMessage) {
     $('message').innerHTML = msg
@@ -286,6 +287,7 @@ function updateHUD(force = false) {
     tip = touch ? 'Open SHOP to upgrade your gun!' : 'Upgrade ready!  Press 1 or click Upgrade gun'
   if (G.mission) tip = jobText(G.mission)
   $('guidance').hidden =
+    p.hp <= 0 ||
     !tip ||
     !!G.place ||
     !!G.won ||
@@ -298,7 +300,7 @@ function updateHUD(force = false) {
   $('chain').hidden = G.chainTime <= 0 || G.streak < 3 || G.cleared === G.wave
   setLabel($('chain'), G.streak + '× STREAK')
   $('chain').style.opacity = min(1, max(0, G.chainTime * 2))
-  $('actions').hidden = $('firePad').hidden = !!G.place || G.cleared === G.wave
+  $('actions').hidden = $('firePad').hidden = p.hp <= 0 || !!G.place || G.cleared === G.wave
 }
 /* SIM START */
 function settleWave() {
@@ -318,6 +320,7 @@ function settleWave() {
   G.chainTime = 0
   G.left = 6
   for (let q of [p, ...G.friends]) {
+    q.ghost = q.hp <= 0
     q.powerT = 0
     q.hp = q.hp > 0 ? min(q.hp + 9 + 3 * (q.skills || drills)[2], q.maxhp) : ceil(q.maxhp * 0.5)
   }
@@ -357,6 +360,8 @@ function victoryDialog() {
   $('bank').onclick = () => finish(true)
 }
 function finish(win, quit = false) {
+  if (party?.duel) return finishDuel()
+  if (party?.visitor) return leaveVisit()
   if (G?.practice) return leavePractice(false)
   if (scene === 'ended') return
   bankTrophies()

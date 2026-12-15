@@ -104,7 +104,18 @@ export function createSimulation(roster, options, motion) {
   function updateHero(dt) {
     const host = p
     for (const q of everyone.values()) {
-      if (q.hp <= 0) continue
+      if (q.hp <= 0) {
+        const ghost = motion.read(q.slot, clock)
+        if (ghost) {
+          q.x = ghost.x
+          q.y = ghost.y
+          q.dir = ghost.dir
+        }
+        q.lastTap = q.rx.tap || q.lastTap
+        q.lastCast = q.rx.cast || q.lastCast
+        q.lastDash = q.rx.dash || q.lastDash
+        continue
+      }
       const i = clock - q.lastInput < 650 ? q.rx : {}
       q.gun -= dt
       q.dashWait -= dt
@@ -173,11 +184,24 @@ export function createSimulation(roster, options, motion) {
     sounds = []
     return data
   }
+  function addOwner(row) {
+    if (scene === 'ended' || everyone.has(4) || row.slot !== 4) return false
+    const unit = makePlayer(row)
+    const near = [...everyone.values()].find((q) => q.hp > 0) || p
+    unit.x = clamp(near.x + (near.x < W / 2 ? 42 : -42), 22, W - 22)
+    unit.y = near.y
+    unit.inv = 2.4
+    everyone.set(4, unit)
+    G.friends.push(unit)
+    notice('jasem joined the match')
+    return true
+  }
   function remove(slot) {
     if (!slot) {
       finish(G.cleared === 20 && scene === 'rest', true)
       return
     }
+    if (slot === 4) notice('jasem left the match')
     everyone.delete(slot)
     G.friends = G.friends.filter((q) => q.slot !== slot)
     motion.remove(slot)
@@ -187,6 +211,7 @@ export function createSimulation(roster, options, motion) {
     tick,
     frame,
     remove,
+    addOwner,
     arenaState,
     finish,
     extraHorde,

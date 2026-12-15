@@ -1,3 +1,5 @@
+import { gzipSync } from 'node:zlib'
+import { createHash } from 'node:crypto'
 import { enableRealtime } from './realtime.mjs'
 // Run with Node.js 22.13+ or 24+. Use npm ci before connecting Supabase.
 import { DatabaseSync } from 'node:sqlite'
@@ -7,6 +9,11 @@ import { api } from './service.mjs'
 import { cloudScores } from './supabase.mjs'
 import { storagePlan, portableSaves } from './storage.mjs'
 const file = (name) => readFileSync(new URL(name, import.meta.url))
+// The page is identical for all players. Revalidate it on each navigation.
+// Account data and API responses are never cached.
+const page = file('index.html'),
+  compressed = gzipSync(page, { level: 5 })
+const tag = 'W/"' + createHash('sha256').update(page).digest('hex').slice(0, 24) + '"'
 const plan = storagePlan()
 const db = new DatabaseSync(plan.file)
 db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=2000;')
@@ -98,7 +105,9 @@ const server = createServer(async (req, res) => {
           realtime: !!adapter.realtime,
           motion: !!adapter.realtime,
           dedicated: true,
-          version: '8.1',
+          duels: true,
+          ownerJoin: true,
+          version: '8.3',
         }),
       )
       return
@@ -127,24 +136,29 @@ const server = createServer(async (req, res) => {
       return
     }
     if (path === '/' || path === '/index.html') {
+      res.setHeader('Cache-Control', 'private, no-cache')
+      res.setHeader('Vary', 'Accept-Encoding')
+      res.setHeader('ETag', tag)
+      if (req.headers['if-none-match'] === tag) {
+        res.writeHead(304)
+        res.end()
+        return
+      }
+      const zip = String(req.headers['accept-encoding'] || '')
+        .split(',')
+        .some((s) => /^gzip(?:\s*;\s*q=(?:1(?:\.0+)?|0?\.\d*[1-9]\d*))?$/i.test(s.trim()))
+      const content = zip ? compressed : page
+      if (zip) res.setHeader('Content-Encoding', 'gzip')
       res.setHeader('Content-Type', 'text/html; charset=utf-8')
-      res.end(file('index.html'))
+      res.setHeader('Content-Length', content.length)
+      res.end(content)
       return
     }
     res.writeHead(404)
     res.end()
-  } catch (error) {
-    console.error('Request failed:', error)
-
-    // A request may already have sent its headers before an error reaches
-    // this handler. Never try to send a second response in that case.
-    if (res.headersSent) {
-      if (!res.writableEnded) res.end()
-      return
-    }
-
-    res.writeHead(500, { 'Content-Type': 'application/json' })
-    res.end(JSON.stringify({ error: 'Internal server error' }))
+  } catch {
+    res.writeHead(400)
+    res.end()
   }
 })
 await enableRealtime(server, adapter)

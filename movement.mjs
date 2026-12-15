@@ -7,7 +7,7 @@ export function createMovement() {
   let world = '',
     playing = false
   function update(meta, now) {
-    if (!meta || !Array.isArray(meta.players) || meta.players.length > 4) return
+    if (!meta || !Array.isArray(meta.players) || meta.players.length > 5) return
     const { wave, w, h } = meta
     if (
       !Number.isInteger(wave) ||
@@ -28,8 +28,8 @@ export function createMovement() {
     const live = new Set()
     for (const row of meta.players) {
       if (!Array.isArray(row) || !row.every(finite)) continue
-      const [slot, x, y, hp, speed, cooldown] = row
-      if (!Number.isInteger(slot) || slot < 0 || slot > 3) continue
+      const [slot, x, y, hp, speed, cooldown, ghost] = row
+      if (!Number.isInteger(slot) || slot < 0 || slot > 4) continue
       live.add(slot)
       let a = actors.get(slot)
       if (!a) {
@@ -45,7 +45,8 @@ export function createMovement() {
         a.pose = null
       }
       a.alive = hp > 0
-      a.limit = clamp(speed, 0, 510)
+      a.ghost = !a.alive && ghost === 1
+      a.limit = a.ghost ? 115 : clamp(speed, 0, 510)
       a.cooldown = clamp(cooldown, 1900, 2450)
     }
     for (const slot of actors.keys()) if (!live.has(slot)) actors.delete(slot)
@@ -88,12 +89,16 @@ export function createMovement() {
     a.seq = msg.seq
     let vx = 0,
       vy = 0
-    if (a.alive && playing) {
+    if ((a.alive || a.ghost) && playing) {
       for (const segment of steps) {
         if (!Array.isArray(segment) || segment.length !== 4 || !segment.every(finite)) continue
         // Each segment contains the time held and a requested velocity. Never
         // trust a player's absolute position, elapsed time, speed or dash length.
         let [ms, x, y, dash] = segment
+        if (a.ghost) {
+          dash = 0
+          a.dash = 0
+        }
         if (!x && !y) {
           vx = vy = 0
           continue

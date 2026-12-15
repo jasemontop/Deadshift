@@ -115,7 +115,7 @@ function info() {
       heroes[sel].power +
       '</b> ' +
       heroes[sel].desc +
-      ' After 15 seconds, fight to recharge from 0%.</div></div><p>Tap Daily in the lobby to collect trophies. Walk to the Shop or tap its sign to swap defenses and train. Use trophies at Crates for a new cosmetic. Tap a crate to see the chances for each rarity. Equip your items in Inventory. Open Parties to play together. Tap Lobby chat or press / to talk online.</p><button class="pixel gold" id="got">GOT IT</button>',
+      ' After 15 seconds, fight to recharge from 0%.</div></div><p>Tap Daily in the lobby to collect trophies. Walk to the Shop or tap its sign to swap defenses and train. Use trophies at Crates for a new cosmetic. Tap a crate to see the chances for each rarity. Equip your items in Inventory. Open Parties to play together. On the online game server, tap a lobby player and choose Challenge to 1v1 for a duel. Tap Lobby chat or press / to talk online.</p><button class="pixel gold" id="got">GOT IT</button>',
     back,
   )
   if ($('tryLesson') && town.mode) {
@@ -285,7 +285,7 @@ function home() {
   syncChat()
   showRoster()
   showBalance()
-  document.body.classList.remove('guest')
+  document.body.classList.remove('guest', 'versus')
   scene = 'home'
   resetInput()
   closeModal()

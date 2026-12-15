@@ -15,6 +15,7 @@ function banScreen(data) {
   resetInput()
   stopVoices()
   if (party) dropParty(false)
+  document.body.classList.remove('versus')
   scene = 'home'
   $('hud').hidden = true
   $('home').hidden = false
@@ -36,7 +37,7 @@ function adminPanel() {
   modal(
     '<h1>👑 CONTROL ROOM</h1><div id="ops" class="stack"><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><input class="pixel entry" placeholder="Username" maxlength="14" aria-label="Target player" id="who"><input class="pixel entry" placeholder="Amount" type="number" min="0" step="1" aria-label="Amount" id="amount"></div><div class="row"><button class="pixel" data-op="pay">Give ' +
       ticket() +
-      '</button><button class="pixel" data-op="remove">Remove</button><button class="pixel" data-op="set">Set total</button></div><div class="row"><input class="pixel entry" id="reason" placeholder="Reason" aria-label="Reason" maxlength="140"><input class="pixel entry" id="minutes" placeholder="Minutes" type="number" min="1" max="525600" aria-label="Minutes"></div><div class="row"><button class="pixel" data-op="ban">Ban for time</button><button class="pixel" data-op="unban">Unban</button></div><div class="row"><button class="pixel" data-op="mute">Mute chat</button><button class="pixel" data-op="unmute">Unmute</button></div><div class="row"><button class="pixel" id="findOnline">Online players</button><button class="pixel" data-op="inspect">Player stats</button></div><div hidden id="playersOnline"></div><em id="adminResult" role="status"></em><div class="row"><button class="pixel" id="liveNow">Spectate</button><button id="sendHorde" class="pixel gold">Spawn zombies</button></div></div>',
+      '</button><button class="pixel" data-op="remove">Remove</button><button class="pixel" data-op="set">Set total</button></div><div class="row"><input class="pixel entry" id="reason" placeholder="Reason" aria-label="Reason" maxlength="140"><input class="pixel entry" id="minutes" placeholder="Minutes" type="number" min="1" max="525600" aria-label="Minutes"></div><div class="row"><button class="pixel" data-op="ban">Ban for time</button><button class="pixel" data-op="unban">Unban</button></div><div class="row"><button class="pixel" data-op="mute">Mute chat</button><button class="pixel" data-op="unmute">Unmute</button></div><div class="row"><button class="pixel" id="findOnline">Online players</button><button class="pixel" data-op="inspect">Player stats</button></div><div hidden id="playersOnline"></div><em id="adminResult" role="status"></em><div class="row"><button class="pixel" id="liveNow">Join / Watch</button><button id="sendHorde" class="pixel gold">Spawn zombies</button></div></div>',
     closeModal,
     true,
   )
@@ -229,7 +230,7 @@ function chooseHorde(q) {
 }
 async function spectateMenu() {
   modal(
-    '<h1>LIVE MATCHES</h1><p>Game view only</p><div id="liveList" class="stack"></div><div class="row"><button id="refreshLive" class="pixel">Refresh</button><button class="pixel" id="toPanel">Back</button></div>',
+    '<h1>LIVE MATCHES</h1><p>Join a live survival wave or watch from the sidelines.</p><div id="liveList" class="stack"></div><div class="row"><button id="refreshLive" class="pixel">Refresh</button><button class="pixel" id="toPanel">Back</button></div>',
     adminPanel,
   )
   $('toPanel').onclick = adminPanel
@@ -239,11 +240,27 @@ async function spectateMenu() {
     const { live } = await adminCall('list')
     if (!live.length) el.textContent = 'Nobody is in a match right now.'
     for (const q of live) {
+      const row = document.createElement('div')
+      row.className = 'stat visitorRow'
+      const who = document.createElement('span')
+      who.textContent = q.name
+      const sub = document.createElement('small')
+      sub.textContent = q.runKey ? (q.party ? 'Party' : 'Solo') + ' • Wave ' + q.wave : 'Watch only'
+      who.append(sub)
       const btn = document.createElement('button')
       btn.className = 'pixel'
-      btn.textContent = 'Watch ' + q.name
+      btn.textContent = 'Watch'
       btn.onclick = () => watchGame(q.name)
-      el.append(btn)
+      row.append(who, btn)
+      if (q.runKey) {
+        const join = document.createElement('button')
+        join.className = 'pixel gold'
+        join.textContent = 'Join'
+        join.dataset.player = q.name
+        join.onclick = () => joinMatch(q, join)
+        row.append(join)
+      }
+      el.append(row)
     }
   } catch (e) {
     el.textContent = e.message
@@ -377,4 +394,125 @@ function watchGame(name) {
     setTimeout(poll, 210)
   }
   poll()
+}
+
+// The owner joins as an extra player. No earlier wave, kill or trophy
+// credit is transferred to the visiting account.
+async function joinMatch(row, button) {
+  if (party || !ownerHere || !inTown()) return
+  for (const b of $('liveList').querySelectorAll('button')) b.disabled = true
+  button.textContent = 'Joining…'
+  try {
+    const info = await adminCall('visit', { ...identity(), target: row.name, runKey: row.runKey })
+    if (!button.isConnected || $('veil').hidden || party || !inTown()) {
+      callServer('leave', { room: info.room }).catch(() => {})
+      return
+    }
+    const oldStage = stage,
+      oldHard = hard
+    departTown()
+    const squad = (party = {
+      ...info,
+      visitor: true,
+      playing: true,
+      oldStage,
+      oldHard,
+      input: { dash: 0, cast: 0, tap: 0 },
+      last: Date.now(),
+    })
+    modal(
+      '<h1>JOINING MATCH</h1><p>Connecting to ' +
+        tag(row.name) +
+        '…</p><button id="cancelVisit" class="pixel">Cancel</button>',
+      leaveVisit,
+    )
+    $('cancelVisit').onclick = leaveVisit
+    syncChat()
+    chatLoop(squad)
+    networkLoop(squad)
+  } catch (e) {
+    if (!button.isConnected) return
+    for (const b of $('liveList').querySelectorAll('button')) b.disabled = false
+    button.textContent = 'Join'
+    button.parentElement.querySelector('small').textContent = e.message
+  }
+}
+function leaveVisit() {
+  if (!party?.visitor) return
+  const started = party.started
+  dropParty()
+  if (started) {
+    scene = 'ended'
+    stopVoices()
+    home()
+  } else {
+    closeModal()
+    enterTown()
+  }
+}
+// A solo run already has a running world. Keep that exact world on its
+// original device and attach a temporary guest to the existing relay.
+function welcomeOwner(event) {
+  if (
+    party ||
+    scene !== 'play' ||
+    !G ||
+    G.practice ||
+    G.won ||
+    G.runKey !== event.key ||
+    event.player?.slot !== 4
+  )
+    return
+  const q = event.player
+  const bonus = heroes[q.hero].bonus,
+    hp = 100 + bonus
+  const guest = {
+    ...initialPlayer(),
+    ...q,
+    id: q.hero,
+    human: true,
+    hp,
+    maxhp: hp,
+    inv: 2.4,
+    damage: 1 + bonus / 100,
+    x: clamp(p.x + (p.x < W / 2 ? 42 : -42), 22, W - 22),
+    y: p.y,
+    spent: 0,
+    starting: 0,
+    buys: Array(8).fill(0),
+    ack: 0,
+    rx: {},
+    lastTap: 0,
+    lastCast: 0,
+    lastDash: 0,
+  }
+  const squad = (party = {
+    playing: true,
+    visitHost: true,
+    started: true,
+    slot: 0,
+    room: event.room,
+    players: [{ ...identity(), slot: 0 }, q],
+    realtime: town.realtime,
+    after: 0,
+    input: { dash: 0, tap: 0, cast: 0 },
+    oldStage: stage,
+    oldHard: hard,
+    last: Date.now(),
+  })
+  G.host = p
+  G.coop = true
+  G.friends = [guest]
+  syncChat()
+  chatLoop(squad)
+  networkLoop(squad)
+  notice('jasem joined the match')
+}
+function resumeSolo() {
+  if (!party?.visitHost) return
+  dropParty()
+  G.coop = false
+  G.friends = []
+  if (scene === 'play' || scene === 'rest') notice('jasem left • Continuing solo')
+  publishTotals()
 }

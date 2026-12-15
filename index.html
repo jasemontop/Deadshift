@@ -4870,6 +4870,342 @@ body:has(#veil:not([hidden])) #chat.lobbyTalk {
   min-width: min(95%, 40rem);
 }
 
+/* Rooftop duels */
+.versusPair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  color: #ffde57;
+  font-size: min(5.2rem, 8vw);
+}
+.versusPair canvas:last-child {
+  transform: scaleX(-1);
+}
+#duelWait {
+  margin-bottom: 0.55rem;
+}
+#duelCancel {
+  margin: 2.3rem auto 0;
+  display: flex;
+}
+#duelGuest {
+  font-size: min(4rem, 7vw);
+}
+#duelGuest + small {
+  color: #ffdf8c;
+  margin-top: -0.35rem;
+}
+body.versus {
+  background: repeating-linear-gradient(135deg, #241d37 0 1rem, #201932 1rem 2rem);
+}
+.versus #hud {
+  width: 100%;
+  left: 0;
+  overflow: hidden;
+}
+.versus
+  #hud
+  :is(
+    #shop,
+    #shopToggle,
+    #tally,
+    #message,
+    #chain,
+    #counter,
+    #life,
+    #bossbar,
+    #placing,
+    #intermission,
+    #super,
+    #guidance,
+    #itemTip
+  ) {
+  display: none !important;
+}
+.versus #hud #goHome {
+  left: 1.5rem;
+  right: auto;
+  top: 1.5rem;
+  bottom: auto;
+  font-size: min(3rem, 3.7vw);
+  padding: 0 1.35rem 0.4rem;
+}
+.versus #chat {
+  top: 11.5rem;
+}
+#duelBoard {
+  position: absolute;
+  top: 1.35rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(73vw, 101rem);
+  display: grid;
+  grid-template-columns: 1fr 13% 1fr;
+  align-items: start;
+  gap: 0.5rem;
+}
+.duelSide,
+#duelCenter,
+#duelBanner,
+#duelHint {
+  border: 0.4rem solid #131026;
+  box-shadow:
+    inset 0 0.32rem #635679,
+    inset 0 -0.45rem #312641;
+  background: #211d38f7;
+  clip-path: var(--clip);
+}
+.duelSide {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 8.7rem;
+  min-width: 0;
+  padding: 0.3rem 1.45rem 0.65rem 0.5rem;
+  color: var(--team);
+}
+#fighter1 {
+  flex-direction: row-reverse;
+  padding-right: 0.5rem;
+  padding-left: 1.45rem;
+}
+#fighter1 .duelFace {
+  transform: scaleX(-1);
+}
+.duelFace {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 7rem;
+  height: 100%;
+}
+.duelStats {
+  flex: 1;
+  min-width: 0;
+}
+.duelName {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  justify-content: space-between;
+  font-size: min(3rem, 2.2vw);
+}
+.duelName span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.duelName b {
+  color: #fff;
+  font-size: 0.8em;
+  font-weight: 400;
+  flex: none;
+}
+.duelHP {
+  position: relative;
+  background: #100d24;
+  height: 1.85rem;
+  border: 0.25rem solid #0f0d1d;
+  margin-top: 0.32rem;
+}
+.duelHP i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--team);
+  box-shadow:
+    inset 0 0.28rem #ffffff75,
+    inset 0 -0.3rem #32123660;
+  transition: width 0.15s ease-out;
+}
+.duelHP:after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 calc(20% - 0.23rem),
+    #17132e calc(20% - 0.23rem) 20%
+  );
+}
+.duelPoints {
+  display: flex;
+  gap: 0.73rem;
+  margin: 0 0.35rem;
+}
+.duelPoints i {
+  width: 1.6rem;
+  height: 1.6rem;
+  background: #574d6d;
+  transform: rotate(45deg);
+  outline: 0.3rem solid #100f23;
+}
+.duelPoints i.won {
+  background: var(--team);
+  box-shadow: inset 0.35rem 0.35rem #fff8;
+}
+#duelCenter {
+  text-align: center;
+  padding: 0.69rem 0 0.9rem;
+  font-size: min(2.25rem, 1.8vw);
+  white-space: nowrap;
+}
+#roundClock {
+  display: block;
+  color: #ffe581;
+  font-size: min(4.8rem, 3.6vw);
+  font-weight: 400;
+  line-height: 0.99;
+}
+#roundClock.urgent {
+  color: #ff808c;
+}
+#duelBanner,
+#duelHint {
+  position: absolute;
+  left: 50%;
+  text-align: center;
+  width: max-content;
+  max-width: 83vw;
+}
+#duelBanner {
+  top: 35%;
+  transform: translate(-50%, -50%);
+  padding: 1.3rem min(5rem, 5vw) 1.85rem;
+  font-size: min(3rem, 4.4vw);
+}
+#duelBanner strong {
+  display: block;
+  font-weight: 400;
+  font-size: min(6.75rem, 8vw);
+  text-shadow: 0 0.56rem #100b21;
+}
+#duelHint {
+  bottom: 5rem;
+  padding: 0.9rem 2.2rem 1.25rem;
+  transform: translateX(-50%);
+  font-size: min(2.8rem, 3.8vw);
+}
+@media (max-aspect-ratio: 6/5) {
+  #duelBoard {
+    top: 9.7rem;
+    width: 97vw;
+    grid-template-columns: 1fr 14% 1fr;
+  }
+  .duelSide,
+  #fighter1 {
+    padding: 0.28rem 1.2vw 0.6rem;
+    gap: 1.5vw;
+    height: 7rem;
+  }
+  .duelFace {
+    display: none;
+  }
+  .duelName {
+    font-size: 3.4vw;
+  }
+  .duelPoints {
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 0 0.5vw;
+  }
+  .duelPoints i {
+    width: min(1.3rem, 1.6vw);
+    height: min(1.3rem, 1.6vw);
+  }
+  #duelCenter {
+    font-size: 2.7vw;
+  }
+  #roundClock {
+    font-size: 5vw;
+  }
+  .versus #chat {
+    top: 1.7rem;
+    right: 10rem;
+  }
+  #duelHint {
+    bottom: 12rem;
+  }
+}
+#chatBadge {
+  display: inline-block;
+  background: #ff6a77;
+  color: #151130;
+  padding: 0.08em 0.36em;
+  min-width: 1.2em;
+  text-align: center;
+  text-shadow: none;
+}
+#chatFold,
+#latestChat {
+  pointer-events: auto;
+  clip-path: var(--clip);
+  background: #19162fed;
+  color: #83f9fa;
+  min-height: 32px;
+  padding: 0.26em 0.58em;
+}
+#chatFold {
+  min-width: 34px;
+  font-size: 1.2em;
+}
+#latestChat {
+  align-self: center;
+  margin-top: -0.9em;
+  z-index: 2;
+  border: 0.25rem solid #75e8f8;
+  font-size: 0.86em;
+}
+#chats div {
+  animation: chatIn 0.16s ease-out;
+}
+#chat.writing #chats {
+  overscroll-behavior: contain;
+  max-height: min(28rem, 280px);
+}
+#chat.writing #typing {
+  border-color: #7ce8ed;
+}
+#chat.writing #typing button {
+  padding: 1.1rem 1.35rem;
+}
+@keyframes chatIn {
+  from {
+    opacity: 0.3;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #chats div {
+    animation: none;
+  }
+}
+#liveList .visitorRow {
+  display: flex;
+  align-items: center;
+  gap: min(1.2rem, 1.8vw);
+  width: 100%;
+  padding: 0.7rem 0;
+}
+.visitorRow > span {
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+  word-break: break-word;
+}
+.visitorRow small {
+  display: block;
+  color: #bfb8dd;
+  font-size: 0.82em;
+}
+#liveList .visitorRow button {
+  font-size: min(3rem, 4.5vw);
+  min-width: 0;
+  padding: 0 1.4rem 0.6rem;
+}
+
 </style></head><body>
 <canvas id="view"></canvas>
 <main id="home"><div id="welcome">
@@ -4892,8 +5228,8 @@ body:has(#veil:not([hidden])) #chat.lobbyTalk {
 <div id="transit" role="status" hidden><div id="track"></div><div id="speedLines"></div><div id="train"><div id="runner"></div><strong id="route"></strong><div id="line"></div></div></div>
 <div id="hud" hidden></div><section id="veil" hidden><div class="panel pixel" role="dialog" aria-modal="true" id="modal"></div></section>
 <div id="broadcast" role="status" class="pixel" hidden><em>👑 jasem</em><span id="bulletin"></span><button id="hideNews" aria-label="Dismiss">×</button></div><span id="watchIndicator" hidden>Owner watching</span><aside id="chat" hidden>
-<div id="chatTop"><button id="chatHead" type="button" aria-expanded="false" aria-controls="typing chats"><span id="channel">Party chat</span><kbd>/</kbd></button><button id="chatMute" type="button">Mute</button><button id="exitChat" class="dismiss pixel square" type="button" title="Close chat" aria-label="Close chat"></button></div><div id="chats" role="log" aria-live="polite" hidden></div>
-<form id="typing" hidden autocomplete="off"><input id="words" aria-label="Chat message" maxlength="120" placeholder="Message your party…" autocomplete="off"><button>Send</button></form>
+<div id="chatTop"><button id="chatHead" type="button" aria-expanded="false" aria-controls="typing chats"><span id="channel">Party chat</span><span id="chatBadge" hidden></span><kbd>/</kbd></button><button id="chatFold" type="button" aria-label="Hide message previews" title="Hide message previews" hidden>−</button><button id="chatMute" type="button">Mute</button><button id="exitChat" class="dismiss pixel square" type="button" title="Close chat" aria-label="Close chat"></button></div><div id="chats" role="log" aria-live="polite" hidden></div>
+<button id="latestChat" type="button" hidden>↓ New messages</button><form id="typing" hidden autocomplete="off"><input id="words" aria-label="Chat message" maxlength="120" placeholder="Message your party…" autocomplete="off"><button>Send</button></form>
 </aside>
 <script>
 const initialPage="<!doctype html>"+document.documentElement.outerHTML;
@@ -8610,6 +8946,7 @@ function refreshBag() {
 // The trophy counter is the exact amount banked in the current run.
 // Use the confirmed total so replayed co-op packets cannot grant the same reward twice.
 function bankTrophies() {
+  if (party?.visitor) return
   if (!G || G.practice || !Number.isSafeInteger(G.score) || G.score <= G.winCoins) return
   let n = G.score - G.winCoins
   G.winCoins = G.score
@@ -10251,6 +10588,7 @@ function spiritAura(id, a) {
 /* SIM START */
 function prepareWave() {
   const w = ++G.wave
+  for (const q of [p, ...G.friends]) q.ghost = false
   G.night = nightWave(G, w)
   if (!G.mutationBag.length) G.mutationBag = shuffled(mutations)
   G.mutation = G.mutationBag.pop()
@@ -11604,6 +11942,7 @@ function spend(i) {
   return true
 }
 function buy(i) {
+  if (party?.duel) return
   if (
     G?.practice &&
     !((i === 0 && G.practice.step === 3 && p.tier === 0) || (i === 4 && G.practice.step === 5))
@@ -11818,6 +12157,7 @@ function inShop() {
   return scene === 'play' || scene === 'shopping' || scene === 'rest'
 }
 function openShop() {
+  if (party?.duel) return
   if (G?.practice && G.practice.step !== 3) return
   if (!inShop() || G.won) return
   if (isGuest()) {
@@ -12686,8 +13026,8 @@ function initialPlayer() {
   }
 }
 /* SIM END */
-function start(training = false, duration = 1900) {
-  transit(training ? 'TRAINING' : stages[stage].toUpperCase(), duration)
+function start(training = false, duration = 1000) {
+  transit(party?.duel ? '1V1' : training ? 'TRAINING' : stages[stage].toUpperCase(), duration)
   departTown()
   resetInput()
   closeModal()
@@ -12707,6 +13047,10 @@ function start(training = false, duration = 1900) {
   p.speed += drills[0] * 4.2
   setupPlayers()
   hud()
+  if (party?.duel) {
+    duelHud()
+    return
+  }
   if (training === true && !party) beginPractice()
   else beginWave()
 }
@@ -12950,7 +13294,7 @@ function dash() {
     party.flush?.()
     party.localDash = 0.17
     party.correctX = undefined
-    p.dashWait = 2.45 - 0.15 * drills[4]
+    p.dashWait = party.duel ? 2.45 : 2.45 - 0.15 * drills[4]
     fx('dash')
     return
   }
@@ -12968,6 +13312,7 @@ function dash() {
   circleFX(p.x, p.y, 24, heroes[sel].color)
 }
 function power() {
+  if (party?.duel) return
   if (G?.practice && G.practice.step !== 5) return
   if (scene !== 'play' || G.won || p.hp <= 0) return
   if (isGuest()) {
@@ -12979,6 +13324,13 @@ function power() {
 }
 function updateHero(dt) {
   if (p.hp <= 0) {
+    if (party && G.coop) {
+      const [x, y] = moveDir()
+      trackInput(dt, x * 115, y * 115, false)
+      p.x = clamp(p.x + x * 115 * dt, 22, W - 22)
+      p.y = clamp(p.y + y * 115 * dt, 68, H - 23)
+      if (x) p.dir = x > 0 ? 1 : -1
+    }
     stepFriends(dt)
     stepBuilds(dt)
     assistPets(dt)
@@ -13419,10 +13771,12 @@ function prepareAudio() {
       let samples = noise.getChannelData(0)
       // Short, band-limited bursts give the arcade shots their percussive edge.
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
-      voiceBuffers = recordings.map((b64) => {
-        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
-        return ac.decodeAudioData(bytes.buffer).catch(() => null)
-      })
+      // Keep the first interaction responsive, especially on tablets.
+      const warm = () => {
+        for (const i of [0, 1, 18, 19]) decodeVoice(i)
+      }
+      if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 850 })
+      else setTimeout(warm, 160)
     }
     if (ac.state === 'suspended' || ac.state === 'interrupted')
       ac.resume()
@@ -13472,10 +13826,17 @@ const voices = [
   [16, 3, 12, 0.87],
   [17, 23, 9, 0.91],
 ]
+function decodeVoice(i) {
+  if (voiceBuffers[i]) return voiceBuffers[i]
+  const binary = atob(recordings[i]),
+    bytes = new Uint8Array(binary.length)
+  for (let j = 0; j < binary.length; j++) bytes[j] = binary.charCodeAt(j)
+  return (voiceBuffers[i] = ac.decodeAudioData(bytes.buffer).catch(() => null))
+}
 async function voiceClip(index, rate, level, pan, preview = false, limit = 5) {
   const owner = G
   if (!sound || !ac || !mixer.voices || !mixer.zombies) return
-  let buffer = await voiceBuffers[index]
+  let buffer = await decodeVoice(index)
   if (
     !buffer ||
     !sound ||
@@ -14018,6 +14379,39 @@ function drawFX(a) {
   }
   ctx.globalAlpha = 1
 }
+// The wisp uses the same feet position and color on every screen.
+function drawGhost(q, local) {
+  const a = time * 3.9 + q.slot,
+    x = q.x,
+    y = q.y - 20 + sin(a) * 2,
+    c = partyColors[q.slot] || '#80efff'
+  ctx.save()
+  oval(x, q.y + 1, 12, 3, '#14113c50')
+  glow(x, y, 23, '#8afaff69')
+  ring(x, y - 16, 7, c, 0.34, 1)
+  for (let i = 0; i < 5; i++) {
+    const f = (time * 0.7 + i * 0.2) % 1
+    ctx.globalAlpha = 1 - f
+    star(x + sin(f * 7 + i) * 12, y + 14 - 15 * f, 1, '#bdffff')
+  }
+  ctx.globalAlpha = 0.9
+  for (let i = 0; i < 2; i++) {
+    const fill = i ? '#bef8ff' : '#30295c',
+      w = 10 - i * 2
+    oval(x, y - 3, w, w, fill)
+    box(x - w, y - 3, 2 * w, 10 - i * 2, fill)
+    for (let j = 0; j < 3; j++)
+      box(x - 10 + 7 * j + i * 2, y + 2, 6 - i * 3, 8 - i * 2 + round(2 * sin(a + j)), fill)
+  }
+  box(x - 7, y - 6, 14, 7, '#67c9ef')
+  box(x - 5 + q.dir, y - 5, 3, 4, '#1e2144')
+  box(x + 2 + q.dir, y - 5, 3, 4, '#1e2144')
+  box(x - 6, y, 3, 1, '#ee9aba')
+  box(x + 4, y, 3, 1, '#ee9aba')
+  star(x + 7, y - 9, 2, '#fff')
+  if (local) poly(c, x - 4, y + 14, x + 4, y + 14, x, y + 18)
+  ctx.restore()
+}
 function render() {
   ctx.save()
   if (G.shake > 0) {
@@ -14025,6 +14419,7 @@ function render() {
     ctx.translate(round(rand(-amount, amount)), round(rand(-amount, amount)))
   }
   arena()
+  if (G.duel) duelCourt()
   const dark = G.night === 'blackout'
   const lights = dark ? lamps() : null
   const mask = dark ? drawBlackout(lights) : null
@@ -14063,10 +14458,14 @@ function render() {
     }
   for (let b of G.builds) drawBuild(b)
   if (G.mission) drawJob(G.mission)
-  for (const q of [p, ...G.friends]) if (q.hp > 0) drawAura(q.aura, q.x, q.y, 0.83, time)
+  for (const q of [p, ...G.friends]) if (q.hp > 0 && !q.ghost) drawAura(q.aura, q.x, q.y, 0.83, time)
   let sorted = [...G.zs, p, ...G.friends].sort((a, b) => a.y - b.y)
   for (let z of sorted) {
     if (z === p || z.human || z.maxhp == null) {
+      if (z.human && (z.hp <= 0 || z.ghost) && G.coop && !G.duel) {
+        drawGhost(z, z === p)
+        continue
+      }
       if (z.human && z.hp <= 0) {
         oval(z.x, z.y, 14, 5, '#15122b99')
         blit(hearts, z.x - 6, z.y - 14)
@@ -14077,7 +14476,7 @@ function render() {
         s = main || z.human ? 1 : 0.86
       oval(z.x, z.y + 1, 15 * s, 5 * s, '#180e2d75')
       if (main) {
-        ring(p.x, p.y + 1, 15, '#ffdc51', 0.33)
+        ring(p.x, p.y + 1, 15, G.duel ? duelColors[p.slot] : '#ffdc51', 0.33)
         if (p.inv > 0 && G.t > 1.32 && floor(p.inv * 14) % 2) ctx.globalAlpha = 0.58
       }
       hero(
@@ -14104,7 +14503,15 @@ function render() {
         let x = clamp(p.x, 35, W - 35),
           y = p.y - (p.hat || sel >= 18 ? 59 : 46)
         if (!party && y > 33 && G.intro < 0.1) label(crownName(p.name || saved.name), x, y, 11, '#fffbd8')
-        poly(party ? partyColors[p.slot] : sun, p.x - 3, y + 1, p.x + 4, y + 1, p.x, y + 5)
+        poly(
+          G.duel ? duelColors[p.slot] : party ? partyColors[p.slot] : sun,
+          p.x - 3,
+          y + 1,
+          p.x + 4,
+          y + 1,
+          p.x,
+          y + 5,
+        )
       }
     } else if (!mask || lights.some((lamp) => inLamp(lamp, z.x, z.y - 12 * z.scale))) {
       if (mask) {
@@ -14206,7 +14613,7 @@ function partyLabels() {
   const used = []
   ctx.font = '11px Game,monospace'
   for (let q of [p, ...G.friends].sort((a, b) => a.slot - b.slot)) {
-    const c = partyColors[q.slot],
+    const c = G.duel ? duelColors[q.slot] : partyColors[q.slot],
       name = crownName(q.name || 'Player')
     const w = ctx.measureText(name).width / 2 + 4
     const x = clamp(q.x, w, W - w)
@@ -14511,7 +14918,7 @@ function info() {
       heroes[sel].power +
       '</b> ' +
       heroes[sel].desc +
-      ' After 15 seconds, fight to recharge from 0%.</div></div><p>Tap Daily in the lobby to collect trophies. Walk to the Shop or tap its sign to swap defenses and train. Use trophies at Crates for a new cosmetic. Tap a crate to see the chances for each rarity. Equip your items in Inventory. Open Parties to play together. Tap Lobby chat or press / to talk online.</p><button class="pixel gold" id="got">GOT IT</button>',
+      ' After 15 seconds, fight to recharge from 0%.</div></div><p>Tap Daily in the lobby to collect trophies. Walk to the Shop or tap its sign to swap defenses and train. Use trophies at Crates for a new cosmetic. Tap a crate to see the chances for each rarity. Equip your items in Inventory. Open Parties to play together. On the online game server, tap a lobby player and choose Challenge to 1v1 for a duel. Tap Lobby chat or press / to talk online.</p><button class="pixel gold" id="got">GOT IT</button>',
     back,
   )
   if ($('tryLesson') && town.mode) {
@@ -14681,7 +15088,7 @@ function home() {
   syncChat()
   showRoster()
   showBalance()
-  document.body.classList.remove('guest')
+  document.body.classList.remove('guest', 'versus')
   scene = 'home'
   resetInput()
   closeModal()
@@ -15031,6 +15438,7 @@ function refreshShop() {
   $('wallet').title = scene === 'shopping' ? 'Back to game' : 'Pause to shop (B)'
 }
 function updateHUD(force = false) {
+  if (party?.duel) return updateDuelHud()
   if (!force && G.total - G.hudTime < 0.045) return
   G.hudTime = G.total
   refreshShop()
@@ -15090,7 +15498,7 @@ function updateHUD(force = false) {
           ? '<em>' + escapeText(G.title.toUpperCase()) + '</em>' + escapeText(G.hint)
           : ''
   if (G.localUntil > performance.now()) msg = escapeText(G.localNote)
-  if (p.hp <= 0 && party) msg = 'Down • You return when the wave clears'
+  if (p.hp <= 0 && party) msg = 'Ghost • Float around until the next wave'
   $('message').style.opacity = msg ? 1 : 0
   if (msg !== G.lastMessage) {
     $('message').innerHTML = msg
@@ -15120,6 +15528,7 @@ function updateHUD(force = false) {
     tip = touch ? 'Open SHOP to upgrade your gun!' : 'Upgrade ready!  Press 1 or click Upgrade gun'
   if (G.mission) tip = jobText(G.mission)
   $('guidance').hidden =
+    p.hp <= 0 ||
     !tip ||
     !!G.place ||
     !!G.won ||
@@ -15132,7 +15541,7 @@ function updateHUD(force = false) {
   $('chain').hidden = G.chainTime <= 0 || G.streak < 3 || G.cleared === G.wave
   setLabel($('chain'), G.streak + '× STREAK')
   $('chain').style.opacity = min(1, max(0, G.chainTime * 2))
-  $('actions').hidden = $('firePad').hidden = !!G.place || G.cleared === G.wave
+  $('actions').hidden = $('firePad').hidden = p.hp <= 0 || !!G.place || G.cleared === G.wave
 }
 /* SIM START */
 function settleWave() {
@@ -15152,6 +15561,7 @@ function settleWave() {
   G.chainTime = 0
   G.left = 6
   for (let q of [p, ...G.friends]) {
+    q.ghost = q.hp <= 0
     q.powerT = 0
     q.hp = q.hp > 0 ? min(q.hp + 9 + 3 * (q.skills || drills)[2], q.maxhp) : ceil(q.maxhp * 0.5)
   }
@@ -15191,6 +15601,8 @@ function victoryDialog() {
   $('bank').onclick = () => finish(true)
 }
 function finish(win, quit = false) {
+  if (party?.duel) return finishDuel()
+  if (party?.visitor) return leaveVisit()
   if (G?.practice) return leavePractice(false)
   if (scene === 'ended') return
   bankTrophies()
@@ -15257,7 +15669,7 @@ function chooseMode(next, back = closeModal) {
           )
         })
         .join('') +
-      '</div><p>Harder modes also give a bonus star every 5 waves.</p><small>Scores appear under your name. The game owner can watch live matches.</small>',
+      '</div><p>Harder modes also give a bonus star every 5 waves.</p><small>Scores appear under your name. The game owner can watch or join live survival waves.</small>',
     back,
   )
   document.querySelectorAll('[data-mode]').forEach(
@@ -15296,6 +15708,8 @@ function advance() {
   beginWave()
 }
 function toLobby() {
+  if (party?.duel) return duelLeave()
+  if (party?.visitor) return leaveVisit()
   if (!G || scene === 'ended') return
   if (G.practice) {
     leavePractice(false)
@@ -15734,6 +16148,7 @@ function arenaState() {
       q.hp,
       q.speed * (G.quickUntil > G.total ? 1.42 : 1) * (q.id === 3 && q.powerT > 0 ? 2 : 1),
       2450 - 150 * (q.skills || drills)[4],
+      G.coop && q.hp <= 0 ? 1 : 0,
     ]),
   }
 }
@@ -15800,7 +16215,7 @@ function receiveMotion(squad, m, row) {
     m.ping = m.ping == null ? now - t : 0.8 * m.ping + 0.2 * (now - t)
     if (!m.history.has(seq)) return
     for (const n of m.history.keys()) if (n <= seq) m.history.delete(n)
-    if (scene !== 'play' || p.hp <= 0) {
+    if (scene !== 'play' || (p.hp <= 0 && !G.coop)) {
       m.adjustX = m.adjustY = 0
       return
     }
@@ -15859,11 +16274,11 @@ function updateMotion(dt) {
   const live = m.ws?.readyState === 1
   if (m.ws && !live && now - m.started > 4100) m.ws.close()
   if (m.world !== worldTag()) resetTrack(m)
-  if (live && now - max(m.echo || 0, m.started, m.changedAt) > 3600) {
+  if (live && now - max(m.echo || 0, m.started, m.changedAt) > 1400) {
     m.ws.close()
     return
   }
-  if (scene === 'play' && p.hp > 0 && liveMovement()) {
+  if (scene === 'play' && (p.hp > 0 || G.coop) && liveMovement()) {
     const gap = hypot(m.adjustX, m.adjustY)
     // A small correction should never turn a steady input into a stop.
     const pace = m.steps.at(-1)
@@ -15875,7 +16290,7 @@ function updateMotion(dt) {
     m.adjustX *= 1 - f
     m.adjustY *= 1 - f
   }
-  const moving = scene === 'play' && p.hp > 0 && !G.won
+  const moving = scene === 'play' && (p.hp > 0 || G.coop) && !G.won
   const last = moving ? m.steps.at(-1) : null
   const vx = last?.[1] || 0,
     vy = last?.[2] || 0
@@ -15989,7 +16404,7 @@ function followPose(q, s, dt, lead, x0, x1, y0, y1) {
     vy = ((r.y - l.y) * 1000) / (r.t - l.t)
   } else {
     const fast = hypot(l.vx, l.vy) > 315
-    const limit = fast ? min(s.dashLeft ?? 100, 160) : clamp(70 + s.jitter, 78, 140)
+    const limit = fast ? min(s.dashLeft ?? 100, 160) : clamp(94 + s.jitter * 1.4 + s.late * 0.35, 98, 170)
     const age = max(0, s.cursor - l.t)
     const fade = fast ? 0 : clamp((age - limit) / 54, 0, 1)
     const ahead = (min(age, limit + (fast ? 0 : 54)) - 27 * fade * fade) / 1000
@@ -16047,7 +16462,7 @@ function hordeClock(old, now, clock) {
     old.continued = true
     return old
   }
-  if (old && (clock < old.clock || clock - old.clock > 420 || now - old.at > 600)) old = null
+  if (old && (clock < old.clock || clock - old.clock > 720 || now - old.at > 840)) old = null
   const s = { clock, cursor: old?.cursor, continued: !!old }
   timePose(s, old, now, clock)
   const delta = old ? clock - old.clock : 34
@@ -16123,7 +16538,8 @@ function playHorde(rows, s, now, dt) {
       // Coast for a missing update, then ease to rest. A disconnected host
       // must never leave the horde running indefinitely.
       // Only extend a predictable walk. Cap the lead for faster enemies.
-      const coast = l.steady ? clamp(11500 / max(1, hypot(l.vx, l.vy)), 92, 166) : 92
+      const steady = l.steady && !z.lunge && !z.freeze && !z.warp
+      const coast = steady ? clamp(14300 / max(1, hypot(l.vx, l.vy)), 100, 235) : 106
       const ms = clamp(cursor - l.t, 0, coast + 62),
         fade = clamp((ms - coast) / 62, 0, 1)
       const ahead = (ms - 31 * fade * fade) / 1000
@@ -16157,7 +16573,7 @@ function teammatePose(slot) {
 }
 function followTeammate(q, dt) {
   const pose = teammatePose(q.slot)
-  if (!pose || q.hp <= 0) return false
+  if (!pose || (q.hp <= 0 && !G.coop)) return false
   q.move = followPose(q, pose, dt, (party.motion.ping || 0) * 0.48, 22, W - 22, 68, H - 23)
   q.face = pose.face
   return true
@@ -16182,6 +16598,14 @@ function receiveState(s, data) {
     const zs = new Map(prior.zs.map((row) => [row[0], row]))
     for (const uid of data.gone) zs.delete(uid)
     for (const row of data.put) zs.set(row[0], row)
+    if (data.steps)
+      for (const step of data.steps) {
+        const id = Math.floor(step / 16384),
+          row = zs.get(id).slice()
+        row[1] += ((step >> 7) & 127) - 64
+        row[2] += (step & 127) - 64
+        zs.set(id, row)
+      }
     const moves = data.move
     for (let i = 0; i < moves.length; i += 4) {
       const uid = moves[i],
@@ -16206,11 +16630,32 @@ function receiveState(s, data) {
   s.resync = false
   s.baseFrame = f
   s.arrived = performance.now()
+  s.worldTime = s.arrived
   s.latest = { ...f, people: f.people.map((row) => ({ ...row })), bits: f.bits.map((b) => ({ ...b })) }
   s.last = Date.now()
 }
+// A silent WebSocket can appear open for seconds. Fetch an independent
+// full state over HTTP while keeping its input and movement channels alive.
+function checkStream(squad, now) {
+  if (!squad.dedicated || !squad.started || scene !== 'play' || document.hidden) return
+  const gap = now - (squad.worldTime ?? now)
+  if (gap < 290 || squad.repair || now < (squad.refreshAfter || 0)) return
+  squad.repair = true
+  squad.refreshAfter = now + 510
+  squad.resync = true
+  squad.flush?.()
+  callServer('refresh', { room: squad.room })
+    .then((data) => {
+      if (squad !== party || !data.state) return
+      receiveState(squad, data)
+    })
+    .catch(() => {})
+    .finally(() => {
+      squad.repair = false
+    })
+}
 function serverLeader() {
-  return !!party?.dedicated && party.slot === 0
+  return !!party?.dedicated && !party.duel && party.slot === 0
 }
 function canAdvance() {
   return !isGuest() || serverLeader()
@@ -16248,7 +16693,7 @@ let party = null,
   chatTimer,
   chatOpen = false
 const isGuest = () => !!(party?.playing && (party.slot || party.dedicated))
-const partyColors = ['#ffdc57', '#82fdd4', '#c9b5ff', '#ffafce']
+const partyColors = ['#ffdc57', '#82fdd4', '#c9b5ff', '#ffafce', '#fca5ff']
 function identity() {
   saved.name = $('username').value =
     $('username')
@@ -16546,7 +16991,7 @@ function receiveRoom(info, btn) {
         return
       }
     }
-    setTimeout(lobby, 650)
+    setTimeout(lobby, 425)
   }
   lobby()
 }
@@ -16554,7 +16999,13 @@ function syncChat() {
   const publicRoom = !party && inTown() && town.mode !== 'inventory'
   $('chat').hidden = !party && !publicRoom
   $('chat').classList.toggle('lobbyTalk', !!publicRoom)
-  $('channel').textContent = party ? 'Party chat' : town.zone === 'shop' ? 'Shop chat' : 'Lobby chat'
+  $('channel').textContent = party
+    ? party.duel
+      ? 'Duel chat'
+      : 'Party chat'
+    : town.zone === 'shop'
+      ? 'Shop chat'
+      : 'Lobby chat'
   $('chatHead').title = localGame ? 'Chat is available online' : 'Press / to chat'
   $('chat').classList.toggle('offline', localGame)
   $('words').maxLength = party ? 120 : 72
@@ -16564,7 +17015,39 @@ function syncChat() {
   if ($('chats').dataset.channel !== channel || (!publicRoom && !party)) $('chats').replaceChildren()
   $('chats').dataset.channel = channel
   $('words').value = ''
+  chatFolded = false
+  chatCount(0)
   chatClose(true)
+}
+let chatFolded = false,
+  chatUnread = 0
+function chatCount(n) {
+  chatUnread = n
+  $('chatBadge').hidden = !n
+  $('chatBadge').textContent = n > 99 ? '99+' : String(n || '')
+}
+function hideChatPreview() {
+  $('chats').hidden = true
+  $('chatFold').hidden = true
+  $('latestChat').hidden = true
+}
+function followChat() {
+  const log = $('chats')
+  log.scrollTop = log.scrollHeight
+  $('latestChat').hidden = true
+  chatCount(0)
+}
+$('chatFold').onclick = () => {
+  chatFolded = true
+  chatClose(true)
+}
+$('latestChat').onclick = () => {
+  followChat()
+  $('words').focus()
+}
+$('chats').onscroll = () => {
+  const el = $('chats')
+  if (chatOpen && el.scrollHeight - el.scrollTop - el.clientHeight < 16) followChat()
 }
 function chatClose(hide = false) {
   clearTimeout(chatTimer)
@@ -16573,11 +17056,12 @@ function chatClose(hide = false) {
   chatOpen = false
   $('chat').classList.remove('writing')
   $('chatHead').setAttribute('aria-expanded', 'false')
-  if (hide) $('chats').hidden = true
-  else
-    chatTimer = setTimeout(() => {
-      $('chats').hidden = true
-    }, 6200)
+  $('latestChat').hidden = true
+  if (hide) hideChatPreview()
+  else {
+    $('chatFold').hidden = !$('chats').children.length
+    chatTimer = setTimeout(hideChatPreview, 6200)
+  }
 }
 function openChat() {
   if (!party && !walking()) return
@@ -16595,7 +17079,9 @@ function openChat() {
   chatOpen = true
   $('chat').classList.add('writing')
   $('typing').hidden = $('chats').hidden = false
-  $('chats').scrollTop = $('chats').scrollHeight
+  chatFolded = false
+  $('chatFold').hidden = true
+  followChat()
   $('words').focus()
 }
 function chatKey(e) {
@@ -16622,6 +17108,7 @@ $('chatMute').onclick = () => {
   channel.muted = !channel.muted
   $('chatMute').textContent = channel.muted ? 'Unmute' : 'Mute'
   if (channel.muted) {
+    chatCount(0)
     $('chats').replaceChildren()
     town.speech = {}
     chatClose(true)
@@ -16647,8 +17134,9 @@ $('typing').onsubmit = async (e) => {
     }
   } catch (e) {
     if (squad === party) {
+      chatFolded = false
       chatLine('Game', e.message, -1)
-      $('words').value = text
+      if (!$('words').value) $('words').value = text
     }
   }
 }
@@ -16659,25 +17147,33 @@ function chatLine(name, message, slot, preview = true) {
   who.textContent = crownName(name) + '  '
   el.append(who, document.createTextNode(message))
   const log = $('chats')
+  const reading = chatOpen && log.scrollHeight - log.scrollTop - log.clientHeight > 24
   log.append(el)
   if (log.children.length > 30) log.firstChild.remove()
   if (!chatOpen && !preview) return
+  if (!chatOpen && chatFolded) {
+    chatCount(chatUnread + 1)
+    return
+  }
   log.hidden = false
-  log.scrollTop = log.scrollHeight
+  if (reading) {
+    $('latestChat').hidden = false
+    return
+  }
+  followChat()
   if (!chatOpen) {
+    $('chatFold').hidden = false
     clearTimeout(chatTimer)
-    chatTimer = setTimeout(
-      () => {
-        log.hidden = true
-      },
-      party ? 6200 : 5000,
-    )
+    chatTimer = setTimeout(hideChatPreview, party ? 6200 : 5000)
   }
 }
 async function chats(squad, text = '') {
   const data = await callServer('chat', { room: squad.room, after: squad.after, text })
   if (squad !== party) return
-  for (let m of data.messages)
+  receiveChat(squad, data.messages)
+}
+function receiveChat(squad, messages) {
+  for (let m of messages)
     if (m.seq > squad.after) {
       squad.after = m.seq
       if (!squad.muted || m.slot === squad.slot) chatLine(m.name, m.message, m.slot)
@@ -16688,7 +17184,8 @@ async function chatLoop(squad) {
   try {
     await chats(squad)
   } catch {}
-  if (squad === party) setTimeout(() => chatLoop(squad), 1150)
+  if (squad === party)
+    setTimeout(() => chatLoop(squad), squad.playing && squad.socket?.readyState === 1 ? 4200 : 890)
 }
 document.addEventListener(
   'pointerdown',
@@ -16699,13 +17196,13 @@ document.addEventListener(
 )
 function dropParty(send = true) {
   if (!party) return
-  const { room, slot, oldStage, oldHard } = party
+  const { room, slot, oldStage, oldHard, duel } = party
   party.motion?.ws?.close()
   party.socket?.close()
   party.reconnecting?.close()
   party = null
   syncChat()
-  if (slot) {
+  if (slot || duel) {
     stage = oldStage
     hard = oldHard
   }
@@ -16727,7 +17224,7 @@ function orderGear(i, b) {
 // Each player draws from the same earned amount, minus only their own spending.
 /* SIM START */
 function applyGear(q, input) {
-  if (!q.skills && input.skills) {
+  if (!q.skills && input.skills && q.hp > 0) {
     const s = (q.skills = input.skills)
     q.speed = 105 + 4.2 * s[0]
     q.hp += s[6] * 5
@@ -16831,7 +17328,10 @@ function guestMenu() {
   }
   resetInput()
   modal(
-    '<h1>PARTY RUN</h1><p>Shop with your own coins. The run continues while this panel is open.</p><div class="stack"><button class="gold pixel" id="stayParty">Back to run</button><button class="pixel" id="guestSound">Settings</button><button class="pixel" id="leaveParty">Leave run</button></div>',
+    (party.duel
+      ? '<h1>1V1</h1><p>Win two rounds. The duel continues while this menu is open.</p>'
+      : '<h1>PARTY RUN</h1><p>Shop with your own coins. The run continues while this panel is open.</p>') +
+      '<div class="stack"><button class="gold pixel" id="stayParty">Back to run</button><button class="pixel" id="guestSound">Settings</button><button class="pixel" id="leaveParty">Leave run</button></div>',
     closeModal,
   )
   $('guestSound').onclick = () =>
@@ -16841,7 +17341,12 @@ function guestMenu() {
     })
   $('stayParty').onclick = closeModal
   if (serverLeader()) $('leaveParty').textContent = 'End run for everyone'
-  $('leaveParty').onclick = () => (serverLeader() ? toLobby() : finish(false, true))
+  if (party.duel) {
+    $('stayParty').textContent = 'Back to duel'
+    $('leaveParty').textContent = 'Leave duel'
+  }
+  $('leaveParty').onclick = () =>
+    party?.duel ? duelLeave() : serverLeader() ? toLobby() : finish(false, true)
 }
 function stepFriends(dt) {
   let host = p,
@@ -16853,7 +17358,10 @@ function stepFriends(dt) {
       d = max(1, hypot(x, y))
     x /= d
     y /= d
-    if (q.hp <= 0) continue
+    if (q.hp <= 0) {
+      followTeammate(q, dt)
+      continue
+    }
     q.gun -= dt
     q.dashWait -= dt
     q.inv -= dt
@@ -16963,7 +17471,7 @@ function unpackFoe([uid, x, y, b, s, maxhp, hp = maxhp, warp]) {
   }
 }
 const personFields =
-  'name slot id skin hat aura pet effect human hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
+  'name slot id skin hat aura pet effect human ghost hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
     ' ',
   )
 function pickFields(obj, fields) {
@@ -17059,6 +17567,7 @@ function partyPacket(squad) {
     skills: [...drills.slice(0, 5), ...(saved.gear || [0, 0, 0])],
   }
   if (squad.dedicated) {
+    input.codec = 1
     input.wave = squad.started ? G.wave : 0
     input.resync = !!squad.resync
     if (!squad.slot) {
@@ -17110,20 +17619,29 @@ function consumeArena(squad) {
 }
 function partyResult(squad, data) {
   if (party !== squad) return
+  if (data.partyChat) return receiveChat(squad, data.partyChat)
+  if (squad.visitor && (data.closed || data.error)) return leaveVisit()
   if (data.closed || (data.error && squad.dedicated)) {
     if (squad.started) finish(false, true)
-    else {
+    else if (squad.duel) {
+      dropParty()
+      duelNote('The match closed before it started.')
+    } else {
       dropParty()
       partyMenu()
     }
     return
   }
-  if (data.error) return
+  if (data.error) {
+    if (squad.visitHost) resumeSolo()
+    return
+  }
   if (squad.dedicated && (data.state || data.delta)) return receiveState(squad, data)
   if (data.pong != null) {
     squad.ping = performance.now() - data.pong
     return
   }
+  if (squad.visitor && data.mode === 'end' && !data.frame) return leaveVisit()
   if (squad.slot) {
     queueArena(squad, data.frame, performance.now())
   } else if (data.control) {
@@ -17138,6 +17656,7 @@ function partyResult(squad, data) {
       else q.gone = true
     }
     if (G.friends.some((q) => q.gone)) G.friends = G.friends.filter((q) => !q.gone)
+    if (squad.visitHost && !G.friends.length) resumeSolo()
   }
   squad.last = Date.now()
 }
@@ -17170,7 +17689,9 @@ function networkLoop(squad, readySocket = null) {
   ws.onmessage = (e) => {
     if (closed || squad !== party) return
     try {
-      partyResult(squad, JSON.parse(e.data))
+      const data = JSON.parse(e.data)
+      if (data.state || data.delta) squad.socketFrame = performance.now()
+      partyResult(squad, data)
     } catch {
       fallback()
     }
@@ -17210,8 +17731,12 @@ function networkLoop(squad, readySocket = null) {
     sent = now
   }
   function pump() {
-    if (closed) return
-    if (squad !== party || Date.now() - squad.last > 3500) return fallback()
+    if (closed || squad !== party) return
+    checkStream(squad, performance.now())
+    if (squad.dedicated && squad.started && scene === 'play' && performance.now() - squad.socketFrame > 650)
+      return fallback()
+    const timeout = squad.dedicated && squad.started && scene === 'play' ? 1300 : 3500
+    if (Date.now() - squad.last > timeout) return fallback()
     send()
     timer = setTimeout(
       pump,
@@ -17233,6 +17758,7 @@ function networkLoop(squad, readySocket = null) {
     if (wait <= 0) send()
     else urgent = setTimeout(send, wait)
   }
+  squad.socketFrame = performance.now()
   ws.onopen = () => {
     clearTimeout(timer)
     pump()
@@ -17277,8 +17803,14 @@ async function pollParty(squad) {
     if (party !== squad || squad.socket) return
     if (Date.now() - squad.last > 11000) {
       if (!squad.started && (squad.slot || squad.dedicated)) {
+        if (squad.visitor) return leaveVisit()
         dropParty()
-        partyMenu()
+        if (squad.duel) duelNote('The match ended before it could connect.')
+        else partyMenu()
+        return
+      }
+      if (squad.visitHost) {
+        resumeSolo()
         return
       }
       if (!squad.slot && !squad.dedicated) {
@@ -17295,14 +17827,16 @@ async function pollParty(squad) {
     if (squad.final) sendEnd(squad)
   }
   if (squad === party && !squad.socket)
-    setTimeout(() => pollParty(squad), max(8, 65 - (performance.now() - then)))
+    setTimeout(() => pollParty(squad), max(6, 48 - (performance.now() - then)))
 }
 // Predict the local player immediately, even between world updates.
 function moveGuest(dt) {
   if (scene !== 'play' || G.won) return
-  const active = !chatOpen && $('veil').hidden && !G.sideShop && p.hp > 0 && !G.won
+  const active =
+    !chatOpen && $('veil').hidden && !G.sideShop && (p.hp > 0 || (G.coop && !party.duel)) && !G.won
   let [x, y] = active ? moveDir() : [0, 0]
-  let speed = p.speed * (G.quickUntil > G.total ? 1.42 : 1) * (p.id === 3 && p.powerT > 0 ? 2 : 1)
+  let speed =
+    p.hp <= 0 ? 115 : p.speed * (G.quickUntil > G.total ? 1.42 : 1) * (p.id === 3 && p.powerT > 0 ? 2 : 1)
   const dashing = party.localDash > 0 && p.hp > 0 && dt > 0
   if (dashing) {
     x = party.dashX
@@ -17387,7 +17921,8 @@ function applyFrame(f, arrived = performance.now()) {
   let me = f.people.find((q) => q.slot === party.slot)
   if (!me || !heroes[me.id] || !Number.isInteger(f.cleared) || f.cleared < 0 || f.cleared > 5000) return
   const sameArena = party.started && G.wave === f.wave && W === f.W && H === f.H && stage === f.stage
-  const predict = sameArena && scene === 'play' && f.phase === 'play'
+  const predict =
+    sameArena && scene === 'play' && f.phase === 'play' && (!f.duel || f.duel.status === 'fight')
   if (predict && f.tick != null && f.tick < party.frameTiming?.clock) return
   if (!predict) {
     party.localDash = 0
@@ -17420,9 +17955,11 @@ function applyFrame(f, arrived = performance.now()) {
   if (f.wave !== oldWave) {
     $('intermission').hidden = true
     resetInput()
-    fx('start')
-    saved.waveBest = max(saved.waveBest || 0, f.wave)
-    save()
+    if (!party.duel && !party.visitor) {
+      fx('start')
+      saved.waveBest = max(saved.waveBest || 0, f.wave)
+      save()
+    }
   }
   const last = new Map()
   for (const z of G.zs) last.set(z.uid, z)
@@ -17462,8 +17999,8 @@ function applyFrame(f, arrived = performance.now()) {
   for (let q of f.people) {
     let prev = q.slot === me.slot ? p : G.friends.find((r) => r.slot === q.slot)
     if (q === me) {
-      if (predict && q.hp > 0 && p.hp > 0) reconcileGuest(q)
-    } else if (sameArena && prev && prev.hp > 0 && q.hp > 0) {
+      if (predict && q.hp > 0 === p.hp > 0) reconcileGuest(q)
+    } else if (sameArena && prev && prev.hp > 0 === q.hp > 0 && (!party.duel || predict)) {
       // Keep the two transport clocks separate. If a socket drops we still
       // have a fresh, smoothed world path, even after missing many frames.
       const last = prev.backup,
@@ -17488,6 +18025,10 @@ function applyFrame(f, arrived = performance.now()) {
     }
     if (q !== me && q.move && q.lastDash > (prev?.lastDash || 0)) fx('dash')
     if (q !== me && (prev?.shotNo || 0) < q.shotNo) fx(shotSound(q.tier, q.id))
+  }
+  if (me.hp <= 0 && p.hp > 0) {
+    resetInput()
+    party.localDash = 0
   }
   if (me.hp < p.hp) {
     fx('hurt')
@@ -17534,7 +18075,19 @@ function applyFrame(f, arrived = performance.now()) {
   G.drops = (f.drops || []).map(([x, y, n, seed, age]) => ({ x, y, n, seed, age }))
   p = me
   G.red = clamp(((party.redUntil || 0) - performance.now()) / 720, 0, 0.35)
-  bankTrophies()
+  if (party.duel) {
+    duelFrame(f)
+    if (first && party) publishTotals()
+    return
+  }
+  if (!party.visitor) bankTrophies()
+  if (!party.visitor) {
+    const visiting = G.friends.some((q) => q.slot === 4)
+    if (visiting !== !!party.ownerHere) {
+      party.ownerHere = visiting
+      personalNotice(visiting ? 'jasem joined the match' : 'jasem left the match')
+    }
+  }
   if (party.order && p.ack >= party.order[0]) {
     party.order = null
     fx('pick')
@@ -17546,7 +18099,7 @@ function applyFrame(f, arrived = performance.now()) {
     G.place = 0
   }
   if (G.wave !== oldWave) party.order = null
-  if (G.cleared > G.bankWave) {
+  if (!party.visitor && G.cleared > G.bankWave) {
     tally(G.kills - (G.lastKills || 0), true)
     creditWave(G.cleared)
     fx('goal')
@@ -17555,7 +18108,8 @@ function applyFrame(f, arrived = performance.now()) {
     finish(!!f.win, !!f.quit)
     return
   }
-  if (party.dedicated && (first || oldClear !== G.cleared || oldWave !== G.wave)) publishTotals()
+  if ((party.dedicated || party.visitor) && (first || oldClear !== G.cleared || oldWave !== G.wave))
+    publishTotals()
   party.wait =
     {
       rest: 'Wave clear! Buy gear while the host gets ready.',
@@ -17571,6 +18125,7 @@ function applyFrame(f, arrived = performance.now()) {
   updateHUD(refresh)
 }
 function partyCamera() {
+  if (party?.duel) return duelCamera()
   // Crop the arena on a guest device with a different display shape.
   const size = innerWidth + 'x' + innerHeight + '@' + W + 'x' + H
   if (party.viewport !== size) {
@@ -17582,7 +18137,7 @@ function partyCamera() {
   }
   const view = party.view,
     s = party.zoom
-  const focus = p.hp <= 0 ? G.friends.find((q) => q.hp > 0) || p : p
+  const focus = p
   // Anchor the camera to the very same sub-pixel as the displayed player.
   const x = innerWidth - view + clamp(view / 2 - screenPixel(focus.x) * s, view - W * s, 0)
   const y = clamp(innerHeight / 2 - screenPixel(focus.y) * s, innerHeight - H * s, 0)
@@ -17607,9 +18162,9 @@ function tweenParty(dt) {
   ) {
     const a = aimAngle(),
       t = shotPattern(p.tier),
-      element = sel >= 18 ? sel : 0,
-      c = element ? heroes[sel].color : weapon().color
-    party.flashAt = time + weapon().cd / (heroes[sel].base === 1 && t ? 1.12 : 1)
+      element = !party.duel && sel >= 18 ? sel : 0,
+      c = party.duel ? duelColors[p.slot] : element ? heroes[sel].color : weapon().color
+    party.flashAt = time + (party.duel ? 0.24 : weapon().cd / (heroes[sel].base === 1 && t ? 1.12 : 1))
     pending = null
     p.kick = 1
     G.bits.push({
@@ -17641,19 +18196,24 @@ function tweenParty(dt) {
   // Interpolate between poses. Carry motion across short delivery gaps,
   // then stop instead of drifting through walls during a lost connection.
   for (const o of G.friends) {
-    if (o.hp <= 0) continue
+    if (o.hp <= 0 && party.duel) continue
     if (scene !== 'play') o.move = false
     else if (!followTeammate(o, dt) && o.backup)
       o.move = followPose(o, o.backup, dt, 0, 22, W - 22, 68, H - 23)
     o.step += dt * (o.move ? 1.04 : 0.88)
   }
   if (serverLeader() && scene === 'rest') rest(dt)
-  if (scene === 'play') playHorde(G.zs, party.frameTiming, prev || performance.now(), dt)
+  if (scene === 'play') {
+    playHorde(G.zs, party.frameTiming, prev || performance.now(), dt)
+    for (const drop of G.drops) drop.age += dt
+  }
   animateParticles(dt)
   for (let s of G.shots) {
     if (s.tier === -3 && s.sign) weave(s, dt)
-    s.x += s.vx * dt
-    s.y += s.vy * dt
+    if (performance.now() - (party.arrived ?? 0) < 230) {
+      s.x += s.vx * dt
+      s.y += s.vy * dt
+    }
     if (s.errX || s.errY) {
       const blend = 1 - Math.exp(-dt * 19)
       s.x += s.errX * blend
@@ -17662,6 +18222,311 @@ function tweenParty(dt) {
       s.errY *= 1 - blend
     }
   }
+}
+
+// Duel invitations use the same nearby-player card as party invitations.
+const duelCall = (action, fields) => callServer('duel', { action, ...fields })
+const duelColors = ['#ffda58', '#63efff']
+const duelRules = 'Win two rounds. Same health and energy shots for both players. Dash to dodge!'
+function duelNote(text) {
+  modal(
+    '<h1>1V1</h1><p id="duelNote">' +
+      escapeText(text) +
+      '</p><button class="pixel gold" id="duelOK">Back to lobby</button>',
+    closeModal,
+  )
+  $('duelOK').onclick = closeModal
+}
+function challengePlayer(q) {
+  if (town.duels === false) {
+    duelNote('Open the Render game link to play 1v1.')
+    return
+  }
+  let code,
+    stopped = false,
+    alarm
+  function cancel() {
+    if (stopped) return
+    stopped = true
+    clearTimeout(alarm)
+    closeModal()
+    if (code)
+      duelCall('cancel', { code })
+        .then((r) => {
+          if (r.room) callServer('leave', { room: r.room }).catch(() => {})
+        })
+        .catch(() => {})
+  }
+  modal(
+    '<h1>1V1 CHALLENGE</h1><div class="versusPair" id="opponents"><em>VS</em></div><p id="duelWait">Waiting for ' +
+      tag(q.name) +
+      '…</p><small>' +
+      duelRules +
+      '</small><button id="duelCancel" class="pixel">Cancel</button>',
+    cancel,
+  )
+  const panel = $('duelWait')
+  $('opponents').prepend(portrait(sel, 1.3))
+  $('opponents').append(portrait(q.hero, 1.3))
+  $('duelCancel').onclick = cancel
+  const until = Date.now() + 33000
+  async function check() {
+    try {
+      const result = code
+        ? await duelCall('status', { code })
+        : await duelCall('challenge', { target: q.name })
+      if (stopped || !panel.isConnected || $('veil').hidden || party || !inTown()) {
+        if (!code && result.code) duelCall('cancel', { code: result.code }).catch(() => {})
+        return
+      }
+      code = code || result.code
+      if (result.room) {
+        beginDuel(result)
+        return
+      }
+      if (!['waiting', 'starting'].includes(result.status)) {
+        duelNote(
+          result.status === 'declined'
+            ? q.name + ' declined your challenge.'
+            : result.status === 'left'
+              ? 'That player left the lobby.'
+              : 'The challenge expired.',
+        )
+        return
+      }
+      if (Date.now() > until) {
+        cancel()
+        duelNote('The challenge expired.')
+        return
+      }
+      alarm = setTimeout(check, 460)
+    } catch (e) {
+      if (stopped || !panel.isConnected || party) return
+      if (code && Date.now() < until) {
+        alarm = setTimeout(check, 900)
+        return
+      }
+      duelNote(e.message)
+    }
+  }
+  check()
+}
+function duelInvite(inv) {
+  const el = $('invitation')
+  html(
+    el,
+    '<span><em>' +
+      tag(inv.name) +
+      '</em> wants to 1v1 • First to 2</span><button class="gold pixel" id="accept">Accept</button><button class="pixel" id="decline">Deny</button>',
+  )
+  $('decline').onclick = () => {
+    town.skip = inv.ts
+    el.hidden = true
+    duelCall('decline', { code: inv.code }).catch(() => {})
+  }
+  $('accept').onclick = async () => {
+    el.hidden = true
+    town.skip = inv.ts
+    if (party || !inTown()) return
+    modal('<h1>1V1</h1><p id="duelJoin">Joining ' + tag(inv.name) + '…</p>')
+    try {
+      const data = await duelCall('accept', { code: inv.code })
+      if (!data.room) {
+        duelNote('That challenge is no longer available.')
+        return
+      }
+      beginDuel(data)
+    } catch (e) {
+      duelNote(e.message)
+    }
+  }
+  fx('pick')
+}
+function beginDuel(data) {
+  if (party || !inTown()) return
+  departTown()
+  const squad = (party = {
+    ...data,
+    duel: true,
+    dedicated: true,
+    realtime: town.realtime,
+    playing: true,
+    after: 0,
+    oldStage: stage,
+    oldHard: hard,
+    input: { cast: 0, dash: 0, tap: 0 },
+    last: Date.now(),
+  })
+  modal('<h1>1V1</h1><p>Connecting to the rooftop…</p>')
+  syncChat()
+  chatLoop(squad)
+  networkLoop(squad)
+}
+function duelHud() {
+  document.body.classList.add('versus')
+  $('hud').insertAdjacentHTML(
+    'beforeend',
+    '<section id="duelBoard"><div id="duelCenter"><div id="roundTitle"></div><strong id="roundClock"></strong></div></section><div id="duelBanner" role="status"><strong></strong><span></span></div><div id="duelHint"></div>',
+  )
+  const panel = $('duelBoard')
+  for (const user of party.players) {
+    const el = document.createElement('div')
+    el.className = 'duelSide'
+    el.style.setProperty('--team', duelColors[user.slot])
+    el.innerHTML =
+      '<div class="duelFace"></div><div class="duelStats"><div class="duelName"><span>' +
+      tag(user.name) +
+      '</span><b></b></div><div class="duelHP"><i></i></div></div><div class="duelPoints"><i></i><i></i></div>'
+    el.id = 'fighter' + user.slot
+    el.querySelector('.duelFace').append(portrait(user.hero, 0.64))
+    if (user.slot) panel.append(el)
+    else panel.prepend(el)
+  }
+  $('goHome').textContent = 'Leave'
+  $('duelHint').textContent = touch
+    ? 'Drag FIRE to aim • Tap Dash to dodge'
+    : 'WASD to move • Hold click to shoot • Space to dash'
+}
+function updateDuelHud() {
+  const d = G.duel
+  if (!d) return
+  for (const q of [p, ...G.friends]) {
+    const row = $('fighter' + q.slot)
+    setLabel(row.querySelector('b'), q.hp + ' HP')
+    row.querySelector('.duelHP i').style.width = q.hp + '%'
+    ;[...row.querySelectorAll('.duelPoints i')].forEach((dot, i) =>
+      dot.classList.toggle('won', d.score[q.slot] > i),
+    )
+  }
+  setLabel($('roundTitle'), 'ROUND ' + G.wave)
+  setLabel($('roundClock'), d.status === 'fight' ? String(ceil(d.clock)).padStart(2, '0') : 'VS')
+  $('roundClock').classList.toggle('urgent', d.status === 'fight' && d.clock <= 10)
+  const dash = $('dash')
+  setLabel(dash.querySelector('span'), p.dashWait > 0 ? p.dashWait.toFixed(1) + 's' : 'Dash')
+  dash.lastChild.style.width = 94 * max(0, 1 - p.dashWait / 2.45) + '%'
+  const banner = $('duelBanner')
+  banner.hidden = d.status === 'fight' || d.status === 'ended'
+  $('duelHint').hidden = d.status !== 'ready'
+  if (banner.hidden) return
+  const ready = d.status === 'ready'
+  const title = ready
+    ? 'READY  ' + max(1, ceil(d.clock))
+    : d.point < 0
+      ? 'DRAW'
+      : d.point === p.slot
+        ? 'ROUND WON'
+        : 'ROUND LOST'
+  const info = ready ? 'First to 2 • You’re ' + (p.slot ? 'blue' : 'gold') : d.score.join('  –  ')
+  if (banner.firstChild.textContent !== title) {
+    setLabel(banner.firstChild, title)
+    banner.firstChild.style.color = ready ? duelColors[p.slot] : d.point < 0 ? white : duelColors[d.point]
+    banner.animate?.(
+      [{ transform: 'translate(-50%,-50%) scale(.92)' }, { transform: 'translate(-50%,-50%) scale(1)' }],
+      { duration: 170 },
+    )
+  }
+  setLabel(banner.lastChild, info)
+}
+function duelFrame(f) {
+  const last = G.duel
+  G.duel = f.duel
+  if (last?.status !== f.duel.status) {
+    resetInput()
+    party.localDash = 0
+    party.flashAt = 0
+    if (f.duel.status === 'fight') fx('start')
+    if (f.duel.status === 'point') fx(f.duel.point === party.slot ? 'goal' : 'hurt')
+  }
+  if (f.phase === 'ended') {
+    finishDuel(f.duel)
+    return
+  }
+  scene = f.duel.status === 'fight' ? 'play' : 'waiting'
+  updateDuelHud()
+}
+function duelLeave() {
+  resetInput()
+  modal(
+    '<h1>LEAVE 1V1?</h1><p>The other player will win this match.</p><div class="row"><button id="stayDuel" class="pixel gold">Keep playing</button><button class="pixel" id="quitDuel">Leave</button></div>',
+    closeModal,
+  )
+  $('stayDuel').onclick = closeModal
+  $('quitDuel').onclick = () => {
+    finishDuel()
+    home()
+  }
+}
+function finishDuel(result) {
+  if (!party?.duel) return
+  const won = result?.winner === party.slot
+  const enemy = party.players.find((q) => q.slot !== party.slot)
+  const title = !result ? 'DUEL ENDED' : won ? 'VICTORY!' : 'DEFEAT'
+  const detail = !result
+    ? 'Connection closed.'
+    : result.reason === 'left'
+      ? crownName(enemy.name) + ' left the match.'
+      : result.score.join('  –  ')
+  scene = 'ended'
+  resetInput()
+  stopVoices()
+  fx(won ? 'goal' : 'end')
+  dropParty()
+  publishTotals()
+  modal(
+    '<h1 id="duelResult">' +
+      title +
+      '</h1><div class="versusPair" id="finalPair"><em>' +
+      escapeText(detail) +
+      '</em></div><p>1v1 against ' +
+      tag(enemy.name) +
+      '</p><button id="duelHome" class="pixel gold">Back to lobby</button>',
+    home,
+  )
+  if (result?.reason === 'score') {
+    const rows = [p, ...G.friends].sort((a, b) => a.slot - b.slot)
+    $('finalPair').prepend(portrait(rows[0].id, 1.3))
+    $('finalPair').append(portrait(rows[1].id, 1.3))
+  }
+  $('duelHome').onclick = home
+}
+// Fit the whole play area on both displays, including iPad portrait.
+function duelCamera() {
+  const key = innerWidth + 'x' + innerHeight
+  if (party.viewport === key) return
+  party.viewport = key
+  const scale = min(innerWidth / W, innerHeight / H)
+  Object.assign(cv.style, {
+    width: W * scale + 'px',
+    height: H * scale + 'px',
+    left: '50%',
+    top: '50%',
+    transform: 'translate(-50%,-50%)',
+  })
+}
+function duelCourt() {
+  const x = W / 2,
+    y = H / 2 + 4
+  for (let j = 40; j < H - 14; j += 14) box(x - 1, j, 2, 7, '#fff3bb99')
+  for (let i = 0; i < 2; i++) {
+    const c = duelColors[i],
+      s = i ? -1 : 1,
+      edge = i ? W - 6 : 5
+    box(edge - 2, 54, 4, H - 76, '#28243e')
+    for (let j = 63; j < H - 30; j += 18) box(edge - 1, j, 2, 12, c)
+    for (let j = 0; j < 3; j++) {
+      const a = edge + s * (23 + 10 * j)
+      line(a, y - 7, a + s * 6, y, c, 2)
+      line(a + s * 6, y, a, y + 7, c, 2)
+    }
+  }
+  oval(x, y, 50, 50, '#211d38')
+  ring(x, y, 48, duelColors[0], 1, 2)
+  ring(x, y, 45, duelColors[1], 1, 2)
+  for (let i = 0; i < 8; i++) {
+    const a = time * 0.82 + (i * TAU) / 8
+    star(x + cos(a) * 45, y + sin(a) * 45, 2, i % 2 ? duelColors[1] : duelColors[0])
+  }
+  label('VS', x, y + 11, 36, '#fff2ad')
 }
 
 let blocked = false,
@@ -17681,6 +18546,7 @@ function banScreen(data) {
   resetInput()
   stopVoices()
   if (party) dropParty(false)
+  document.body.classList.remove('versus')
   scene = 'home'
   $('hud').hidden = true
   $('home').hidden = false
@@ -17702,7 +18568,7 @@ function adminPanel() {
   modal(
     '<h1>👑 CONTROL ROOM</h1><div id="ops" class="stack"><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><input class="pixel entry" placeholder="Username" maxlength="14" aria-label="Target player" id="who"><input class="pixel entry" placeholder="Amount" type="number" min="0" step="1" aria-label="Amount" id="amount"></div><div class="row"><button class="pixel" data-op="pay">Give ' +
       ticket() +
-      '</button><button class="pixel" data-op="remove">Remove</button><button class="pixel" data-op="set">Set total</button></div><div class="row"><input class="pixel entry" id="reason" placeholder="Reason" aria-label="Reason" maxlength="140"><input class="pixel entry" id="minutes" placeholder="Minutes" type="number" min="1" max="525600" aria-label="Minutes"></div><div class="row"><button class="pixel" data-op="ban">Ban for time</button><button class="pixel" data-op="unban">Unban</button></div><div class="row"><button class="pixel" data-op="mute">Mute chat</button><button class="pixel" data-op="unmute">Unmute</button></div><div class="row"><button class="pixel" id="findOnline">Online players</button><button class="pixel" data-op="inspect">Player stats</button></div><div hidden id="playersOnline"></div><em id="adminResult" role="status"></em><div class="row"><button class="pixel" id="liveNow">Spectate</button><button id="sendHorde" class="pixel gold">Spawn zombies</button></div></div>',
+      '</button><button class="pixel" data-op="remove">Remove</button><button class="pixel" data-op="set">Set total</button></div><div class="row"><input class="pixel entry" id="reason" placeholder="Reason" aria-label="Reason" maxlength="140"><input class="pixel entry" id="minutes" placeholder="Minutes" type="number" min="1" max="525600" aria-label="Minutes"></div><div class="row"><button class="pixel" data-op="ban">Ban for time</button><button class="pixel" data-op="unban">Unban</button></div><div class="row"><button class="pixel" data-op="mute">Mute chat</button><button class="pixel" data-op="unmute">Unmute</button></div><div class="row"><button class="pixel" id="findOnline">Online players</button><button class="pixel" data-op="inspect">Player stats</button></div><div hidden id="playersOnline"></div><em id="adminResult" role="status"></em><div class="row"><button class="pixel" id="liveNow">Join / Watch</button><button id="sendHorde" class="pixel gold">Spawn zombies</button></div></div>',
     closeModal,
     true,
   )
@@ -17895,7 +18761,7 @@ function chooseHorde(q) {
 }
 async function spectateMenu() {
   modal(
-    '<h1>LIVE MATCHES</h1><p>Game view only</p><div id="liveList" class="stack"></div><div class="row"><button id="refreshLive" class="pixel">Refresh</button><button class="pixel" id="toPanel">Back</button></div>',
+    '<h1>LIVE MATCHES</h1><p>Join a live survival wave or watch from the sidelines.</p><div id="liveList" class="stack"></div><div class="row"><button id="refreshLive" class="pixel">Refresh</button><button class="pixel" id="toPanel">Back</button></div>',
     adminPanel,
   )
   $('toPanel').onclick = adminPanel
@@ -17905,11 +18771,27 @@ async function spectateMenu() {
     const { live } = await adminCall('list')
     if (!live.length) el.textContent = 'Nobody is in a match right now.'
     for (const q of live) {
+      const row = document.createElement('div')
+      row.className = 'stat visitorRow'
+      const who = document.createElement('span')
+      who.textContent = q.name
+      const sub = document.createElement('small')
+      sub.textContent = q.runKey ? (q.party ? 'Party' : 'Solo') + ' • Wave ' + q.wave : 'Watch only'
+      who.append(sub)
       const btn = document.createElement('button')
       btn.className = 'pixel'
-      btn.textContent = 'Watch ' + q.name
+      btn.textContent = 'Watch'
       btn.onclick = () => watchGame(q.name)
-      el.append(btn)
+      row.append(who, btn)
+      if (q.runKey) {
+        const join = document.createElement('button')
+        join.className = 'pixel gold'
+        join.textContent = 'Join'
+        join.dataset.player = q.name
+        join.onclick = () => joinMatch(q, join)
+        row.append(join)
+      }
+      el.append(row)
     }
   } catch (e) {
     el.textContent = e.message
@@ -18043,6 +18925,127 @@ function watchGame(name) {
     setTimeout(poll, 210)
   }
   poll()
+}
+
+// The owner joins as an extra player. No earlier wave, kill or trophy
+// credit is transferred to the visiting account.
+async function joinMatch(row, button) {
+  if (party || !ownerHere || !inTown()) return
+  for (const b of $('liveList').querySelectorAll('button')) b.disabled = true
+  button.textContent = 'Joining…'
+  try {
+    const info = await adminCall('visit', { ...identity(), target: row.name, runKey: row.runKey })
+    if (!button.isConnected || $('veil').hidden || party || !inTown()) {
+      callServer('leave', { room: info.room }).catch(() => {})
+      return
+    }
+    const oldStage = stage,
+      oldHard = hard
+    departTown()
+    const squad = (party = {
+      ...info,
+      visitor: true,
+      playing: true,
+      oldStage,
+      oldHard,
+      input: { dash: 0, cast: 0, tap: 0 },
+      last: Date.now(),
+    })
+    modal(
+      '<h1>JOINING MATCH</h1><p>Connecting to ' +
+        tag(row.name) +
+        '…</p><button id="cancelVisit" class="pixel">Cancel</button>',
+      leaveVisit,
+    )
+    $('cancelVisit').onclick = leaveVisit
+    syncChat()
+    chatLoop(squad)
+    networkLoop(squad)
+  } catch (e) {
+    if (!button.isConnected) return
+    for (const b of $('liveList').querySelectorAll('button')) b.disabled = false
+    button.textContent = 'Join'
+    button.parentElement.querySelector('small').textContent = e.message
+  }
+}
+function leaveVisit() {
+  if (!party?.visitor) return
+  const started = party.started
+  dropParty()
+  if (started) {
+    scene = 'ended'
+    stopVoices()
+    home()
+  } else {
+    closeModal()
+    enterTown()
+  }
+}
+// A solo run already has a running world. Keep that exact world on its
+// original device and attach a temporary guest to the existing relay.
+function welcomeOwner(event) {
+  if (
+    party ||
+    scene !== 'play' ||
+    !G ||
+    G.practice ||
+    G.won ||
+    G.runKey !== event.key ||
+    event.player?.slot !== 4
+  )
+    return
+  const q = event.player
+  const bonus = heroes[q.hero].bonus,
+    hp = 100 + bonus
+  const guest = {
+    ...initialPlayer(),
+    ...q,
+    id: q.hero,
+    human: true,
+    hp,
+    maxhp: hp,
+    inv: 2.4,
+    damage: 1 + bonus / 100,
+    x: clamp(p.x + (p.x < W / 2 ? 42 : -42), 22, W - 22),
+    y: p.y,
+    spent: 0,
+    starting: 0,
+    buys: Array(8).fill(0),
+    ack: 0,
+    rx: {},
+    lastTap: 0,
+    lastCast: 0,
+    lastDash: 0,
+  }
+  const squad = (party = {
+    playing: true,
+    visitHost: true,
+    started: true,
+    slot: 0,
+    room: event.room,
+    players: [{ ...identity(), slot: 0 }, q],
+    realtime: town.realtime,
+    after: 0,
+    input: { dash: 0, tap: 0, cast: 0 },
+    oldStage: stage,
+    oldHard: hard,
+    last: Date.now(),
+  })
+  G.host = p
+  G.coop = true
+  G.friends = [guest]
+  syncChat()
+  chatLoop(squad)
+  networkLoop(squad)
+  notice('jasem joined the match')
+}
+function resumeSolo() {
+  if (!party?.visitHost) return
+  dropParty()
+  G.coop = false
+  G.friends = []
+  if (scene === 'play' || scene === 'rest') notice('jasem left • Continuing solo')
+  publishTotals()
 }
 
 // Both areas use the same center point. The open rooftop extends past the market on each side.
@@ -18688,8 +19691,17 @@ function initTown() {
   if (!localGame && deviceName()) {
     $('username').value = deviceName()
     resumeAccount()
-  } else if (!localGame) checkSaves()
-  else if (saved.name && saved.name.toLowerCase() !== 'jasem') enterTown()
+  } else if (!localGame) {
+    let last
+    try {
+      last = sessionStorage.getItem('signedOutName')
+      sessionStorage.removeItem('signedOutName')
+    } catch {}
+    if (isTag(last)) {
+      $('username').value = last
+      identify(enterTown, 'login', true)
+    } else checkSaves()
+  } else if (saved.name && saved.name.toLowerCase() !== 'jasem') enterTown()
   window.addEventListener('pagehide', () => {
     if (inTown() && accountReady)
       navigator.sendBeacon(
@@ -18767,7 +19779,7 @@ function tourStep(n) {
     touch ? 'Drag to walk. Tap Dash to go faster.' : 'WASD to walk. Space to dash.',
     'Walk to SHOP or tap its sign.',
     'Open DEFENSES and try swapping two slots.',
-    'Try Lobby chat or tap a player to invite them. Press PLAY to start!',
+    'Tap a player to invite them or challenge them to 1v1. Press PLAY for waves!',
   ]
   town.lesson = n
   $('tour').hidden = !n
@@ -18963,6 +19975,15 @@ function townCamera() {
 }
 function sendTownMotion(u) {
   if (party || !accountReady || document.hidden || blocked) return
+  // A socket can be open and still have a stalled downstream. Restore
+  // HTTP presence at its normal movement rate while the socket reconnects.
+  if (u.stream && performance.now() - u.lastSignal > 3300) {
+    const socket = u.stream
+    u.stream = null
+    u.retryAt = time + 2
+    u.next = 0
+    socket.close()
+  }
   const change = u.wasMoving !== u.run || u.sentZone !== u.zone
   const turn = abs((u.wasX || 0) - u.vx) + abs((u.wasY || 0) - u.vy) > 38
   if (!u.pending && (time >= u.next || (change && u.stream?.readyState !== 1))) sendPose()
@@ -19174,11 +20195,14 @@ function liveTown() {
     town.retryAt = time + 30
     return
   }
+  town.lastSignal = performance.now()
   ws.onopen = () => {
     town.streamAt = 0
+    town.lastSignal = performance.now()
   }
   ws.onmessage = (e) => {
     if (ws !== town.stream || !inTown() || party) return
+    town.lastSignal = performance.now()
     const packet = JSON.parse(e.data)
     if (packet.pong != null) {
       town.ping = performance.now() - packet.pong
@@ -19272,6 +20296,8 @@ async function sendPose() {
       return
     }
     u.retryPresence = 0
+    u.realtime = !!data.realtime
+    u.duels = !!data.duels
     u.last = time
     if (data.realtime) liveTown()
     const last = new Map(u.crowd.map((q) => [q.name, q]))
@@ -19321,7 +20347,7 @@ function nearbyPlayers() {
       (localGame
         ? 'Open the server version to play online.'
         : list.length
-          ? 'Choose someone to invite.'
+          ? 'Pick a player for co-op or 1v1.'
           : 'You’re the first one here. Other players will appear as they arrive.') +
       '</p><div class="stack" id="nearNames"></div>',
     closeModal,
@@ -19343,9 +20369,14 @@ function guestCard(q) {
       heroes[q.hero].name +
       ' • ' +
       heroes[q.hero].power +
-      '</p><button class="gold pixel" id="inviteGuest">Invite to play</button>',
+      '</p><div class="stack">' +
+      (town.zone === 'lobby' && town.duels
+        ? '<button class="gold pixel" id="duelGuest">Challenge to 1v1</button><small>First to 2 rounds • Equal gear</small>'
+        : '') +
+      '<button class="pixel" id="inviteGuest">Invite to party</button></div>',
     closeModal,
   )
+  if ($('duelGuest')) $('duelGuest').onclick = () => challengePlayer(q)
   $('guestFace').append(portrait(q.hero, 1.8))
   $('inviteGuest').onclick = () =>
     chooseMode(
@@ -19387,6 +20418,7 @@ function incoming(inv) {
   if (!el.hidden && el.dataset.code === String(inv.ts)) return
   el.dataset.code = inv.ts
   el.hidden = false
+  if (inv.duel) return duelInvite(inv)
   html(
     el,
     '<span><em>' +
@@ -19418,7 +20450,7 @@ function incoming(inv) {
 }
 let ride = 0,
   rideUntil = 0
-function transit(text, duration = 1900) {
+function transit(text, duration = 750) {
   const id = ++ride,
     el = $('transit'),
     runner = surface(64, 60)
@@ -20033,44 +21065,14 @@ async function checkSaves() {
   }
 }
 function recoverPlayer(data, next) {
-  const name = deviceName(),
-    r = stats()
+  const name = deviceName()
   if (!name) {
     closeModal()
-    loginError('Please log in again.')
+    loginError('You have been logged out. Log back in.')
     return
   }
   $('username').value = name
-  const known = !!data.exists
-  modal(
-    '<h1>' +
-      (known ? 'WELCOME BACK' : 'SAVE FOUND') +
-      '</h1><div class="stack" id="deviceSave">' +
-      '<em>' +
-      tag(name) +
-      '</em><div class="stat"><span>Wave ' +
-      fmt(r.wave) +
-      '</span><span>' +
-      fmt(r.kills) +
-      ' kills</span><span>' +
-      ticket(3) +
-      ' ' +
-      fmt(r.balance) +
-      '</span></div>' +
-      '<small>' +
-      (known
-        ? 'Your account exists. Log in with your code to load the server save.'
-        : 'This browser still has your progress. We couldn’t find your account in this database. Restore here only if this is your original device and the game owner has finished moving saves.') +
-      '</small>' +
-      (!known ? '<button class="pixel gold" id="recoverDevice">RESTORE MY SAVE</button>' : '') +
-      '<button class="pixel ' +
-      (known ? 'gold' : '') +
-      '" id="resumeLogin">LOG IN</button><button class="pixel" id="retrySave">Check again</button></div>',
-    closeModal,
-  )
-  if (!known) $('recoverDevice').onclick = () => identify(next, 'restore')
-  $('resumeLogin').onclick = () => identify(next, 'login')
-  $('retrySave').onclick = () => resumeAccount(next)
+  identify(next, data.exists ? 'login' : 'restore', true)
 }
 function progressData() {
   const out = {}
@@ -20132,7 +21134,7 @@ async function openLogout(name, pin) {
     /* An incorrect code must leave the archive intact. */
   }
 }
-function identify(next, mode = 'create') {
+function identify(next, mode = 'create', loggedOut = false) {
   if (claiming || restoring) return
   if (!localGame && browserSaveFailed) {
     saveNotice()
@@ -20163,29 +21165,45 @@ function identify(next, mode = 'create') {
     if (!recover) return resumeAccount(next)
   }
   if (!login && !bind && !recover && localStorage.getItem(closedSave(name))) return identify(next, 'login')
-  const title = login ? 'LOG IN' : recover ? 'RESTORE SAVE' : bind ? 'SAVE YOUR PLAYER' : 'CREATE ACCOUNT'
+  const title = loggedOut
+    ? 'LOG BACK IN'
+    : login
+      ? 'LOG IN'
+      : recover
+        ? 'RESTORE SAVE'
+        : bind
+          ? 'SAVE YOUR PLAYER'
+          : 'CREATE ACCOUNT'
   modal(
     '<h1>' +
       title +
       '</h1><form id="accountForm" class="stack"><em>' +
       tag(name) +
       '</em><small>' +
-      (login
-        ? 'Use the code you chose for this game.'
-        : recover
-          ? 'Choose a code to protect the progress on this device. This database has no code for your player yet.'
-          : bind
-            ? 'Keep your progress. Set a code on this device first.'
+      (loggedOut
+        ? 'You have been logged out. Log back in.'
+        : login
+          ? ''
+          : recover || bind
+            ? 'Choose a 4-digit code.'
             : 'Your name is permanent. Use a new code just for this game.') +
       '</small><label>' +
-      (login ? '4-digit code' : 'Choose a 4-digit code') +
+      (login || loggedOut ? '4-digit code' : 'Choose a 4-digit code') +
       '<input id="gamePin" placeholder="• • • •" type="password" inputmode="numeric" autocomplete="off" class="pixel entry" maxlength="4" required></label>' +
       (name.toLowerCase() === 'jasem'
         ? '<label>Server owner code<input id="ownerPin" type="password" maxlength="64" autocomplete="off" class="pixel entry"></label>'
         : '') +
       '<small role="alert" id="authWarn"></small><button id="confirmAccount" class="pixel gold">' +
-      (login ? 'LOG IN' : recover ? 'RESTORE & PLAY' : bind ? 'SAVE CODE' : 'CREATE & PLAY') +
-      '</button><small>Stay signed in until you log out from your name in the lobby.</small></form>',
+      (loggedOut
+        ? 'LOG BACK IN'
+        : login
+          ? 'LOG IN'
+          : recover
+            ? 'RESTORE & PLAY'
+            : bind
+              ? 'SAVE CODE'
+              : 'CREATE & PLAY') +
+      '</button></form>',
     closeModal,
   )
   const pin = $('gamePin'),
@@ -20286,12 +21304,12 @@ async function resumeAccount(next = enterTown, fresh = false) {
       restoring = false
       if (data.verifyOwner) {
         $('username').value = deviceName()
-        identify(next, 'restore')
+        identify(next, 'restore', true)
         return
       }
       if (data.bind) {
         $('username').value = data.name
-        identify(next, 'bind')
+        identify(next, 'bind', true)
         return
       }
       recoverPlayer(data, next)
@@ -20354,7 +21372,7 @@ async function resumeAccount(next = enterTown, fresh = false) {
 }
 function firstLoginCode() {
   modal(
-    '<h1>LOGIN CODE</h1><form class="stack" id="firstCode"><small>You’re already signed in. Choose a code to log in again later.</small><label>4-digit game code<input class="pixel entry" type="password" inputmode="numeric" autocomplete="off" id="newCode" maxlength="4" required></label><small id="codeResult"></small><button class="pixel gold">Save code</button></form>',
+    '<h1>LOGIN CODE</h1><form class="stack" id="firstCode"><small>Choose a 4-digit code.</small><label>4-digit game code<input class="pixel entry" type="password" inputmode="numeric" autocomplete="off" id="newCode" maxlength="4" required></label><small id="codeResult"></small><button class="pixel gold">Save code</button></form>',
     playerAccount,
   )
   $('firstCode').onsubmit = async (event) => {
@@ -20380,11 +21398,7 @@ function playerAccount() {
   modal(
     '<h1>ACCOUNT</h1><div class="stack"><em>' +
       tag(saved.name) +
-      '</em><small id="saveState"></small><small>' +
-      (saveStorage === 'device'
-        ? 'Use this same browser. Clearing its data can erase your save.'
-        : 'Your account loads automatically on this device.') +
-      '</small>' +
+      '</em><small id="saveState"></small>' +
       (needsPin
         ? '<button class="pixel" id="setLoginCode">Set a login code</button>'
         : '<button class="pixel" id="logOut">Log out on this device</button>') +
@@ -20411,6 +21425,9 @@ function playerAccount() {
       await callServer('logout')
       accountReady = false
       departTown()
+      try {
+        sessionStorage.setItem('signedOutName', saved.name)
+      } catch {}
       localStorage.deadshiftV1 = JSON.stringify({ sound: saved.sound, mixer: saved.mixer })
       location.reload()
     } catch (e) {
@@ -20451,7 +21468,7 @@ function publishTotals() {
         const c = account(),
           r = stats(),
           playing = realMatch()
-        if (playing) {
+        if (playing && !party?.duel && !party?.visitor) {
           r.wave = max(r.wave, G.wave)
           r.kills += G.kills - (G.lastKills || 0)
         }
@@ -20463,8 +21480,8 @@ function publishTotals() {
           playing,
           runKey: playing ? G.runKey : undefined,
           room: party?.room,
-          currentWave: playing ? G.wave : 0,
-          active: playing && scene === 'play' && !G.won,
+          currentWave: playing && !party?.duel && !party?.visitor ? G.wave : 0,
+          active: playing && !party?.duel && scene === 'play' && !G.won,
           revision: saved.revision,
           progress: copy === lastCloud ? undefined : JSON.parse(copy),
         }
@@ -20515,6 +21532,7 @@ function publishTotals() {
           announce(data.news.body)
         }
         if (data.spawn) receiveHorde(data.spawn)
+        if (data.visit) welcomeOwner(data.visit)
         if (data.watching && playing) shareView()
       }
     } catch (e) {
@@ -20748,7 +21766,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v8.1 · ' +
+    'v8.3 · ' +
     (inRoom && party.dedicated ? 'Server match · ' : '') +
     transport +
     ping +

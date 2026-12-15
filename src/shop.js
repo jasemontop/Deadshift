@@ -151,6 +151,7 @@ function spend(i) {
   return true
 }
 function buy(i) {
+  if (party?.duel) return
   if (
     G?.practice &&
     !((i === 0 && G.practice.step === 3 && p.tier === 0) || (i === 4 && G.practice.step === 5))
@@ -365,6 +366,7 @@ function inShop() {
   return scene === 'play' || scene === 'shopping' || scene === 'rest'
 }
 function openShop() {
+  if (party?.duel) return
   if (G?.practice && G.practice.step !== 3) return
   if (!inShop() || G.won) return
   if (isGuest()) {

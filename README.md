@@ -1,4 +1,4 @@
-# Deadshift 8.1
+# Deadshift 8.3
 
 A pixel-art survival game for keyboard, mouse and touch. Pick one of 21 characters and fight through six maps. Explore the rooftop with friends, spend trophies on permanent upgrades and reach wave 50 to unlock the toughest mode.
 
@@ -7,6 +7,21 @@ A pixel-art survival game for keyboard, mouse and touch. Pick one of 21 characte
 - **Solo** — Extract the ZIP and open `index.html`. Pick a character, enter a nickname and choose **Enter Lobby**. Walk with WASD or the arrow keys, tap the ground, or drag on the screen. Press **Play** and choose a difficulty. Your first solo run starts with a short combat lesson. You can skip either tutorial or replay it from **?**.
 - **Parties** — Everyone opens the same online game address. In **Parties**, one person creates a named room. Friends find that name, join, and wait for the host to start. Each person uses their own device or browser profile. The downloaded HTML file and GitHub Pages support solo play. Use the running Node game for multiplayer.
 - **Rewards** — Visit **Characters** for new abilities. Walk up to **Inventory**, **Shop** or **Crates** on the rooftop. Press **E** near a door or counter, or tap a sign. Each stand has a different purpose. **Inventory** previews your outfit and lets you equip cosmetics. Trophies stay with you after a loss.
+
+## New in 8.3
+
+- **Party movement** uses shorter network messages for small zombie steps. The client requests a fresh snapshot after a brief stall and switches to HTTP if the live stream stops responding. A stalled lobby or movement connection also reconnects.
+- **Loading** takes one second for a new run and 750 milliseconds for the return to the lobby. Network time and a sleeping Render server can add to that. The page now supports gzip and browser revalidation.
+- **Ghosts** can float around with normal movement controls after a fall. Everyone can see them. They cannot attack, place defenses or collect items. A surviving squad can shop after the wave. Ghosts return with half health for the next wave. Seraph can still revive teammates earlier. If everyone falls, the run ends.
+- **Chat** opens with / or the chat button. Press Enter to send. The minus button hides previews and a badge counts new messages. Scroll up to read earlier messages, then tap **New messages** to return. Live party and duel messages travel over the game connection. HTTP fills in missed messages.
+- **Admin → Join / Watch** lists current matches. Use **Join** during an active solo or party wave, even in a full party. The owner appears as an extra teammate. Leaving a visit returns the owner to the lobby without taking the team's scores or ending its run. A solo visit keeps the original player's device in control and can take a few seconds to connect. Duels are watch-only. Everyone needs the updated Node game.
+
+## New in 8.2
+
+- **1v1** — Click or tap a player in the lobby, or pick their name in **Nearby players**. Choose **Challenge to 1v1**. They have 30 seconds to accept or decline. Both players need to open the same updated Node game, such as your Render address.
+- Win two rounds to take the match. Everyone starts with 100 HP and the same energy shots. Keep your appearance. Use the usual movement, aim, shoot and dash controls. If the 45-second timer runs out, the player with more health wins the round. A tie replays the round. Leaving gives your opponent the win. Duels have no effect on survival scores or trophies.
+- **Sign-in** — After logout, the game asks you to log back in. Automatic sign-in still works for saved sessions.
+- **Update** — Upload all extracted files together, including the new `duel.mjs` beside `server.mjs`. Keep the current service and database settings. Check for `"duels":true` at `/health` and refresh both players’ screens.
 
 ## New in 8.1
 
@@ -75,16 +90,16 @@ Use the red **X** in a menu or press **Esc** to go back one screen. Close Invent
 
 Keep the current Render service and domain. Ask players to keep their browser data and stay signed in. If the old service uses temporary storage and you have access to a database backup, preserve it before making deployment changes. Replacing the server can remove the old filesystem.
 
-1. Keep your existing GitHub repository and Render web service so the web address stays the same. Extract the ZIP, replace the game files in the repository with the new contents and commit them. Include `arena.mjs`, `simulation.mjs`, `storage.mjs`, `migrate.mjs`, `movement.mjs`, `index.html`, `server.mjs`, `service.mjs`, `daily.json`, `realtime.mjs`, `supabase.mjs`, `leaderboard.sql`, `package.json` and `package-lock.json`. Do not upload the ZIP itself, secrets, your database or `node_modules`.
+1. Keep your existing GitHub repository and Render web service so the web address stays the same. Extract the ZIP, replace the game files in the repository with the new contents and commit them. Include `duel.mjs`, `arena.mjs`, `simulation.mjs`, `storage.mjs`, `migrate.mjs`, `movement.mjs`, `index.html`, `server.mjs`, `service.mjs`, `daily.json`, `realtime.mjs`, `supabase.mjs`, `leaderboard.sql`, `package.json` and `package-lock.json`. Do not upload the ZIP itself, secrets, your database or `node_modules`.
 2. In **Render → your service → Settings**, set the build command to `npm ci --omit=dev` and start command to `node server.mjs`. Use the Node runtime with environment variable `NODE_VERSION` set to `24`. Keep a single instance. The game and live connections use the same port.
 3. In **Environment**, add **DEADSHIFT_ADMIN_CODE** as a private string. Use the owner code you chose, including any leading zeros. Never put it in GitHub. Keep any existing working database settings. The automatic browser save needs no additional environment variables.
-4. Deploy the latest commit. Refresh all players' tabs after deployment. Deploying ends active matches. Reopen the original game address in each player’s original browser. Confirm that the game’s /health page reports version 8.1, dedicated true, connected true and autoRestore true.
+4. Deploy the latest commit. Refresh all players' tabs after deployment. Deploying ends active matches. Reopen the original game address in each player’s original browser. Confirm that the game’s /health page reports version 8.3, dedicated true, connected true and autoRestore true.
 
 ## Owner controls
 
 The server reserves **jasem** regardless of capitalization. Register using **Create**. Choose a four-digit game code and enter your separate private server owner code. On a new device select **Log in** with both codes. Keep the server code private and use a long random value. The crown appears automatically.
 
-Use **Admin → Online players** to select a name, check their stats or mute their chat for a number of minutes. A mute covers both party chat and the lobby. You can also send a notice, search by exact nickname to give or remove trophies, set a balance, or ban for a number of minutes with a reason. **Unban** lifts a ban early. **Spectate** shows live matches with a short delay. It shows game objects only. Spectating and alerts can take a few seconds to start. The player sees an indicator while you watch.
+Use **Admin → Online players** to select a name, check their stats or mute their chat for a number of minutes. A mute covers both party chat and the lobby. You can also send a notice, search by exact nickname to give or remove trophies, set a balance, or ban for a number of minutes with a reason. **Unban** lifts a ban early. **Join / Watch → Watch** shows live matches with a short delay. It shows game objects only. Spectating and alerts can take a few seconds to start. The player sees an indicator while you watch.
 
 For an existing Render site, add the code to that service. For a new Blueprint deployment enter it when prompted. Claim the owner before sharing the address. A four-digit code provides limited protection. For a public server use a long unpredictable code, protect your browser profile, and use a persistent database. Five failed attempts trigger a 15-minute cooldown. Changing the code requires the original owner browser to verify again.
 
@@ -169,9 +184,9 @@ GitHub Pages only serves static files. The same repository can power a separate 
 
 ## Checking multiplayer performance
 
-- Everyone should open the same Render address and see **v8.1** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
+- Everyone should open the same Render address and see **v8.3** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
 - During a match, open **Pause → Settings**. **Live movement** means the separate connection for player positions is working. **Movement via HTTP** means the server is still checking movements using the backup connection. **Standard movement** can appear briefly while connecting or on the browser-only preview.
-- **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"dedicated":true`, `"version":"8.1"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
+- **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"dedicated":true`, `"version":"8.3"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
 - The Node server runs up to 60 simulation steps per second and targets 30 world updates per second during combat. Movement has its own connection. The server sends changes between regular full updates and skips stale frames if a connection is congested. Internet delays and heavy server load can still affect the timing of hits and movement. The private download page offers a browser preview using the older HTTP relay. Use the Render deployment for server matches.
 
 ## Sound settings

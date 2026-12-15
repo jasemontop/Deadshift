@@ -1,6 +1,7 @@
 // The trophy counter is the exact amount banked in the current run.
 // Use the confirmed total so replayed co-op packets cannot grant the same reward twice.
 function bankTrophies() {
+  if (party?.visitor) return
   if (!G || G.practice || !Number.isSafeInteger(G.score) || G.score <= G.winCoins) return
   let n = G.score - G.winCoins
   G.winCoins = G.score

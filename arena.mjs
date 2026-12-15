@@ -1,17 +1,58 @@
+import { createDuel } from './duel.mjs'
 import { createSimulation } from './simulation.mjs'
 
 // WebSockets deliver ordered frames. A missed base requests a full update.
 // Each compressed message is shared across all viewers of the same room.
-const serialize = (value) =>
-  JSON.stringify(value, (k, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v))
-const same = (a, b) => a === b || (typeof a === 'object' && JSON.stringify(a) === JSON.stringify(b))
+// Make one independent wire snapshot. Equivalent to a JSON round trip
+// with two-decimal precision for the simulation's plain data.
+function wireSnapshot(value) {
+  if (typeof value === 'number') {
+    const n = Math.round(value * 100) / 100
+    return Number.isFinite(n) ? n || 0 : null
+  }
+  if (!value || typeof value !== 'object') return value
+  if (Array.isArray(value)) {
+    const result = new Array(value.length)
+    for (let i = 0; i < result.length; i++) {
+      const x = value[i]
+      if (typeof x === 'number') {
+        const n = Math.round(x * 100) / 100
+        result[i] = Number.isFinite(n) ? n || 0 : null
+      } else result[i] = wireSnapshot(x) ?? null
+    }
+    return result
+  }
+  const result = {}
+  for (const key of Object.keys(value)) {
+    const item = value[key]
+    if (item !== undefined) result[key] = wireSnapshot(item)
+  }
+  return result
+}
+function same(a, b) {
+  if (a === b) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length) return false
+    for (let i = 0; i < a.length; i++) if (!same(a[i], b[i])) return false
+    return true
+  }
+  if (Array.isArray(b)) return false
+  let count = 0
+  for (const k in a) {
+    if (!Object.hasOwn(b, k) || !same(a[k], b[k])) return false
+    count++
+  }
+  for (const k in b) if (--count < 0) return false
+  return true
+}
 function changed(now, old) {
   const patch = {}
   for (const k in now) if (!same(now[k], old[k])) patch[k] = now[k]
   for (const k in old) if (!(k in now)) patch[k] = null
   return patch
 }
-export function encodeFrame(current, previous) {
+export function encodeFrame(current, previous, compact = true) {
   if (
     !previous ||
     current.wave !== previous.wave ||
@@ -28,7 +69,8 @@ export function encodeFrame(current, previous) {
   // stable wave ID while recycling its last unchanged attributes.
   const old = new Map(before.map((r) => [r[0], r]))
   const move = [],
-    put = []
+    put = [],
+    steps = []
   for (const row of zs) {
     const [id, x, y, b] = row,
       r = old.get(id)
@@ -42,7 +84,15 @@ export function encodeFrame(current, previous) {
       row.length > 7
     )
       put.push(row)
-    else if (x !== r[1] || y !== r[2] || b !== r[3]) move.push(id, x, y, b)
+    else if (x !== r[1] || y !== r[2] || b !== r[3]) {
+      // Positions already use quarter pixels. Encode short relative steps
+      // as a single exact integer without changing resolution or cadence.
+      const dx = x - r[1],
+        dy = y - r[2]
+      if (compact && b === r[3] && dx >= -64 && dx < 64 && dy >= -64 && dy < 64)
+        steps.push(id * 16384 + (dx + 64) * 128 + dy + 64)
+      else move.push(id, x, y, b)
+    }
   }
   // Shots retain their velocity, palette, owner effect and ID in flight.
   const prevShots = new Map(last.map((r) => [r[8], r]))
@@ -60,26 +110,40 @@ export function encodeFrame(current, previous) {
       return row
     return [row[8], row[0], row[1]]
   })
-  return JSON.stringify({ base: previous.serial, delta, move, put, gone: [...old.keys()], flying })
+  return JSON.stringify({
+    base: previous.serial,
+    delta,
+    move,
+    put,
+    steps: steps.length ? steps : undefined,
+    gone: [...old.keys()],
+    flying,
+  })
 }
 const tick = 1000 / 60
 export function startArena(players, options, motion, now) {
-  const game = createSimulation(players, options, motion)
-  const begin = now + 1900
+  const game = options.duel
+    ? createDuel(players, options, motion)
+    : createSimulation(players, options, motion)
+  const begin = now + 1000
   let cursor = begin,
     steps = 0,
     previous,
     packet,
     refresh = 0
   function publish(at) {
-    const data = JSON.parse(serialize(game.frame(Math.max(0, begin - at))))
-    const delta = encodeFrame(data, previous)
-    let full
+    const data = wireSnapshot(game.frame(Math.max(0, begin - at)))
+    const prior = previous,
+      delta = encodeFrame(data, prior)
+    let full, legacy
     packet = {
       serial: data.serial,
       base: previous?.serial,
       delta,
       data,
+      get legacy() {
+        return (legacy ??= encodeFrame(data, prior, false))
+      },
       get full() {
         return (full ??= JSON.stringify({ state: data }))
       },

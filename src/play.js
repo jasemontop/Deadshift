@@ -103,8 +103,8 @@ function initialPlayer() {
   }
 }
 /* SIM END */
-function start(training = false, duration = 1900) {
-  transit(training ? 'TRAINING' : stages[stage].toUpperCase(), duration)
+function start(training = false, duration = 1000) {
+  transit(party?.duel ? '1V1' : training ? 'TRAINING' : stages[stage].toUpperCase(), duration)
   departTown()
   resetInput()
   closeModal()
@@ -124,6 +124,10 @@ function start(training = false, duration = 1900) {
   p.speed += drills[0] * 4.2
   setupPlayers()
   hud()
+  if (party?.duel) {
+    duelHud()
+    return
+  }
   if (training === true && !party) beginPractice()
   else beginWave()
 }
@@ -367,7 +371,7 @@ function dash() {
     party.flush?.()
     party.localDash = 0.17
     party.correctX = undefined
-    p.dashWait = 2.45 - 0.15 * drills[4]
+    p.dashWait = party.duel ? 2.45 : 2.45 - 0.15 * drills[4]
     fx('dash')
     return
   }
@@ -385,6 +389,7 @@ function dash() {
   circleFX(p.x, p.y, 24, heroes[sel].color)
 }
 function power() {
+  if (party?.duel) return
   if (G?.practice && G.practice.step !== 5) return
   if (scene !== 'play' || G.won || p.hp <= 0) return
   if (isGuest()) {
@@ -396,6 +401,13 @@ function power() {
 }
 function updateHero(dt) {
   if (p.hp <= 0) {
+    if (party && G.coop) {
+      const [x, y] = moveDir()
+      trackInput(dt, x * 115, y * 115, false)
+      p.x = clamp(p.x + x * 115 * dt, 22, W - 22)
+      p.y = clamp(p.y + y * 115 * dt, 68, H - 23)
+      if (x) p.dir = x > 0 ? 1 : -1
+    }
     stepFriends(dt)
     stepBuilds(dt)
     assistPets(dt)

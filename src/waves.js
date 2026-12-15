@@ -2,6 +2,7 @@
 /* SIM START */
 function prepareWave() {
   const w = ++G.wave
+  for (const q of [p, ...G.friends]) q.ghost = false
   G.night = nightWave(G, w)
   if (!G.mutationBag.length) G.mutationBag = shuffled(mutations)
   G.mutation = G.mutationBag.pop()

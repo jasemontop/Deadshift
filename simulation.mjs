@@ -530,6 +530,7 @@ function spiritPulse(d) {
 
 function prepareWave() {
   const w = ++G.wave
+  for (const q of [p, ...G.friends]) q.ghost = false
   G.night = nightWave(G, w)
   if (!G.mutationBag.length) G.mutationBag = shuffled(mutations)
   G.mutation = G.mutationBag.pop()
@@ -2627,6 +2628,7 @@ function settleWave() {
   G.chainTime = 0
   G.left = 6
   for (let q of [p, ...G.friends]) {
+    q.ghost = q.hp <= 0
     q.powerT = 0
     q.hp = q.hp > 0 ? min(q.hp + 9 + 3 * (q.skills || drills)[2], q.maxhp) : ceil(q.maxhp * 0.5)
   }
@@ -2661,6 +2663,7 @@ function arenaState() {
       q.hp,
       q.speed * (G.quickUntil > G.total ? 1.42 : 1) * (q.id === 3 && q.powerT > 0 ? 2 : 1),
       2450 - 150 * (q.skills || drills)[4],
+      G.coop && q.hp <= 0 ? 1 : 0,
     ]),
   }
 }
@@ -2668,7 +2671,7 @@ function arenaState() {
 // src/party.js
 
 function applyGear(q, input) {
-  if (!q.skills && input.skills) {
+  if (!q.skills && input.skills && q.hp > 0) {
     const s = (q.skills = input.skills)
     q.speed = 105 + 4.2 * s[0]
     q.hp += s[6] * 5
@@ -2764,7 +2767,7 @@ function unpackFoe([uid, x, y, b, s, maxhp, hp = maxhp, warp]) {
   }
 }
 const personFields =
-  'name slot id skin hat aura pet effect human hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
+  'name slot id skin hat aura pet effect human ghost hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
     ' ',
   )
 function pickFields(obj, fields) {
@@ -3002,7 +3005,18 @@ function jobText(m) {
   function updateHero(dt) {
     const host = p
     for (const q of everyone.values()) {
-      if (q.hp <= 0) continue
+      if (q.hp <= 0) {
+        const ghost = motion.read(q.slot, clock)
+        if (ghost) {
+          q.x = ghost.x
+          q.y = ghost.y
+          q.dir = ghost.dir
+        }
+        q.lastTap = q.rx.tap || q.lastTap
+        q.lastCast = q.rx.cast || q.lastCast
+        q.lastDash = q.rx.dash || q.lastDash
+        continue
+      }
       const i = clock - q.lastInput < 650 ? q.rx : {}
       q.gun -= dt
       q.dashWait -= dt
@@ -3071,11 +3085,24 @@ function jobText(m) {
     sounds = []
     return data
   }
+  function addOwner(row) {
+    if (scene === 'ended' || everyone.has(4) || row.slot !== 4) return false
+    const unit = makePlayer(row)
+    const near = [...everyone.values()].find((q) => q.hp > 0) || p
+    unit.x = clamp(near.x + (near.x < W / 2 ? 42 : -42), 22, W - 22)
+    unit.y = near.y
+    unit.inv = 2.4
+    everyone.set(4, unit)
+    G.friends.push(unit)
+    notice('jasem joined the match')
+    return true
+  }
   function remove(slot) {
     if (!slot) {
       finish(G.cleared === 20 && scene === 'rest', true)
       return
     }
+    if (slot === 4) notice('jasem left the match')
     everyone.delete(slot)
     G.friends = G.friends.filter((q) => q.slot !== slot)
     motion.remove(slot)
@@ -3085,6 +3112,7 @@ function jobText(m) {
     tick,
     frame,
     remove,
+    addOwner,
     arenaState,
     finish,
     extraHorde,

@@ -15,6 +15,7 @@ function arenaState() {
       q.hp,
       q.speed * (G.quickUntil > G.total ? 1.42 : 1) * (q.id === 3 && q.powerT > 0 ? 2 : 1),
       2450 - 150 * (q.skills || drills)[4],
+      G.coop && q.hp <= 0 ? 1 : 0,
     ]),
   }
 }
@@ -81,7 +82,7 @@ function receiveMotion(squad, m, row) {
     m.ping = m.ping == null ? now - t : 0.8 * m.ping + 0.2 * (now - t)
     if (!m.history.has(seq)) return
     for (const n of m.history.keys()) if (n <= seq) m.history.delete(n)
-    if (scene !== 'play' || p.hp <= 0) {
+    if (scene !== 'play' || (p.hp <= 0 && !G.coop)) {
       m.adjustX = m.adjustY = 0
       return
     }
@@ -140,11 +141,11 @@ function updateMotion(dt) {
   const live = m.ws?.readyState === 1
   if (m.ws && !live && now - m.started > 4100) m.ws.close()
   if (m.world !== worldTag()) resetTrack(m)
-  if (live && now - max(m.echo || 0, m.started, m.changedAt) > 3600) {
+  if (live && now - max(m.echo || 0, m.started, m.changedAt) > 1400) {
     m.ws.close()
     return
   }
-  if (scene === 'play' && p.hp > 0 && liveMovement()) {
+  if (scene === 'play' && (p.hp > 0 || G.coop) && liveMovement()) {
     const gap = hypot(m.adjustX, m.adjustY)
     // A small correction should never turn a steady input into a stop.
     const pace = m.steps.at(-1)
@@ -156,7 +157,7 @@ function updateMotion(dt) {
     m.adjustX *= 1 - f
     m.adjustY *= 1 - f
   }
-  const moving = scene === 'play' && p.hp > 0 && !G.won
+  const moving = scene === 'play' && (p.hp > 0 || G.coop) && !G.won
   const last = moving ? m.steps.at(-1) : null
   const vx = last?.[1] || 0,
     vy = last?.[2] || 0
@@ -270,7 +271,7 @@ function followPose(q, s, dt, lead, x0, x1, y0, y1) {
     vy = ((r.y - l.y) * 1000) / (r.t - l.t)
   } else {
     const fast = hypot(l.vx, l.vy) > 315
-    const limit = fast ? min(s.dashLeft ?? 100, 160) : clamp(70 + s.jitter, 78, 140)
+    const limit = fast ? min(s.dashLeft ?? 100, 160) : clamp(94 + s.jitter * 1.4 + s.late * 0.35, 98, 170)
     const age = max(0, s.cursor - l.t)
     const fade = fast ? 0 : clamp((age - limit) / 54, 0, 1)
     const ahead = (min(age, limit + (fast ? 0 : 54)) - 27 * fade * fade) / 1000
@@ -328,7 +329,7 @@ function hordeClock(old, now, clock) {
     old.continued = true
     return old
   }
-  if (old && (clock < old.clock || clock - old.clock > 420 || now - old.at > 600)) old = null
+  if (old && (clock < old.clock || clock - old.clock > 720 || now - old.at > 840)) old = null
   const s = { clock, cursor: old?.cursor, continued: !!old }
   timePose(s, old, now, clock)
   const delta = old ? clock - old.clock : 34
@@ -404,7 +405,8 @@ function playHorde(rows, s, now, dt) {
       // Coast for a missing update, then ease to rest. A disconnected host
       // must never leave the horde running indefinitely.
       // Only extend a predictable walk. Cap the lead for faster enemies.
-      const coast = l.steady ? clamp(11500 / max(1, hypot(l.vx, l.vy)), 92, 166) : 92
+      const steady = l.steady && !z.lunge && !z.freeze && !z.warp
+      const coast = steady ? clamp(14300 / max(1, hypot(l.vx, l.vy)), 100, 235) : 106
       const ms = clamp(cursor - l.t, 0, coast + 62),
         fade = clamp((ms - coast) / 62, 0, 1)
       const ahead = (ms - 31 * fade * fade) / 1000
@@ -438,7 +440,7 @@ function teammatePose(slot) {
 }
 function followTeammate(q, dt) {
   const pose = teammatePose(q.slot)
-  if (!pose || q.hp <= 0) return false
+  if (!pose || (q.hp <= 0 && !G.coop)) return false
   q.move = followPose(q, pose, dt, (party.motion.ping || 0) * 0.48, 22, W - 22, 68, H - 23)
   q.face = pose.face
   return true

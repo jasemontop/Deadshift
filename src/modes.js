@@ -42,7 +42,7 @@ function chooseMode(next, back = closeModal) {
           )
         })
         .join('') +
-      '</div><p>Harder modes also give a bonus star every 5 waves.</p><small>Scores appear under your name. The game owner can watch live matches.</small>',
+      '</div><p>Harder modes also give a bonus star every 5 waves.</p><small>Scores appear under your name. The game owner can watch or join live survival waves.</small>',
     back,
   )
   document.querySelectorAll('[data-mode]').forEach(
@@ -81,6 +81,8 @@ function advance() {
   beginWave()
 }
 function toLobby() {
+  if (party?.duel) return duelLeave()
+  if (party?.visitor) return leaveVisit()
   if (!G || scene === 'ended') return
   if (G.practice) {
     leavePractice(false)

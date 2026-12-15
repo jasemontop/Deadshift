@@ -299,6 +299,28 @@ async function profileRequest(db, b, id, now, sq, all) {
       return { live: rows.map((q) => ({ name: q.name, ...db.relay?.inspect(q.id, now) })) }
     }
     if (!validTag(target)) return fail('Enter a player name.')
+    if (b.action === 'visit') {
+      if (!db.relay?.visit) return fail('Use the Render game for live matches.')
+      const row = await sq(
+        'SELECT id,name FROM live6 WHERE lower(name)=? AND playing=1 AND ts>? AND id<>?',
+        target,
+        now - 12000,
+        id,
+      ).first()
+      if (!row) return fail('That player has left the match.')
+      const player = {
+        name: u.name,
+        slot: 4,
+        hero: bound(b.hero, 0, 20),
+        skin: bound(b.skin, 0, 23),
+        hat: bound(b.hat, 0, 13),
+        aura: bound(b.aura, 0, 20),
+        pet: bound(b.pet, 0, 23),
+        effect: bound(b.effect, 0, 23),
+      }
+      const joined = await db.relay.visit(row, b.runKey, id, player, now)
+      return { ...joined, realtime: !!db.realtime }
+    }
     if (b.action === 'spawn') {
       if (!db.relay) return fail('Open the Node game server to send zombies.')
       const row = await sq(
@@ -448,6 +470,7 @@ async function profileRequest(db, b, id, now, sq, all) {
       kills: u.kills,
       news,
       spawn: db.relay?.status(id, b, now),
+      visit: db.relay?.visitRequest(id, now),
       watching: !!playing && live.watch > now,
     }
   }
@@ -502,6 +525,11 @@ export async function handle(db, b, link = null) {
     db.relay?.depart(id)
     await sq('DELETE FROM plaza7 WHERE id=?', id).run()
     return { ok: true }
+  }
+  if (b.op === 'refresh' && db.relay) return db.relay.refresh(String(b.room), id, now)
+  if (b.op === 'duel') {
+    if (!db.relay?.duel) return fail('Use the Render game link for 1v1.')
+    return db.relay.duel.action(id, b, now)
   }
   if (b.op === 'decline') {
     await sq('DELETE FROM invites7 WHERE recipient=? AND room=?', id, String(b.room)).run()
@@ -608,7 +636,14 @@ export async function handle(db, b, link = null) {
       now - 30000,
       now - 12000,
     ).first()
-    return { people, lines, now, invite, realtime: !!db.realtime }
+    return {
+      people,
+      lines,
+      now,
+      invite: db.relay?.duel?.inbox(id, now) || invite,
+      duels: !!db.relay?.duel,
+      realtime: !!db.realtime,
+    }
   }
   if (b.op === 'observe') {
     const data = typeof b.frame === 'string' ? b.frame : ''
@@ -758,6 +793,7 @@ export async function handle(db, b, link = null) {
     if (Array.isArray(input.skills) && input.skills.length === 8)
       safe.skills = input.skills.map((v, i) => bound(v, 0, i < 5 ? 3 : 4))
     safe.seq = bound(input.seq, 0, Number.MAX_SAFE_INTEGER)
+    safe.compact = input.codec === 1
     safe.advance = !!input.advance
     safe.resync = !!input.resync
     if (Number.isInteger(input.map)) safe.map = bound(input.map, 0, 5)
@@ -803,13 +839,21 @@ export async function handle(db, b, link = null) {
         text,
         now,
       ).run()
+      if (db.relay?.partyChat) {
+        const lines = await all(
+          'SELECT seq,slot,name,message FROM messages WHERE room=? AND ts>? ORDER BY seq DESC LIMIT 4',
+          room,
+          now - 600000,
+        )
+        db.relay.partyChat(room, lines.reverse())
+      }
     }
     return {
       messages: (
         await all(
           'SELECT seq,slot,name,message FROM messages WHERE room=? AND seq>? AND ts>? ORDER BY seq DESC LIMIT 30',
           room,
-          bound(b.after, 0, Number.MAX_SAFE_INTEGER),
+          Math.max(db.relay?.chatFloor?.(room, id) || 0, bound(b.after, 0, Number.MAX_SAFE_INTEGER)),
           now - 600000,
         )
       ).reverse(),

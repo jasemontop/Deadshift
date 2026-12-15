@@ -89,8 +89,17 @@ function initTown() {
   if (!localGame && deviceName()) {
     $('username').value = deviceName()
     resumeAccount()
-  } else if (!localGame) checkSaves()
-  else if (saved.name && saved.name.toLowerCase() !== 'jasem') enterTown()
+  } else if (!localGame) {
+    let last
+    try {
+      last = sessionStorage.getItem('signedOutName')
+      sessionStorage.removeItem('signedOutName')
+    } catch {}
+    if (isTag(last)) {
+      $('username').value = last
+      identify(enterTown, 'login', true)
+    } else checkSaves()
+  } else if (saved.name && saved.name.toLowerCase() !== 'jasem') enterTown()
   window.addEventListener('pagehide', () => {
     if (inTown() && accountReady)
       navigator.sendBeacon(
@@ -168,7 +177,7 @@ function tourStep(n) {
     touch ? 'Drag to walk. Tap Dash to go faster.' : 'WASD to walk. Space to dash.',
     'Walk to SHOP or tap its sign.',
     'Open DEFENSES and try swapping two slots.',
-    'Try Lobby chat or tap a player to invite them. Press PLAY to start!',
+    'Tap a player to invite them or challenge them to 1v1. Press PLAY for waves!',
   ]
   town.lesson = n
   $('tour').hidden = !n
@@ -364,6 +373,15 @@ function townCamera() {
 }
 function sendTownMotion(u) {
   if (party || !accountReady || document.hidden || blocked) return
+  // A socket can be open and still have a stalled downstream. Restore
+  // HTTP presence at its normal movement rate while the socket reconnects.
+  if (u.stream && performance.now() - u.lastSignal > 3300) {
+    const socket = u.stream
+    u.stream = null
+    u.retryAt = time + 2
+    u.next = 0
+    socket.close()
+  }
   const change = u.wasMoving !== u.run || u.sentZone !== u.zone
   const turn = abs((u.wasX || 0) - u.vx) + abs((u.wasY || 0) - u.vy) > 38
   if (!u.pending && (time >= u.next || (change && u.stream?.readyState !== 1))) sendPose()
@@ -575,11 +593,14 @@ function liveTown() {
     town.retryAt = time + 30
     return
   }
+  town.lastSignal = performance.now()
   ws.onopen = () => {
     town.streamAt = 0
+    town.lastSignal = performance.now()
   }
   ws.onmessage = (e) => {
     if (ws !== town.stream || !inTown() || party) return
+    town.lastSignal = performance.now()
     const packet = JSON.parse(e.data)
     if (packet.pong != null) {
       town.ping = performance.now() - packet.pong
@@ -673,6 +694,8 @@ async function sendPose() {
       return
     }
     u.retryPresence = 0
+    u.realtime = !!data.realtime
+    u.duels = !!data.duels
     u.last = time
     if (data.realtime) liveTown()
     const last = new Map(u.crowd.map((q) => [q.name, q]))
@@ -722,7 +745,7 @@ function nearbyPlayers() {
       (localGame
         ? 'Open the server version to play online.'
         : list.length
-          ? 'Choose someone to invite.'
+          ? 'Pick a player for co-op or 1v1.'
           : 'You’re the first one here. Other players will appear as they arrive.') +
       '</p><div class="stack" id="nearNames"></div>',
     closeModal,
@@ -744,9 +767,14 @@ function guestCard(q) {
       heroes[q.hero].name +
       ' • ' +
       heroes[q.hero].power +
-      '</p><button class="gold pixel" id="inviteGuest">Invite to play</button>',
+      '</p><div class="stack">' +
+      (town.zone === 'lobby' && town.duels
+        ? '<button class="gold pixel" id="duelGuest">Challenge to 1v1</button><small>First to 2 rounds • Equal gear</small>'
+        : '') +
+      '<button class="pixel" id="inviteGuest">Invite to party</button></div>',
     closeModal,
   )
+  if ($('duelGuest')) $('duelGuest').onclick = () => challengePlayer(q)
   $('guestFace').append(portrait(q.hero, 1.8))
   $('inviteGuest').onclick = () =>
     chooseMode(
@@ -788,6 +816,7 @@ function incoming(inv) {
   if (!el.hidden && el.dataset.code === String(inv.ts)) return
   el.dataset.code = inv.ts
   el.hidden = false
+  if (inv.duel) return duelInvite(inv)
   html(
     el,
     '<span><em>' +
@@ -819,7 +848,7 @@ function incoming(inv) {
 }
 let ride = 0,
   rideUntil = 0
-function transit(text, duration = 1900) {
+function transit(text, duration = 750) {
   const id = ++ride,
     el = $('transit'),
     runner = surface(64, 60)

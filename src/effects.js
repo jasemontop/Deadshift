@@ -108,6 +108,39 @@ function drawFX(a) {
   }
   ctx.globalAlpha = 1
 }
+// The wisp uses the same feet position and color on every screen.
+function drawGhost(q, local) {
+  const a = time * 3.9 + q.slot,
+    x = q.x,
+    y = q.y - 20 + sin(a) * 2,
+    c = partyColors[q.slot] || '#80efff'
+  ctx.save()
+  oval(x, q.y + 1, 12, 3, '#14113c50')
+  glow(x, y, 23, '#8afaff69')
+  ring(x, y - 16, 7, c, 0.34, 1)
+  for (let i = 0; i < 5; i++) {
+    const f = (time * 0.7 + i * 0.2) % 1
+    ctx.globalAlpha = 1 - f
+    star(x + sin(f * 7 + i) * 12, y + 14 - 15 * f, 1, '#bdffff')
+  }
+  ctx.globalAlpha = 0.9
+  for (let i = 0; i < 2; i++) {
+    const fill = i ? '#bef8ff' : '#30295c',
+      w = 10 - i * 2
+    oval(x, y - 3, w, w, fill)
+    box(x - w, y - 3, 2 * w, 10 - i * 2, fill)
+    for (let j = 0; j < 3; j++)
+      box(x - 10 + 7 * j + i * 2, y + 2, 6 - i * 3, 8 - i * 2 + round(2 * sin(a + j)), fill)
+  }
+  box(x - 7, y - 6, 14, 7, '#67c9ef')
+  box(x - 5 + q.dir, y - 5, 3, 4, '#1e2144')
+  box(x + 2 + q.dir, y - 5, 3, 4, '#1e2144')
+  box(x - 6, y, 3, 1, '#ee9aba')
+  box(x + 4, y, 3, 1, '#ee9aba')
+  star(x + 7, y - 9, 2, '#fff')
+  if (local) poly(c, x - 4, y + 14, x + 4, y + 14, x, y + 18)
+  ctx.restore()
+}
 function render() {
   ctx.save()
   if (G.shake > 0) {
@@ -115,6 +148,7 @@ function render() {
     ctx.translate(round(rand(-amount, amount)), round(rand(-amount, amount)))
   }
   arena()
+  if (G.duel) duelCourt()
   const dark = G.night === 'blackout'
   const lights = dark ? lamps() : null
   const mask = dark ? drawBlackout(lights) : null
@@ -153,10 +187,14 @@ function render() {
     }
   for (let b of G.builds) drawBuild(b)
   if (G.mission) drawJob(G.mission)
-  for (const q of [p, ...G.friends]) if (q.hp > 0) drawAura(q.aura, q.x, q.y, 0.83, time)
+  for (const q of [p, ...G.friends]) if (q.hp > 0 && !q.ghost) drawAura(q.aura, q.x, q.y, 0.83, time)
   let sorted = [...G.zs, p, ...G.friends].sort((a, b) => a.y - b.y)
   for (let z of sorted) {
     if (z === p || z.human || z.maxhp == null) {
+      if (z.human && (z.hp <= 0 || z.ghost) && G.coop && !G.duel) {
+        drawGhost(z, z === p)
+        continue
+      }
       if (z.human && z.hp <= 0) {
         oval(z.x, z.y, 14, 5, '#15122b99')
         blit(hearts, z.x - 6, z.y - 14)
@@ -167,7 +205,7 @@ function render() {
         s = main || z.human ? 1 : 0.86
       oval(z.x, z.y + 1, 15 * s, 5 * s, '#180e2d75')
       if (main) {
-        ring(p.x, p.y + 1, 15, '#ffdc51', 0.33)
+        ring(p.x, p.y + 1, 15, G.duel ? duelColors[p.slot] : '#ffdc51', 0.33)
         if (p.inv > 0 && G.t > 1.32 && floor(p.inv * 14) % 2) ctx.globalAlpha = 0.58
       }
       hero(
@@ -194,7 +232,15 @@ function render() {
         let x = clamp(p.x, 35, W - 35),
           y = p.y - (p.hat || sel >= 18 ? 59 : 46)
         if (!party && y > 33 && G.intro < 0.1) label(crownName(p.name || saved.name), x, y, 11, '#fffbd8')
-        poly(party ? partyColors[p.slot] : sun, p.x - 3, y + 1, p.x + 4, y + 1, p.x, y + 5)
+        poly(
+          G.duel ? duelColors[p.slot] : party ? partyColors[p.slot] : sun,
+          p.x - 3,
+          y + 1,
+          p.x + 4,
+          y + 1,
+          p.x,
+          y + 5,
+        )
       }
     } else if (!mask || lights.some((lamp) => inLamp(lamp, z.x, z.y - 12 * z.scale))) {
       if (mask) {
@@ -296,7 +342,7 @@ function partyLabels() {
   const used = []
   ctx.font = '11px Game,monospace'
   for (let q of [p, ...G.friends].sort((a, b) => a.slot - b.slot)) {
-    const c = partyColors[q.slot],
+    const c = G.duel ? duelColors[q.slot] : partyColors[q.slot],
       name = crownName(q.name || 'Player')
     const w = ctx.measureText(name).width / 2 + 4
     const x = clamp(q.x, w, W - w)
