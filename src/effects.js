@@ -223,14 +223,14 @@ function render() {
       )
       ctx.globalAlpha = 1
 
-      if (z.hat) drawHat(z.hat, z.x, z.y, s, time)
+      if (z.hat) drawHat(z.hat, z.x, z.y, s, time, main ? sel : z.id)
       if (z.pet) {
         const q = petPoint(z)
         paintPet(z.pet, q.x, q.y, 0.86, time)
       }
       if (main) {
         let x = clamp(p.x, 35, W - 35),
-          y = p.y - (p.hat || sel >= 18 ? 59 : 46)
+          y = p.y - (sel === 21 ? 74 : p.hat || sel >= 18 ? 59 : 46)
         if (!party && y > 33 && G.intro < 0.1) label(crownName(p.name || saved.name), x, y, 11, '#fffbd8')
         poly(
           G.duel ? duelColors[p.slot] : party ? partyColors[p.slot] : sun,
@@ -346,7 +346,7 @@ function partyLabels() {
       name = crownName(q.name || 'Player')
     const w = ctx.measureText(name).width / 2 + 4
     const x = clamp(q.x, w, W - w)
-    let y = q.y - (q.hat || q.id >= 18 ? 59 : 46)
+    let y = q.y - (q.id === 21 ? 74 : q.hat || q.id >= 18 ? 59 : 46)
     for (let k = 0; k < 4 && used.some((b) => abs(x - b.x) < w + b.w && abs(y - b.y) < 12); k++) y -= 13
     if (y < 16) y = q.y + 17 + q.slot * 11
     if (abs(y - q.y + 46) > 4) line(q.x, q.y - 40, x, y - 4, c)

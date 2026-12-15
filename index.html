@@ -5206,6 +5206,336 @@ body.versus {
   padding: 0 1.4rem 0.6rem;
 }
 
+/* The online list stays out of the way of aim, chat and pause controls. */
+#peopleTray {
+  --peopleWidth: clamp(195px, 30rem, 302px);
+  position: absolute;
+  right: 2vw;
+  top: max(11.3rem, calc(env(safe-area-inset-top) + 10rem));
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: #f1f1ff;
+  font-size: clamp(16px, 2.65rem, 24px);
+  line-height: 1.05;
+  text-shadow: 0 2px #130f26;
+  pointer-events: none;
+}
+#peopleTray :is(button, #peopleList) {
+  pointer-events: auto;
+}
+#peopleTools {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: end;
+  align-items: stretch;
+}
+#peopleHead,
+#matchAdmin {
+  padding: 0.5rem 1.4rem 0.8rem;
+  min-height: clamp(32px, 5.6rem, 54px);
+  gap: 1rem;
+}
+#peopleHead {
+  background: #211c3aec;
+  clip-path: var(--clip);
+  box-shadow:
+    inset 0 0 0 0.35rem #100e23,
+    inset 0 0 0 0.55rem #8976b5,
+    inset 0 -1rem #3e355f;
+}
+#peopleHead i {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-width: 7px;
+  min-height: 7px;
+  background: #66ffa7;
+  box-shadow: 0 0.36rem #2e8b72;
+}
+#peopleHead:after {
+  content: '−';
+  color: #cfc0fc;
+}
+#peopleHead[aria-expanded='false']:after {
+  content: '+';
+}
+#matchAdmin {
+  color: #ffe477;
+}
+#peopleList {
+  margin-top: 0.42rem;
+  width: var(--peopleWidth);
+  max-height: clamp(86px, 18rem, 170px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #141127e8;
+  border: 0.32rem solid #17142d;
+  border-top-color: #796aa7;
+  padding: 0.4rem 0.9rem;
+  scrollbar-width: thin;
+  scrollbar-color: #9f8ad9 #231d37;
+  clip-path: var(--clip);
+}
+#peopleList:empty {
+  display: none;
+}
+#peopleList,
+#peopleList * {
+  touch-action: pan-y;
+}
+#peopleList > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  white-space: nowrap;
+  padding: 0.48rem 0;
+}
+#peopleList > div + div {
+  border-top: 1px solid #ccbbfc22;
+}
+#peopleList span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#peopleList span + span {
+  color: #8deede;
+  font-size: 0.91em;
+}
+#peopleList span.fighting {
+  color: #ffaf91;
+}
+#peopleList .self span:first-child {
+  color: #ffe070;
+}
+body:has(
+    #veil:not([hidden]),
+    #tour:not([hidden]),
+    #bag:not([hidden]),
+    #transit:not([hidden]),
+    #chat.writing
+  )
+  #peopleTray {
+  display: none;
+}
+body:has(#veil:not([hidden]) :is(#ops, #liveList, #enemyStrip, #liveMap)) #chat {
+  display: none;
+}
+body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.writing) {
+  right: calc(2vw + clamp(195px, 30rem, 302px) + 1rem);
+  top: max(11.3rem, calc(env(safe-area-inset-top) + 10rem));
+}
+#modal:has(#ops) {
+  width: min(111rem, 95vw);
+  padding: 3.4rem 3rem;
+}
+#modal:has(#ops) h1 {
+  margin-bottom: 1rem;
+  font-size: 5.4rem;
+}
+#opsInfo {
+  margin: 0 auto 1.7rem;
+  color: #cec4ec;
+}
+#ops #adminResult {
+  display: block;
+  background: #18142b;
+  line-height: 1.15;
+  padding: 0.85rem 1rem;
+  margin: 0.75rem 0 1.5rem;
+  font-size: 2.9rem;
+}
+#opsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.35rem;
+}
+#opsGrid > :only-child {
+  grid-column: 1/-1;
+}
+.controlBlock {
+  padding: 1.45rem 1.35rem;
+  background: #302945;
+  box-shadow:
+    inset 0 0.35rem #54496f,
+    inset 0 -0.35rem #15112a;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  text-align: left;
+}
+.controlBlock strong {
+  font-weight: normal;
+  color: #96f5e8;
+  font-size: 3.35rem;
+}
+.controlBlock small {
+  font-size: 2.5rem;
+}
+#ops button,
+#ops input {
+  height: 6.1rem;
+  min-height: 6.1rem;
+  font-size: 2.9rem;
+  padding: 0.4rem 1.1rem 0.8rem;
+}
+#ops input {
+  background: #18142e;
+}
+#ops .row {
+  gap: 0.65rem;
+}
+#ops .row button {
+  flex: auto;
+}
+#ops .row input {
+  flex: 3;
+  min-width: 11rem;
+}
+#ops .lookup input {
+  flex: 5;
+}
+#ops [data-op='grantHelper'],
+#ops [data-op='pay'] {
+  color: #8affd0;
+}
+#ops [data-op='ban'],
+#ops [data-op='revokeHelper'] {
+  color: #ffabac;
+}
+#ops .nameGrid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  overflow: auto;
+  max-height: 18rem;
+  margin-top: 0.8rem;
+  padding: 0.4rem 0;
+  font-size: 2.6rem;
+  color: #d6cefc;
+}
+#ops .nameGrid button {
+  font-size: 2.65rem;
+  margin: 0;
+  min-height: 4.9rem;
+  height: auto;
+  color: #fff1a6;
+}
+#ops #staffMembers {
+  justify-content: start;
+  max-height: 10rem;
+}
+#ops .nameGrid button:focus {
+  border-color: #fff37b;
+}
+#modal:has(#opsGrid > :only-child) {
+  width: min(70rem, 94vw);
+}
+@media (max-aspect-ratio: 1.24) {
+  #opsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #modal:has(#ops) {
+    width: min(80rem, 96vw);
+    padding: 4rem 1.6rem;
+  }
+  #ops button,
+  #ops input {
+    font-size: min(2.95rem, 4.9vw);
+    padding-inline: 1.7vw;
+  }
+  #ops .row input {
+    min-width: 20vw;
+  }
+  #ops .controlBlock {
+    padding-inline: 1rem;
+  }
+  #ops #adminResult,
+  .controlBlock small,
+  #opsInfo {
+    font-size: min(2.9rem, 5vw);
+  }
+  #ops .nameGrid button {
+    font-size: min(2.7rem, 5.2vw);
+  }
+}
+@media (max-aspect-ratio: 1.12) {
+  body:has(#hud:not([hidden])) #peopleTray {
+    top: 16rem;
+  }
+  body:has(#hud:not([hidden])):has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden])))
+    #chat:not(.writing) {
+    top: 16rem;
+  }
+}
+@media (max-width: 680px), (max-height: 470px), (max-aspect-ratio: 0.86) {
+  #peopleTray {
+    --peopleWidth: min(230px, 60vw);
+    font-size: 16px;
+  }
+  #peopleHead,
+  #matchAdmin {
+    min-height: 33px;
+    padding: 5px 8px 7px;
+    gap: 6px;
+  }
+  #peopleTools {
+    gap: 2px;
+  }
+  body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.writing) {
+    left: 2vw;
+    right: auto;
+    align-items: flex-start;
+    max-width: 46vw;
+  }
+  body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.writing) #chats {
+    align-self: flex-start;
+  }
+  body:has(#peopleList:not([hidden])) #chat:not(.writing) #chats {
+    display: none;
+  }
+  #peopleList > div {
+    padding: 4px 0;
+  }
+}
+@media (max-width: 500px) {
+  #peopleTray {
+    top: 16.3rem;
+  }
+  body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat.lobbyTalk:not(.writing) {
+    top: 16.3rem;
+  }
+  #peopleList {
+    max-height: 14rem;
+  }
+  #modal:has(#ops) h1 {
+    font-size: 8vw;
+  }
+}
+#ops .controlBlock .row:has(#amount) {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+}
+#ops #amount {
+  grid-column: 1/-1;
+  width: 100%;
+}
+#ops input[type='number'] {
+  appearance: textfield;
+}
+#ops input::-webkit-inner-spin-button {
+  appearance: none;
+}
+#peopleList {
+  max-height: clamp(86px, 18rem, 170px);
+}
+#peopleList:focus-visible {
+  outline: solid 2px #9f8ad9;
+}
+
 </style></head><body>
 <canvas id="view"></canvas>
 <main id="home"><div id="welcome">
@@ -5227,7 +5557,8 @@ body.versus {
 <nav id="dock"></nav></section></main>
 <div id="transit" role="status" hidden><div id="track"></div><div id="speedLines"></div><div id="train"><div id="runner"></div><strong id="route"></strong><div id="line"></div></div></div>
 <div id="hud" hidden></div><section id="veil" hidden><div class="panel pixel" role="dialog" aria-modal="true" id="modal"></div></section>
-<div id="broadcast" role="status" class="pixel" hidden><em>👑 jasem</em><span id="bulletin"></span><button id="hideNews" aria-label="Dismiss">×</button></div><span id="watchIndicator" hidden>Owner watching</span><aside id="chat" hidden>
+<div id="broadcast" role="status" class="pixel" hidden><em>👑 jasem</em><span id="bulletin"></span><button id="hideNews" aria-label="Dismiss">×</button></div><span id="watchIndicator" hidden>Owner watching</span><aside id="peopleTray" hidden aria-label="Online players"><div id="peopleTools"><button class="pixel" id="matchAdmin" hidden>Admin</button><button id="peopleHead" aria-expanded="true" aria-controls="peopleList"><i></i><span id="peopleCount">Connecting…</span></button></div><div id="peopleList" tabindex="0" aria-label="Players and locations"></div></aside>
+<aside id="chat" hidden>
 <div id="chatTop"><button id="chatHead" type="button" aria-expanded="false" aria-controls="typing chats"><span id="channel">Party chat</span><span id="chatBadge" hidden></span><kbd>/</kbd></button><button id="chatFold" type="button" aria-label="Hide message previews" title="Hide message previews" hidden>−</button><button id="chatMute" type="button">Mute</button><button id="exitChat" class="dismiss pixel square" type="button" title="Close chat" aria-label="Close chat"></button></div><div id="chats" role="log" aria-live="polite" hidden></div>
 <button id="latestChat" type="button" hidden>↓ New messages</button><form id="typing" hidden autocomplete="off"><input id="words" aria-label="Chat message" maxlength="120" placeholder="Message your party…" autocomplete="off"><button>Send</button></form>
 </aside>
@@ -6026,6 +6357,7 @@ function fringe(id) {
   }
 }
 function person(id, t, run, blink) {
+  if (id === 21) return quasarBody(t, run, blink)
   if (id >= 18) return spiritBody(id, t, run, blink)
   return sprite('h' + [id, t, +run, +blink], 50, 50, () => {
     let h = heroes[id],
@@ -6130,7 +6462,8 @@ function hero(
     blink = (t + 0.13 * id) % 3.1 < 0.13,
     bob = run ? [0, 1, 2, 1, 0, 1, 2, 1][f] : f < 4 ? 0 : 1
   let yy = y - bob * s
-  if (id >= 18) spiritGlow(id, x, yy, s, time)
+  if (id === 21) starDisk(x, yy - 27 * s, s, time, 0)
+  else if (id >= 18) spiritGlow(id, x, yy, s, time)
   stamp(person(id, f, run, blink), x, yy, s, dir)
   if (skin && sets[skin - 1]) {
     const u = x + dir * 14 * s * cos(angle),
@@ -6501,15 +6834,16 @@ function drawHome() {
     let a = max(0, sin(time * 2 + phase))
     if (a > 0.3) star(cx + x * ls, ly + v * ls, round(a * 3), '#fffde2')
   }
-  for (let i = 0; i < 3; i++) {
+  const shown = min(3, heroes.length - pageIndex * 3)
+  for (let i = 0; i < shown; i++) {
     let id = pageIndex * 3 + i,
       on = sel === id,
-      x = cx + (i - 1) * step,
+      x = cx + (i - (shown - 1) / 2) * step,
       f = i === 2 ? -1 : 1
     let mix = clamp((time - changed) * 5.2, 0, 1),
       ease = mix * mix * (3 - 2 * mix),
       weight = (on ? ease : 0) + (id === lastSel ? 1 - ease : 0)
-    let sz = s * (0.88 + 0.2 * weight) * (mobile ? 0.97 : 1),
+    let sz = (id === 21 ? 0.76 : 1) * s * (0.88 + 0.2 * weight) * (mobile ? 0.97 : 1),
       w = round(min(step * 0.462, sz * 25)),
       c = heroes[id].color
     let lift = on ? round(4 * sin(mix * 3.142) + 1.6 * sin(time * 3)) : 1
@@ -6528,7 +6862,7 @@ function drawHome() {
         box(u, y - 3 - t * 44, 1.3, 2, '#ffea4e')
         ctx.globalAlpha = 1
       }
-      let y1 = y - 42 * sz - 10 - lift + round(sin(time * 4) * 1.6)
+      let y1 = y - (id === 21 ? 58 : 42) * sz - 10 - lift + round(sin(time * 4) * 1.6)
       for (let j = 0; j < 3; j++) {
         let q = [ink, sun, '#fff889'][j]
         for (let k = 0; k < 6 - j; k++) box(x - 7 + k + j, y1 + k + j, 15 - k * 2 - j * 2, [6, 4, 1][j], q)
@@ -7082,10 +7416,19 @@ const premium = [
     '#fffcef',
     25000000,
   ],
+  [
+    'Quasar',
+    'Galaxy Collision',
+    'Two galaxies spin across the map. Their beam slows and damages zombies. When the galaxies collide, they hit every zombie and clear enemy shots.',
+    '#9c87ff',
+    '#482491',
+    '#66ffff',
+    100000000,
+  ],
 ]
 for (let [i, h] of heroes.entries()) Object.assign(h, { price: 0, bonus: 0, base: i })
 for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries()) {
-  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2][i]
+  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1][i]
   heroes.push({
     ...heroes[base],
     name,
@@ -7096,12 +7439,13 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     light,
     price,
     base,
-    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120][i],
+    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175][i],
   })
 }
 Object.assign(heroes[18], { gun: 'Ice shard', cd: 0.21, atk: 26 })
 Object.assign(heroes[19], { gun: 'Firebrand', cd: 0.14, atk: 18 })
 Object.assign(heroes[20], { gun: 'Sunstar', cd: 0.24, atk: 33 })
+Object.assign(heroes[21], { gun: 'Pulsar', cd: 0.2, atk: 36 })
 /* SIM END */
 const rosterPages = ceil(heroes.length / 3)
 const fmt = (n) => Number(n).toLocaleString('en-US')
@@ -7120,7 +7464,7 @@ saved.collection ??= {
 }
 const owns = (id) => account().owned.includes(id)
 function showRoster() {
-  let ids = [0, 1, 2].map((n) => pageIndex * 3 + n)
+  let ids = [0, 1, 2].map((n) => pageIndex * 3 + n).filter((id) => heroes[id])
   html(
     'select',
     ids
@@ -7165,13 +7509,24 @@ function chooseHero(i) {
 function portrait(id, scale = 1) {
   if (id >= 18) {
     const wide = scale > 1
-    const frame = surface(wide ? 112 : 68, wide ? 70 : 58)
-    frame.style.width = scale * (wide ? 19 : 13) + 'rem'
+    const frame =
+      id === 21 ? surface(wide ? 146 : 111, wide ? 97 : 78) : surface(wide ? 112 : 68, wide ? 70 : 58)
+    frame.style.width = scale * (wide ? (id === 21 ? 22 : 19) : 13) + 'rem'
     function paint() {
       const old = ctx
       target(frame)
       ctx.clearRect(0, 0, frame.width, frame.height)
-      hero(id, frame.width / 2, frame.height - 6, wide ? 1.1 : 0.94, time + id, 1, false, 0.12, 0)
+      hero(
+        id,
+        frame.width / 2,
+        frame.height - 6,
+        id === 21 ? (wide ? 1.22 : 0.95) : wide ? 1.1 : 0.94,
+        time + id,
+        1,
+        false,
+        0.12,
+        0,
+      )
       ctx = old
       if (wide)
         requestAnimationFrame(() => {
@@ -8045,7 +8400,11 @@ function drawAura(id, x, y, s, t) {
 }
 
 // Pixel accessories use the same origin as the character's feet.
-function drawHat(i, x, y, s, t) {
+function drawHat(i, x, y, s, t, wearer = sel) {
+  if (wearer === 21) {
+    y -= 9 * s
+    s *= 1.2
+  }
   if (!hatLevels[i - 1] && i !== 1 && i !== 2) return
   ctx.save()
   ctx.translate(screenPixel(x), screenPixel(y - 34 * s))
@@ -8902,8 +9261,8 @@ function refreshBag() {
         ctx.restore()
       }
       drawAura(inventory.aura, 56, 78, 1.28, time)
-      hero(sel, 56, 78, 1.45, time, 1, false, 0.16, 0, 0, inventory.skin)
-      if (inventory.hat) drawHat(inventory.hat, 56, 78, 1.45, time)
+      hero(sel, 56, 78, sel === 21 ? 1.12 : 1.45, time, 1, false, 0.16, 0, 0, inventory.skin)
+      if (inventory.hat) drawHat(inventory.hat, 56, 78, sel === 21 ? 1.12 : 1.45, time)
       if (inventory.pet) paintPet(inventory.pet, 21, 74, 1, time)
       ctx = before
     }
@@ -10054,6 +10413,211 @@ function aimLamp(q, x, y) {
   if (x || y) faceDir(q, atan2(y, x))
 }
 
+// Quasar's two orbiting galaxies share one clock with the server. All the
+// stars, dust, lens flares and beam trails are drawn locally.
+/* SIM START */
+function binaryOrbit(t, dir) {
+  const a = (dir || 1) * (t * 1.27 + t * t * 0.09),
+    r = clamp((6.25 - t) / 1.8, 0, 1)
+  return { x: W * 0.405 * r * cos(a), y: H * 0.377 * r * sin(a) }
+}
+function galaxyPulse(d) {
+  const t = p.powerAge,
+    x = W / 2,
+    y = H / 2
+  p.pulse = 0.12
+  if (t >= 6.25) {
+    if (!p.nova) {
+      p.nova = true
+      for (const s of G.shots) if (s.enemy) s.life = 0
+      explode(x, y, hypot(W, H) * 0.55, 320 * d, '#a977ff')
+      shock(x, y, 130, '#77fcff')
+      G.shake = 4
+      fx('boom')
+    }
+    return
+  }
+  const v = binaryOrbit(t, p.powerDir),
+    length = max(1, v.x * v.x + v.y * v.y)
+  for (const z of G.zs) {
+    if (z.hp <= 0) continue
+    const dx = z.x - x,
+      dy = z.y - y
+    const k = clamp((dx * v.x + dy * v.y) / length, -1, 1)
+    const core = min(hypot(dx - v.x, dy - v.y), hypot(dx + v.x, dy + v.y)) < z.r + 52
+    if (!core && hypot(dx - v.x * k, dy - v.y * k) > z.r + 15) continue
+    z.slow = max(z.slow || 0, 0.8)
+    damage(z, (core ? 79 : 46) * d)
+  }
+}
+/* SIM END */
+function quasarBody(f, run, blink) {
+  return sprite('quasar' + [f, run, blink], 76, 66, () => {
+    const a = (f * TAU) / 8,
+      b = round(sin(a) * 2),
+      ice = '#74fcff',
+      violet = '#9c78ff',
+      pink = '#ff77e0',
+      gold = '#ffca69'
+    for (const s of [-1, 1]) {
+      ctx.save()
+      ctx.scale(s, 1)
+      // A split mantle of stars and two floating pauldrons.
+      poly('#46278f', 0, -32, 21, -24, 31, -5 + b, 17, -10, 15, -1, 0, -12)
+      poly('#895af2', 7, -22, 22, -20, 31, -5 + b, 15, -13)
+      line(20, -20, 30, -7 + b, s === 1 ? ice : pink, 2)
+      star(18, -16, 2, white)
+      box(3, -12, 10, 10, '#171842')
+      box(5, -9, 9, 6, '#6243b0')
+      box(6, -5, 9, 3, ice)
+      poly('#181342', 12, -19, 16, -33, 22, -38 + b, 29, -26, 25, -17)
+      poly('#7851dc', 14, -24, 21, -36 + b, 28, -26, 23, -21)
+      poly(s === 1 ? ice : pink, 15, -27, 21, -36 + b, 25, -30, 21, -31)
+      line(16, -22, 26, -27, gold, 2)
+      const h = round(sin(a + s) * (run ? 4 : 2))
+      ctx.translate(0, h)
+      box(18, -21, 10, 12, '#1a1b53')
+      box(19, -19, 10, 8, '#7550c0')
+      box(20, -18, 8, 3, s === 1 ? ice : pink)
+      box(19, -12, 8, 2, '#352368')
+      ctx.restore()
+    }
+    poly('#24245f', -16, -28, 16, -28, 11, -9, 0, -5, -11, -9)
+    for (const side of [-1, 1]) {
+      line(0, -12, side * 13, -21, violet, 3)
+      line(0, -14, side * 12, -22, gold, 2)
+    }
+    // Helmet, black glass face, luminous eyes and crown stone.
+    oval(0, -35, 19, 16, '#322c79')
+    oval(-1, -37, 17, 14, '#8156d6')
+    oval(-2, -39, 14, 11, '#b582ff')
+    oval(1, -33, 16, 12, '#131338')
+    oval(1, -34, 15, 10, '#080924')
+    for (const s of [-1, 1]) {
+      ctx.save()
+      ctx.scale(s, 1)
+      poly('#50309f', 0, -39, 12, -45, 23, -54 - b, 19, -37, 12, -29, 12, -39, 0, -34)
+      poly(s === 1 ? ice : pink, 1, -39, 14, -45, 23, -54 - b, 18, -42, 10, -37)
+      line(0, -38, 16, -43, gold, 2)
+      line(17, -40, 21, -49, white)
+      line(12, -29, 7, -23, violet, 2)
+      if (blink) line(4, -31, 10, -32, ice)
+      else {
+        poly(s === 1 ? ice : pink, 3, -32, 12, -36, 9, -29, 5, -28)
+        line(5, -32, 10, -34, white, 2)
+      }
+      star(12, -46, 2, white)
+      ctx.restore()
+    }
+    poly(gold, 0, -52, 6, -43, 0, -34, -6, -43)
+    poly('#2d60f4', 0, -50, 4, -43, 0, -37, -4, -43)
+    star(0, -44, 3, ice)
+    star(0, -44, 1, white)
+    star(0, -18, 5, pink)
+    star(0, -18, 3, white)
+    box(-4, -24, 1, 1, white)
+    box(6, -26, 1, 1, '#afaaff')
+  })
+}
+const quasarAtlas = new Map()
+function starDisk(x, y, s, t, style) {
+  const f = floor(t * 18) % 40,
+    key = style * 40 + f
+  if (!quasarAtlas.has(key))
+    quasarAtlas.set(
+      key,
+      make(150, 114, () => {
+        const a = (f * TAU) / 40,
+          hero = style === 0,
+          c = style === 1 ? '#44efff' : '#ff53dd'
+        ctx.translate(75, 57)
+        glow(0, 0, 58, '#7633fad1')
+        glow(0, 0, 39, c + 'ad')
+        // Rotate three spiral arms around a tilted accretion disk.
+        for (let i = 0; i < 3; i++) {
+          for (let j = 0; j < 39; j++) {
+            const u = (i * TAU) / 3 + a + j * 0.082,
+              r = 6 + j * 1.33
+            const px = r * cos(u),
+              py = r * sin(u) * 0.63 - px * 0.4
+            const shade = [c, '#9776ff', '#69eaff'][i]
+            box(px - 4, py - 3, 8, 7, shade + '32')
+            box(px, py, 3, 2, j % 7 ? shade : white)
+            if (j % 7 === 0) star(px, py + sin(i + j) * 7, j % 2 ? 2 : 3, white)
+          }
+        }
+        for (const side of [-1, 1]) {
+          ctx.save()
+          ctx.rotate(side * 0.45)
+          ring(0, 0, 56, side === 1 ? '#eb83ff' : '#77faff', 0.36)
+          const u = a + side * 2,
+            X = 56 * cos(u),
+            Y = 20 * sin(u)
+          oval(X, Y, 6, 6, '#371a64')
+          oval(X, Y - 1, 5, 5, side === 1 ? '#ff60d2' : '#36bdff')
+          line(X - 8, Y + 2, X + 8, Y - 2, '#ffeeaa', 2)
+          star(X - 2, Y - 3, 2, white)
+          ctx.restore()
+        }
+        if (!hero) {
+          ring(0, 0, 16, c, 1, 3)
+          oval(0, 0, 14, 14, '#10072e')
+          ring(0, 0, 14, white, 1, 2)
+          line(-24, 5, 24, -6, c, 3)
+          star(0, 0, 8, white)
+        }
+      }),
+    )
+  blit(quasarAtlas.get(key), x - 75 * s, y - 57 * s, s)
+}
+function drawGalaxies(q, t) {
+  const x = W / 2,
+    y = H / 2
+  if (t < 6.25) {
+    const v = binaryOrbit(t, q.powerDir)
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(atan2(v.y, v.x))
+    const r = hypot(v.x, v.y)
+    for (const [h, c] of [
+      [29, '#7541ff35'],
+      [13, '#f952ed69'],
+      [5, '#73eaff'],
+      [2, white],
+    ])
+      box(-r, -h / 2, 2 * r, h, c)
+    for (let i = 0; i < 14; i++)
+      star(r * (2 * ((i / 14 + t * 0.75) % 1) - 1), sin(i + t * 6) * 10, 2, white)
+    ctx.restore()
+    const s = min(1, t * 3) * (1 + 0.09 * sin(t * 6))
+    starDisk(x + v.x, y + v.y, s, t, 1)
+    starDisk(x - v.x, y - v.y, s, t, 2)
+  } else {
+    const r = clamp((t - 6.25) / 1.75, 0, 1),
+      d = hypot(x, y)
+    ctx.save()
+    ctx.globalAlpha *= 1 - r
+    glow(x, y, 180, '#b548ffdd')
+    for (let i = 0; i < 28; i++) {
+      const a = (i * TAU) / 28 + t * 0.37
+      const l = (0.09 + r) * (i % 2 ? 0.67 : 1) * d
+      line(
+        x + cos(a) * l * 0.68,
+        y + sin(a) * l * 0.68,
+        x + cos(a) * l,
+        y + sin(a) * l,
+        i % 2 ? '#ff9bfd' : '#75faff',
+        2,
+      )
+      star(x + cos(a) * l, y + sin(a) * l, 4, white)
+    }
+    ring(x, y, (0.08 + r) * d, '#cd94ff', 1, 3)
+    ring(x, y, (0.1 + r) * d, '#90fffe', 1, 2)
+    starDisk(x, y, 1.5 + r, t, 2)
+    ctx.restore()
+  }
+}
+
 // Elemental spirits are floating crystals and living fire. The sprite cache
 // holds eight poses and a blink for each one. Cosmetic hats use y = -34.
 function shard(x, y, h, w, lean = 0) {
@@ -10307,6 +10871,7 @@ function beginSpiritPower() {
   }
 }
 function spiritPulse(d) {
+  if (sel === 21) return galaxyPulse(d)
   const a = p.powerAge
   const key = p.slot
   if (sel === 18) {
@@ -10380,6 +10945,7 @@ function heavenLight(x, y, l) {
   pinions(x, y - 15, 0.53, 4 * l)
 }
 function spiritTalent(q, t) {
+  if (q.id === 21) return drawGalaxies(q, t)
   if (q.id === 18) {
     const x = iceFront(t),
       side = t < 2.8 ? 1 : -1
@@ -10441,6 +11007,16 @@ function elementalShot(s, x, y) {
   const n = hypot(s.vx, s.vy) || 1,
     u = s.vx / n,
     v = s.vy / n
+  if (s.element === 21) {
+    glow(x, y, 18, '#954affcc')
+    for (let i = 0; i < 5; i++) {
+      const k = sin(time * 20 + i) * i
+      star(x - u * i * 5 - v * k, y - v * i * 5 + u * k, 4 - floor(i * 0.75), i % 2 ? '#ff58ed' : '#58eeff')
+    }
+    ring(x, y, 5, '#ed93ff', 0.8, 2)
+    star(x, y, 4, white)
+    return
+  }
   const ice = s.element === 18,
     fire = s.element === 19,
     c = heroes[s.element].color
@@ -10812,7 +11388,7 @@ function castSpecial() {
   p.energy = 0
   p.pulse = 0
   p.powerAge = 0
-  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8][sel]
+  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8][sel]
   // The charge meter stays empty for the entire lockout.
   p.nextPower = G.total + 15
   p.cx = p.x
@@ -14494,14 +15070,14 @@ function render() {
       )
       ctx.globalAlpha = 1
 
-      if (z.hat) drawHat(z.hat, z.x, z.y, s, time)
+      if (z.hat) drawHat(z.hat, z.x, z.y, s, time, main ? sel : z.id)
       if (z.pet) {
         const q = petPoint(z)
         paintPet(z.pet, q.x, q.y, 0.86, time)
       }
       if (main) {
         let x = clamp(p.x, 35, W - 35),
-          y = p.y - (p.hat || sel >= 18 ? 59 : 46)
+          y = p.y - (sel === 21 ? 74 : p.hat || sel >= 18 ? 59 : 46)
         if (!party && y > 33 && G.intro < 0.1) label(crownName(p.name || saved.name), x, y, 11, '#fffbd8')
         poly(
           G.duel ? duelColors[p.slot] : party ? partyColors[p.slot] : sun,
@@ -14617,7 +15193,7 @@ function partyLabels() {
       name = crownName(q.name || 'Player')
     const w = ctx.measureText(name).width / 2 + 4
     const x = clamp(q.x, w, W - w)
-    let y = q.y - (q.hat || q.id >= 18 ? 59 : 46)
+    let y = q.y - (q.id === 21 ? 74 : q.hat || q.id >= 18 ? 59 : 46)
     for (let k = 0; k < 4 && used.some((b) => abs(x - b.x) < w + b.w && abs(y - b.y) < 12); k++) y -= 13
     if (y < 16) y = q.y + 17 + q.slot * 11
     if (abs(y - q.y + 46) > 4) line(q.x, q.y - 40, x, y - 4, c)
@@ -15968,6 +16544,10 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault()
     return
   }
+  if (!$('veil').hidden && ($('ops') || $('liveList') || $('enemyStrip') || $('liveMap'))) {
+    if (e.code === 'Escape' && backAction) backAction()
+    return
+  }
   if (chatKey(e)) return
   if (e.target.tagName === 'INPUT' && e.code !== 'Escape') return
   if (isGuest() && !$('veil').hidden && e.code !== 'Escape') return
@@ -15987,7 +16567,8 @@ window.addEventListener('keydown', (e) => {
     if (e.target === $('username') || !$('veil').hidden) return
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
       e.preventDefault()
-      select(((sel + (e.code === 'ArrowLeft' ? 2 : 1)) % 3) + pageIndex * 3)
+      const n = min(3, heroes.length - pageIndex * 3)
+      select(((sel + (e.code === 'ArrowLeft' ? n - 1 : 1)) % n) + pageIndex * 3)
     }
     if (e.code === 'Enter' && e.target === document.body) $('join').requestSubmit()
     return
@@ -18563,90 +19144,190 @@ function banScreen(data) {
 function adminCall(action, extra = {}) {
   return callServer('admin', { action, ...extra })
 }
+function closeControls() {
+  if (scene === 'paused' && !party) resume()
+  else closeModal()
+}
 function adminPanel() {
-  if (!ownerHere) return
+  if (!ownerHere && !helperHere) return
+  if (chatOpen) chatClose(true)
+  resetInput()
+  if (realMatch() && !party && scene !== 'paused') {
+    if (scene === 'shopping') closeShop()
+    G.resumeScene = scene
+    scene = 'paused'
+    stopVoices()
+  }
+  const owner = ownerHere
+  const banner = owner ? '👑 CONTROL ROOM' : 'HELPER DESK'
+  const player =
+    '<div class="row lookup"><input class="pixel entry" placeholder="Type a username" maxlength="14" aria-label="Target player" id="who" autocomplete="off" autocorrect="off" spellcheck="false" aria-controls="suggestList"><button class="pixel" id="findOnline">Online</button><button class="pixel" data-op="inspect">Stats</button></div><div id="suggestList" class="nameGrid" hidden></div><div hidden class="nameGrid" id="playersOnline"></div>'
+  const tools = owner
+    ? `<section class="controlBlock"><strong>Trophies</strong><div class="row"><input class="pixel entry" placeholder="Amount" type="number" min="0" step="1" aria-label="Amount" id="amount"><button class="pixel" data-op="pay">Give ${ticket()}</button><button class="pixel" data-op="remove">Remove</button><button class="pixel" data-op="set">Set total</button></div></section>`
+    : ''
+  const moderation = `<section class="controlBlock"><strong>${owner ? 'Moderation' : 'Chat · 5 minutes max'}</strong>
+  <div class="row"><input class="pixel entry" id="minutes" placeholder="Minutes" type="number" min="1" max="${owner ? 525600 : 5}" aria-label="Minutes"><button class="pixel" data-op="mute">Mute chat</button><button class="pixel" data-op="unmute">${owner ? 'Unmute' : 'Undo my mute'}</button></div>
+  ${owner ? '<div class="row"><input class="pixel entry" id="reason" placeholder="Ban reason" aria-label="Reason" maxlength="140"><button class="pixel" data-op="ban">Timed ban</button><button class="pixel" data-op="unban">Unban</button></div>' : '<small>Use short mutes for chat spam. You can undo your own mutes.</small>'}</section>`
+  const roles = owner
+    ? `<section class="controlBlock"><strong>Helpers</strong><small>Helpers can look up stats and mute chat for up to 5 minutes.</small>
+    <div class="row"><button class="pixel" data-op="grantHelper">Add helper</button><button class="pixel" data-op="revokeHelper">Remove helper</button></div><div id="staffMembers" class="nameGrid"></div></section>`
+    : ''
+  const server = owner
+    ? `<section class="controlBlock"><strong>Server</strong><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><button class="pixel" id="liveNow">${realMatch() ? 'Watch matches' : 'Join / Watch'}</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
+    : ''
+  const state =
+    saveStorage === 'device'
+      ? 'Browser saves only · Rankings and roles reset on restart.'
+      : 'Shared saves connected'
   modal(
-    '<h1>👑 CONTROL ROOM</h1><div id="ops" class="stack"><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><input class="pixel entry" placeholder="Username" maxlength="14" aria-label="Target player" id="who"><input class="pixel entry" placeholder="Amount" type="number" min="0" step="1" aria-label="Amount" id="amount"></div><div class="row"><button class="pixel" data-op="pay">Give ' +
-      ticket() +
-      '</button><button class="pixel" data-op="remove">Remove</button><button class="pixel" data-op="set">Set total</button></div><div class="row"><input class="pixel entry" id="reason" placeholder="Reason" aria-label="Reason" maxlength="140"><input class="pixel entry" id="minutes" placeholder="Minutes" type="number" min="1" max="525600" aria-label="Minutes"></div><div class="row"><button class="pixel" data-op="ban">Ban for time</button><button class="pixel" data-op="unban">Unban</button></div><div class="row"><button class="pixel" data-op="mute">Mute chat</button><button class="pixel" data-op="unmute">Unmute</button></div><div class="row"><button class="pixel" id="findOnline">Online players</button><button class="pixel" data-op="inspect">Player stats</button></div><div hidden id="playersOnline"></div><em id="adminResult" role="status"></em><div class="row"><button class="pixel" id="liveNow">Join / Watch</button><button id="sendHorde" class="pixel gold">Spawn zombies</button></div></div>',
-    closeModal,
-    true,
+    `<h1>${banner}</h1><div id="ops"><small id="opsInfo">${party?.playing ? 'Your match is still live.' : owner ? state : 'Find a player by name.'}</small>${player}<em id="adminResult" role="status">Select a player to get started</em><div id="opsGrid">${tools}${moderation}${roles}${server}</div></div>`,
+    closeControls,
+    owner,
   )
-  const output = $('adminResult')
+  const output = $('adminResult'),
+    field = $('who'),
+    box = $('playersOnline'),
+    list = $('suggestList')
+  let timer,
+    seq = 0
+  function names(el, items, empty) {
+    el.replaceChildren()
+    el.hidden = false
+    if (!items.length) el.textContent = empty
+    for (const item of items) {
+      const name = item.name || item
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'pixel'
+      btn.textContent = crownName(name) + (item.place ? ' · ' + item.place : '')
+      btn.onclick = () => pick(name)
+      el.append(btn)
+    }
+  }
+  async function loadStaff() {
+    if (!owner) return
+    const el = $('staffMembers')
+    try {
+      const r = await adminCall('staff')
+      if (el.isConnected) names(el, r.names, 'No helpers yet')
+    } catch (e) {
+      el.textContent = e.message
+    }
+  }
+  function pick(name) {
+    field.value = name
+    ++seq
+    list.hidden = box.hidden = true
+    run('inspect', { target: name })
+  }
+  field.oninput = () => {
+    const turn = ++seq,
+      prefix = field.value.trim()
+    clearTimeout(timer)
+    list.hidden = box.hidden = true
+    output.textContent = 'Select a player to get started'
+    if (!prefix) return
+    timer = setTimeout(async () => {
+      try {
+        const r = await adminCall('suggest', { prefix })
+        if (turn === seq && list.isConnected) names(list, r.names, 'No matching players')
+      } catch (e) {
+        if (turn === seq) output.textContent = e.message
+      }
+    }, 105)
+  }
+  field.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      if (!list.hidden && list.querySelector('button')) list.querySelector('button').click()
+      else if (field.value.trim()) pick(field.value.trim())
+    }
+    if (e.key === 'ArrowDown' && !list.hidden) {
+      e.preventDefault()
+      list.querySelector('button')?.focus()
+    }
+  }
   async function run(action, body) {
+    const turn = ++seq
+    list.hidden = box.hidden = true
+    output.textContent = 'Checking…'
     try {
       const res = await adminCall(action, body)
+      if (!output.isConnected) return
+      if (['grantHelper', 'revokeHelper'].includes(action)) loadStaff()
+      if (['pay', 'remove', 'set'].includes(action)) publishTotals()
+      if (turn !== seq) return
+      const target = body.target
       if (action === 'inspect') {
         output.textContent =
-          body.target +
-          ' • Wave ' +
+          target +
+          ' · ' +
+          res.role +
+          ' · W' +
           res.wave +
-          ' • ' +
+          ' · ' +
           fmt(res.kills) +
-          ' kills • 🏆 ' +
+          ' kills · 🏆 ' +
           fmt(res.balance) +
-          (res.muted ? ' • Muted ' + res.muted + ' min' : '') +
-          (res.banned ? ' • Banned ' + res.banned + ' min' : '')
-        return
-      }
-      if (action === 'mute' || action === 'unmute') {
+          (res.muted ? ' · Muted ' + res.muted + 'm' : '') +
+          (res.banned ? ' · Banned ' + res.banned + 'm' : '')
+      } else if (action === 'broadcast') {
+        output.textContent = 'Message sent.'
+        $('newsText').value = ''
+      } else if (res.helper != null) {
+        output.textContent = target + (res.helper ? ' is now a helper.' : ' is now a regular player.')
+      } else if (res.balance != null) output.textContent = target + ' · 🏆 ' + fmt(res.balance)
+      else
         output.textContent =
-          body.target + (action === 'mute' ? ' muted for ' + body.amount + ' min' : ' can chat again')
-        return
-      }
-      output.textContent =
-        action === 'broadcast'
-          ? 'Message sent.'
-          : body.target +
-            ' • ' +
-            (res.balance !== undefined
-              ? 'New balance ' + fmt(res.balance)
-              : action === 'ban'
-                ? 'Banned for ' + body.amount + ' min'
-                : 'Ban lifted')
-      publishTotals()
+          target +
+          ' · ' +
+          {
+            mute: 'Muted for ' + body.amount + ' min',
+            unmute: 'Chat restored',
+            ban: 'Banned for ' + body.amount + ' min',
+            unban: 'Ban lifted',
+          }[action]
     } catch (e) {
-      output.textContent = e.message
+      if (turn === seq) output.textContent = e.message
     }
   }
   $('findOnline').onclick = async () => {
-    const box = $('playersOnline')
+    const turn = ++seq
+    list.hidden = true
     if (!box.hidden) {
       box.hidden = true
       return
     }
     try {
-      const { people } = await adminCall('online')
-      box.replaceChildren()
-      box.hidden = false
-      for (const q of people) {
-        const btn = document.createElement('button')
-        btn.className = 'pixel'
-        btn.textContent = crownName(q.name) + (q.playing ? ' • In game' : ' • Lobby')
-        btn.onclick = () => {
-          $('who').value = q.name
-          box.hidden = true
-          run('inspect', { target: q.name })
-        }
-        box.append(btn)
-      }
+      const r = await adminCall('online')
+      if (turn === seq) names(box, r.people, 'Nobody online')
     } catch (e) {
       output.textContent = e.message
     }
   }
-  $('sendAll').onclick = () => run('broadcast', { text: $('newsText').value })
-  for (const btn of document.querySelectorAll('[data-op]'))
+  for (const btn of $('ops').querySelectorAll('[data-op]'))
     btn.onclick = () => {
-      const op = btn.dataset.op
-      const field = $(['ban', 'mute'].includes(op) ? 'minutes' : 'amount')
-      if (!field.value && !['unban', 'unmute', 'inspect'].includes(op)) {
-        output.textContent = 'Enter ' + field.placeholder.toLowerCase()
+      const action = btn.dataset.op,
+        target = field.value.trim()
+      const value = $(['ban', 'mute'].includes(action) ? 'minutes' : 'amount')
+      if (!isTag(target)) {
+        output.textContent = 'Choose a username first.'
+        field.focus()
         return
       }
-      run(op, { target: $('who').value, amount: +field.value, text: $('reason').value })
+      if (['pay', 'remove', 'set', 'ban', 'mute'].includes(action) && !value.value) {
+        output.textContent = 'Enter ' + value.placeholder.toLowerCase()
+        value.focus()
+        return
+      }
+      run(action, { target, amount: +value?.value || 0, text: $('reason')?.value || '' })
     }
-  $('liveNow').onclick = spectateMenu
-  $('sendHorde').onclick = spawnMenu
+  if (owner) {
+    $('sendAll').onclick = () => run('broadcast', { text: $('newsText').value })
+    $('liveNow').onclick = spectateMenu
+    $('sendHorde').onclick = spawnMenu
+    loadStaff()
+  }
 }
 async function spawnMenu() {
   modal(
@@ -18761,7 +19442,11 @@ function chooseHorde(q) {
 }
 async function spectateMenu() {
   modal(
-    '<h1>LIVE MATCHES</h1><p>Join a live survival wave or watch from the sidelines.</p><div id="liveList" class="stack"></div><div class="row"><button id="refreshLive" class="pixel">Refresh</button><button class="pixel" id="toPanel">Back</button></div>',
+    '<h1>LIVE MATCHES</h1><p>' +
+      (realMatch()
+        ? 'Return to the lobby to join another match.'
+        : 'Join a live survival wave or watch from the sidelines.') +
+      '</p><div id="liveList" class="stack"></div><div class="row"><button id="refreshLive" class="pixel">Refresh</button><button class="pixel" id="toPanel">Back</button></div>',
     adminPanel,
   )
   $('toPanel').onclick = adminPanel
@@ -18783,7 +19468,7 @@ async function spectateMenu() {
       btn.textContent = 'Watch'
       btn.onclick = () => watchGame(q.name)
       row.append(who, btn)
-      if (q.runKey) {
+      if (q.runKey && !realMatch() && !party) {
         const join = document.createElement('button')
         join.className = 'pixel gold'
         join.textContent = 'Join'
@@ -18908,9 +19593,9 @@ function watchGame(name) {
             if (!heroes[i]) continue
             drawAura(aura, x, y, 0.85, time)
             hero(i, x, y, 1, time, d === 1 ? 1 : -1, true, a, 0, 0, skin)
-            if (hat) drawHat(hat, x, y, 1, time)
+            if (hat) drawHat(hat, x, y, 1, time, i)
             if (pet) paintPet(pet, x - 18, y + 3, 0.8, time)
-            label(crownName(String(n).slice(0, 14)), x, y - 49, 11, sun)
+            label(crownName(String(n).slice(0, 14)), x, y - (i === 21 ? 68 : 49), 11, sun)
           }
           for (const [x, y, e] of f.shots.slice(0, 110)) star(x, y - 10, 3, e ? '#ff696f' : sun)
         } finally {
@@ -20133,12 +20818,12 @@ function drawTown(dt) {
       }
     }
     hero(q.hero, x, y, s, time, q.dir, q.run, 0.16, 0, 0, q.skin)
-    if (q.hat) drawHat(q.hat, x, y, s, time)
+    if (q.hat) drawHat(q.hat, x, y, s, time, q.hero)
     if (q.pet) paintPet(q.pet, x - 30 * q.dir, y + 4, 0.94, time)
   }
   const labels = []
   for (const q of players) {
-    let y = q.y - (q.hat || q.hero >= 18 ? 68 : 51),
+    let y = q.y - (q.hero === 21 ? 85 : q.hat || q.hero >= 18 ? 68 : 51),
       n = 0
     while (
       n++ < 5 &&
@@ -20944,6 +21629,7 @@ async function claimDaily() {
 const networkURL = './api/game'
 let online = false,
   ownerHere = false,
+  helperHere = false,
   accountReady = false,
   claiming = false,
   posting = null,
@@ -20978,11 +21664,17 @@ async function callServer(op, data = {}) {
   online = true
   return info
 }
-function showOwner(active) {
-  ownerHere = active
+function showOwner(active, helper = false) {
+  if ((helperHere || ownerHere) && !helper && !active && !$('veil').hidden && $('ops')) closeControls()
+  ownerHere = !!active
+  helperHere = !!helper
+  const title = active ? '👑 Admin' : 'Helper'
+  if ($('adminDoor').textContent !== title) $('adminDoor').textContent = title
+  $('matchAdmin').textContent = active ? 'Admin' : 'Helper'
+  $('matchAdmin').hidden = !(active || helper) || !realMatch()
   $('roll').disabled = accountReady
   $('username').readOnly = accountReady
-  $('adminDoor').hidden = !active && $('username').value.toLowerCase() !== 'jasem'
+  $('adminDoor').hidden = !active && !helper
   $('userIcon').classList.toggle('crowned', active)
   if (active) $('userIcon').textContent = '👑'
   else if (!$('userIcon').querySelector('canvas')) html('userIcon', icon('user', 3.34))
@@ -21268,7 +21960,11 @@ function keepTicket(data) {
 // an absent name. A failed database request never takes this path.
 async function resumeOrRestore() {
   const name = deviceName()
-  let data = await callServer('resume', { name })
+  let data = await callServer('resume', { name, ticket: saved.deviceTicket })
+  if (data.relinked) {
+    data = await callServer('resume', { name })
+    data.useServer = true
+  }
   if (data.stats || !data.automatic || !name) return data
   const progress = progressData()
   progress.waveBest = stats().wave
@@ -21322,7 +22018,9 @@ async function resumeAccount(next = enterTown, fresh = false) {
     // Prefer a newer cloud revision from another device. Keep unsent
     // changes on this device if the last server revision still matches.
     const local =
-      fresh || data.returning || (saved.revision === data.revision && saved.onlineName === data.name)
+      fresh ||
+      data.returning ||
+      (!data.useServer && saved.revision === data.revision && saved.onlineName === data.name)
     if (!local) {
       const loaded = {
         ...copy,
@@ -21359,7 +22057,7 @@ async function resumeAccount(next = enterTown, fresh = false) {
         localStorage.removeItem(closedSave(saved.name))
       } catch {}
     accountReady = true
-    showOwner(data.admin)
+    showOwner(data.admin, data.helper)
     showBalance()
     closeModal()
     publishTotals()
@@ -21452,7 +22150,9 @@ function showSaveState() {
     ? 'Browser storage full • Free up space'
     : savePending
       ? 'Waiting to sync • Keep this tab open'
-      : store + ' • Save synced'
+      : saveStorage === 'device'
+        ? 'Saved in this browser only. Other devices may show a different balance.'
+        : store + ' • Save synced'
 }
 function realMatch() {
   return !!G && !G.practice && !['ended', 'home', 'trained'].includes(scene)
@@ -21475,6 +22175,14 @@ function publishTotals() {
         const copy = JSON.stringify(progressData())
         const sent = {
           ...r,
+          roster: true,
+          zone:
+            G?.practice && scene !== 'home'
+              ? 'training'
+              : town.mode === 'inventory'
+                ? 'inventory'
+                : town.zone,
+          duel: !!party?.duel,
           earned: c.earned,
           spent: c.spent,
           playing,
@@ -21504,6 +22212,8 @@ function publishTotals() {
           return
         }
         savePending = false
+        saveStorage = data.storage || saveStorage
+        refreshPeople(data.roster)
         showSaveState()
         // An older sync can finish after the claim response. Never undo the payment.
         if (data.daily && !acceptDaily(data.daily)) continue
@@ -21525,7 +22235,7 @@ function publishTotals() {
           if ($('storeBalance')) $('storeBalance').textContent = fmt(c.balance)
           if ($('stockBalance')) $('stockBalance').textContent = fmt(c.balance)
         }
-        showOwner(data.admin)
+        showOwner(data.admin, data.helper)
         if (data.news && data.news.stamp !== saved.newsAt) {
           saved.newsAt = data.news.stamp
           save()
@@ -21661,10 +22371,10 @@ function leaderboard(sort = 'wave', page = 0) {
         $('older').onclick = () => leaderboard(sort, page - 1)
         $('newer').onclick = () => leaderboard(sort, page + 1)
       }
-      if (storage === 'temporary')
+      if (storage === 'temporary' || storage === 'device')
         list.insertAdjacentHTML(
           'beforeend',
-          '<small>Temporary server. Connect the database to keep names and scores.</small>',
+          '<small>Temporary rankings • Only players who have returned since the server restarted appear here.</small>',
         )
     })
     .catch(() => {
@@ -21696,12 +22406,12 @@ function initHome() {
   $('indexBtn').onclick = () => indexDialog()
   $('shopBtn').onclick = () => workshop()
   $('adminDoor').onclick = () =>
-    ownerHere
+    ownerHere || helperHere
       ? adminPanel()
       : identify(() => {
           if (ownerHere) adminPanel()
         })
-  $('username').oninput = () => showOwner(ownerHere)
+  $('username').oninput = () => showOwner(ownerHere, helperHere)
   $('username').onfocus = () => {
     if (!localGame) $('home').classList.add('naming')
   }
@@ -21744,6 +22454,51 @@ function initHome() {
         .catch(() => {})
   }, 4200)
 }
+// The online panel rides on the normal account heartbeat, never on movement frames.
+let lastPeople = '',
+  presenceTime = 0
+function refreshPeople(roster) {
+  if (!Array.isArray(roster)) return
+  presenceTime = performance.now()
+  const key = JSON.stringify(roster)
+  if (lastPeople === key) return
+  lastPeople = key
+  const body = $('peopleList'),
+    scroll = body.scrollTop
+  $('peopleCount').textContent = roster.length + ' online'
+  body.replaceChildren()
+  for (const [name, place] of roster) {
+    const row = document.createElement('div'),
+      who = document.createElement('span'),
+      area = document.createElement('span')
+    if (name === saved.onlineName) row.className = 'self'
+    who.textContent = crownName(name)
+    area.textContent = place
+    if (place.includes('·') || place === '1v1') area.className = 'fighting'
+    row.append(who, area)
+    body.append(row)
+  }
+  body.scrollTop = scroll
+}
+function peopleToggle() {
+  const next = !$('peopleList').hidden
+  $('peopleList').hidden = next
+  $('peopleHead').setAttribute('aria-expanded', String(!next))
+}
+$('peopleHead').onclick = peopleToggle
+$('matchAdmin').onclick = adminPanel
+if (matchMedia('(max-width: 680px), (max-height: 470px)').matches) peopleToggle()
+setInterval(() => {
+  const missing = performance.now() - presenceTime > 13000
+  if (missing && lastPeople) {
+    lastPeople = ''
+    $('peopleList').replaceChildren()
+    $('peopleCount').textContent = 'Connecting…'
+  }
+  $('peopleTray').hidden = !accountReady || blocked || localGame || (!inTown() && !realMatch())
+  $('matchAdmin').hidden = !(ownerHere || helperHere) || !realMatch()
+}, 280)
+
 initHome()
 initTown()
 
@@ -21766,7 +22521,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v8.3 · ' +
+    'v8.4 · ' +
     (inRoom && party.dedicated ? 'Server match · ' : '') +
     transport +
     ping +

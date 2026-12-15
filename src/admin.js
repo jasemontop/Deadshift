@@ -32,90 +32,190 @@ function banScreen(data) {
 function adminCall(action, extra = {}) {
   return callServer('admin', { action, ...extra })
 }
+function closeControls() {
+  if (scene === 'paused' && !party) resume()
+  else closeModal()
+}
 function adminPanel() {
-  if (!ownerHere) return
+  if (!ownerHere && !helperHere) return
+  if (chatOpen) chatClose(true)
+  resetInput()
+  if (realMatch() && !party && scene !== 'paused') {
+    if (scene === 'shopping') closeShop()
+    G.resumeScene = scene
+    scene = 'paused'
+    stopVoices()
+  }
+  const owner = ownerHere
+  const banner = owner ? '👑 CONTROL ROOM' : 'HELPER DESK'
+  const player =
+    '<div class="row lookup"><input class="pixel entry" placeholder="Type a username" maxlength="14" aria-label="Target player" id="who" autocomplete="off" autocorrect="off" spellcheck="false" aria-controls="suggestList"><button class="pixel" id="findOnline">Online</button><button class="pixel" data-op="inspect">Stats</button></div><div id="suggestList" class="nameGrid" hidden></div><div hidden class="nameGrid" id="playersOnline"></div>'
+  const tools = owner
+    ? `<section class="controlBlock"><strong>Trophies</strong><div class="row"><input class="pixel entry" placeholder="Amount" type="number" min="0" step="1" aria-label="Amount" id="amount"><button class="pixel" data-op="pay">Give ${ticket()}</button><button class="pixel" data-op="remove">Remove</button><button class="pixel" data-op="set">Set total</button></div></section>`
+    : ''
+  const moderation = `<section class="controlBlock"><strong>${owner ? 'Moderation' : 'Chat · 5 minutes max'}</strong>
+  <div class="row"><input class="pixel entry" id="minutes" placeholder="Minutes" type="number" min="1" max="${owner ? 525600 : 5}" aria-label="Minutes"><button class="pixel" data-op="mute">Mute chat</button><button class="pixel" data-op="unmute">${owner ? 'Unmute' : 'Undo my mute'}</button></div>
+  ${owner ? '<div class="row"><input class="pixel entry" id="reason" placeholder="Ban reason" aria-label="Reason" maxlength="140"><button class="pixel" data-op="ban">Timed ban</button><button class="pixel" data-op="unban">Unban</button></div>' : '<small>Use short mutes for chat spam. You can undo your own mutes.</small>'}</section>`
+  const roles = owner
+    ? `<section class="controlBlock"><strong>Helpers</strong><small>Helpers can look up stats and mute chat for up to 5 minutes.</small>
+    <div class="row"><button class="pixel" data-op="grantHelper">Add helper</button><button class="pixel" data-op="revokeHelper">Remove helper</button></div><div id="staffMembers" class="nameGrid"></div></section>`
+    : ''
+  const server = owner
+    ? `<section class="controlBlock"><strong>Server</strong><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><button class="pixel" id="liveNow">${realMatch() ? 'Watch matches' : 'Join / Watch'}</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
+    : ''
+  const state =
+    saveStorage === 'device'
+      ? 'Browser saves only · Rankings and roles reset on restart.'
+      : 'Shared saves connected'
   modal(
-    '<h1>👑 CONTROL ROOM</h1><div id="ops" class="stack"><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><input class="pixel entry" placeholder="Username" maxlength="14" aria-label="Target player" id="who"><input class="pixel entry" placeholder="Amount" type="number" min="0" step="1" aria-label="Amount" id="amount"></div><div class="row"><button class="pixel" data-op="pay">Give ' +
-      ticket() +
-      '</button><button class="pixel" data-op="remove">Remove</button><button class="pixel" data-op="set">Set total</button></div><div class="row"><input class="pixel entry" id="reason" placeholder="Reason" aria-label="Reason" maxlength="140"><input class="pixel entry" id="minutes" placeholder="Minutes" type="number" min="1" max="525600" aria-label="Minutes"></div><div class="row"><button class="pixel" data-op="ban">Ban for time</button><button class="pixel" data-op="unban">Unban</button></div><div class="row"><button class="pixel" data-op="mute">Mute chat</button><button class="pixel" data-op="unmute">Unmute</button></div><div class="row"><button class="pixel" id="findOnline">Online players</button><button class="pixel" data-op="inspect">Player stats</button></div><div hidden id="playersOnline"></div><em id="adminResult" role="status"></em><div class="row"><button class="pixel" id="liveNow">Join / Watch</button><button id="sendHorde" class="pixel gold">Spawn zombies</button></div></div>',
-    closeModal,
-    true,
+    `<h1>${banner}</h1><div id="ops"><small id="opsInfo">${party?.playing ? 'Your match is still live.' : owner ? state : 'Find a player by name.'}</small>${player}<em id="adminResult" role="status">Select a player to get started</em><div id="opsGrid">${tools}${moderation}${roles}${server}</div></div>`,
+    closeControls,
+    owner,
   )
-  const output = $('adminResult')
+  const output = $('adminResult'),
+    field = $('who'),
+    box = $('playersOnline'),
+    list = $('suggestList')
+  let timer,
+    seq = 0
+  function names(el, items, empty) {
+    el.replaceChildren()
+    el.hidden = false
+    if (!items.length) el.textContent = empty
+    for (const item of items) {
+      const name = item.name || item
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'pixel'
+      btn.textContent = crownName(name) + (item.place ? ' · ' + item.place : '')
+      btn.onclick = () => pick(name)
+      el.append(btn)
+    }
+  }
+  async function loadStaff() {
+    if (!owner) return
+    const el = $('staffMembers')
+    try {
+      const r = await adminCall('staff')
+      if (el.isConnected) names(el, r.names, 'No helpers yet')
+    } catch (e) {
+      el.textContent = e.message
+    }
+  }
+  function pick(name) {
+    field.value = name
+    ++seq
+    list.hidden = box.hidden = true
+    run('inspect', { target: name })
+  }
+  field.oninput = () => {
+    const turn = ++seq,
+      prefix = field.value.trim()
+    clearTimeout(timer)
+    list.hidden = box.hidden = true
+    output.textContent = 'Select a player to get started'
+    if (!prefix) return
+    timer = setTimeout(async () => {
+      try {
+        const r = await adminCall('suggest', { prefix })
+        if (turn === seq && list.isConnected) names(list, r.names, 'No matching players')
+      } catch (e) {
+        if (turn === seq) output.textContent = e.message
+      }
+    }, 105)
+  }
+  field.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      if (!list.hidden && list.querySelector('button')) list.querySelector('button').click()
+      else if (field.value.trim()) pick(field.value.trim())
+    }
+    if (e.key === 'ArrowDown' && !list.hidden) {
+      e.preventDefault()
+      list.querySelector('button')?.focus()
+    }
+  }
   async function run(action, body) {
+    const turn = ++seq
+    list.hidden = box.hidden = true
+    output.textContent = 'Checking…'
     try {
       const res = await adminCall(action, body)
+      if (!output.isConnected) return
+      if (['grantHelper', 'revokeHelper'].includes(action)) loadStaff()
+      if (['pay', 'remove', 'set'].includes(action)) publishTotals()
+      if (turn !== seq) return
+      const target = body.target
       if (action === 'inspect') {
         output.textContent =
-          body.target +
-          ' • Wave ' +
+          target +
+          ' · ' +
+          res.role +
+          ' · W' +
           res.wave +
-          ' • ' +
+          ' · ' +
           fmt(res.kills) +
-          ' kills • 🏆 ' +
+          ' kills · 🏆 ' +
           fmt(res.balance) +
-          (res.muted ? ' • Muted ' + res.muted + ' min' : '') +
-          (res.banned ? ' • Banned ' + res.banned + ' min' : '')
-        return
-      }
-      if (action === 'mute' || action === 'unmute') {
+          (res.muted ? ' · Muted ' + res.muted + 'm' : '') +
+          (res.banned ? ' · Banned ' + res.banned + 'm' : '')
+      } else if (action === 'broadcast') {
+        output.textContent = 'Message sent.'
+        $('newsText').value = ''
+      } else if (res.helper != null) {
+        output.textContent = target + (res.helper ? ' is now a helper.' : ' is now a regular player.')
+      } else if (res.balance != null) output.textContent = target + ' · 🏆 ' + fmt(res.balance)
+      else
         output.textContent =
-          body.target + (action === 'mute' ? ' muted for ' + body.amount + ' min' : ' can chat again')
-        return
-      }
-      output.textContent =
-        action === 'broadcast'
-          ? 'Message sent.'
-          : body.target +
-            ' • ' +
-            (res.balance !== undefined
-              ? 'New balance ' + fmt(res.balance)
-              : action === 'ban'
-                ? 'Banned for ' + body.amount + ' min'
-                : 'Ban lifted')
-      publishTotals()
+          target +
+          ' · ' +
+          {
+            mute: 'Muted for ' + body.amount + ' min',
+            unmute: 'Chat restored',
+            ban: 'Banned for ' + body.amount + ' min',
+            unban: 'Ban lifted',
+          }[action]
     } catch (e) {
-      output.textContent = e.message
+      if (turn === seq) output.textContent = e.message
     }
   }
   $('findOnline').onclick = async () => {
-    const box = $('playersOnline')
+    const turn = ++seq
+    list.hidden = true
     if (!box.hidden) {
       box.hidden = true
       return
     }
     try {
-      const { people } = await adminCall('online')
-      box.replaceChildren()
-      box.hidden = false
-      for (const q of people) {
-        const btn = document.createElement('button')
-        btn.className = 'pixel'
-        btn.textContent = crownName(q.name) + (q.playing ? ' • In game' : ' • Lobby')
-        btn.onclick = () => {
-          $('who').value = q.name
-          box.hidden = true
-          run('inspect', { target: q.name })
-        }
-        box.append(btn)
-      }
+      const r = await adminCall('online')
+      if (turn === seq) names(box, r.people, 'Nobody online')
     } catch (e) {
       output.textContent = e.message
     }
   }
-  $('sendAll').onclick = () => run('broadcast', { text: $('newsText').value })
-  for (const btn of document.querySelectorAll('[data-op]'))
+  for (const btn of $('ops').querySelectorAll('[data-op]'))
     btn.onclick = () => {
-      const op = btn.dataset.op
-      const field = $(['ban', 'mute'].includes(op) ? 'minutes' : 'amount')
-      if (!field.value && !['unban', 'unmute', 'inspect'].includes(op)) {
-        output.textContent = 'Enter ' + field.placeholder.toLowerCase()
+      const action = btn.dataset.op,
+        target = field.value.trim()
+      const value = $(['ban', 'mute'].includes(action) ? 'minutes' : 'amount')
+      if (!isTag(target)) {
+        output.textContent = 'Choose a username first.'
+        field.focus()
         return
       }
-      run(op, { target: $('who').value, amount: +field.value, text: $('reason').value })
+      if (['pay', 'remove', 'set', 'ban', 'mute'].includes(action) && !value.value) {
+        output.textContent = 'Enter ' + value.placeholder.toLowerCase()
+        value.focus()
+        return
+      }
+      run(action, { target, amount: +value?.value || 0, text: $('reason')?.value || '' })
     }
-  $('liveNow').onclick = spectateMenu
-  $('sendHorde').onclick = spawnMenu
+  if (owner) {
+    $('sendAll').onclick = () => run('broadcast', { text: $('newsText').value })
+    $('liveNow').onclick = spectateMenu
+    $('sendHorde').onclick = spawnMenu
+    loadStaff()
+  }
 }
 async function spawnMenu() {
   modal(
@@ -230,7 +330,11 @@ function chooseHorde(q) {
 }
 async function spectateMenu() {
   modal(
-    '<h1>LIVE MATCHES</h1><p>Join a live survival wave or watch from the sidelines.</p><div id="liveList" class="stack"></div><div class="row"><button id="refreshLive" class="pixel">Refresh</button><button class="pixel" id="toPanel">Back</button></div>',
+    '<h1>LIVE MATCHES</h1><p>' +
+      (realMatch()
+        ? 'Return to the lobby to join another match.'
+        : 'Join a live survival wave or watch from the sidelines.') +
+      '</p><div id="liveList" class="stack"></div><div class="row"><button id="refreshLive" class="pixel">Refresh</button><button class="pixel" id="toPanel">Back</button></div>',
     adminPanel,
   )
   $('toPanel').onclick = adminPanel
@@ -252,7 +356,7 @@ async function spectateMenu() {
       btn.textContent = 'Watch'
       btn.onclick = () => watchGame(q.name)
       row.append(who, btn)
-      if (q.runKey) {
+      if (q.runKey && !realMatch() && !party) {
         const join = document.createElement('button')
         join.className = 'pixel gold'
         join.textContent = 'Join'
@@ -377,9 +481,9 @@ function watchGame(name) {
             if (!heroes[i]) continue
             drawAura(aura, x, y, 0.85, time)
             hero(i, x, y, 1, time, d === 1 ? 1 : -1, true, a, 0, 0, skin)
-            if (hat) drawHat(hat, x, y, 1, time)
+            if (hat) drawHat(hat, x, y, 1, time, i)
             if (pet) paintPet(pet, x - 18, y + 3, 0.8, time)
-            label(crownName(String(n).slice(0, 14)), x, y - 49, 11, sun)
+            label(crownName(String(n).slice(0, 14)), x, y - (i === 21 ? 68 : 49), 11, sun)
           }
           for (const [x, y, e] of f.shots.slice(0, 110)) star(x, y - 10, 3, e ? '#ff696f' : sun)
         } finally {

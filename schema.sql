@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS survivors_kills ON survivors(kills DESC,handle);
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS survivors_balance ON survivors(balance DESC,handle);
 --> statement-breakpoint
-CREATE TABLE IF NOT EXISTS live6 (id TEXT PRIMARY KEY,name TEXT,ts INTEGER NOT NULL,playing INTEGER NOT NULL,watch INTEGER NOT NULL DEFAULT 0,scene TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS live6 (id TEXT PRIMARY KEY,name TEXT,ts INTEGER NOT NULL,playing INTEGER NOT NULL,watch INTEGER NOT NULL DEFAULT 0,scene TEXT DEFAULT '',place TEXT NOT NULL DEFAULT 'Lobby');
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS news6 (k TEXT PRIMARY KEY,stamp INTEGER NOT NULL,body TEXT NOT NULL);
 --> statement-breakpoint

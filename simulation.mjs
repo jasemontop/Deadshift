@@ -246,10 +246,19 @@ const premium = [
     '#fffcef',
     25000000,
   ],
+  [
+    'Quasar',
+    'Galaxy Collision',
+    'Two galaxies spin across the map. Their beam slows and damages zombies. When the galaxies collide, they hit every zombie and clear enemy shots.',
+    '#9c87ff',
+    '#482491',
+    '#66ffff',
+    100000000,
+  ],
 ]
 for (let [i, h] of heroes.entries()) Object.assign(h, { price: 0, bonus: 0, base: i })
 for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries()) {
-  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2][i]
+  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1][i]
   heroes.push({
     ...heroes[base],
     name,
@@ -260,12 +269,13 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     light,
     price,
     base,
-    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120][i],
+    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175][i],
   })
 }
 Object.assign(heroes[18], { gun: 'Ice shard', cd: 0.21, atk: 26 })
 Object.assign(heroes[19], { gun: 'Firebrand', cd: 0.14, atk: 18 })
 Object.assign(heroes[20], { gun: 'Sunstar', cd: 0.24, atk: 33 })
+Object.assign(heroes[21], { gun: 'Pulsar', cd: 0.2, atk: 36 })
 
 // src/vault.js
 
@@ -437,6 +447,43 @@ function moonBoost(z) {
   z.speed *= 1.2
 }
 
+// src/quasar.js
+
+function binaryOrbit(t, dir) {
+  const a = (dir || 1) * (t * 1.27 + t * t * 0.09),
+    r = clamp((6.25 - t) / 1.8, 0, 1)
+  return { x: W * 0.405 * r * cos(a), y: H * 0.377 * r * sin(a) }
+}
+function galaxyPulse(d) {
+  const t = p.powerAge,
+    x = W / 2,
+    y = H / 2
+  p.pulse = 0.12
+  if (t >= 6.25) {
+    if (!p.nova) {
+      p.nova = true
+      for (const s of G.shots) if (s.enemy) s.life = 0
+      explode(x, y, hypot(W, H) * 0.55, 320 * d, '#a977ff')
+      shock(x, y, 130, '#77fcff')
+      G.shake = 4
+      fx('boom')
+    }
+    return
+  }
+  const v = binaryOrbit(t, p.powerDir),
+    length = max(1, v.x * v.x + v.y * v.y)
+  for (const z of G.zs) {
+    if (z.hp <= 0) continue
+    const dx = z.x - x,
+      dy = z.y - y
+    const k = clamp((dx * v.x + dy * v.y) / length, -1, 1)
+    const core = min(hypot(dx - v.x, dy - v.y), hypot(dx + v.x, dy + v.y)) < z.r + 52
+    if (!core && hypot(dx - v.x * k, dy - v.y * k) > z.r + 15) continue
+    z.slow = max(z.slow || 0, 0.8)
+    damage(z, (core ? 79 : 46) * d)
+  }
+}
+
 // src/spirits.js
 
 function iceFront(age) {
@@ -464,6 +511,7 @@ function beginSpiritPower() {
   }
 }
 function spiritPulse(d) {
+  if (sel === 21) return galaxyPulse(d)
   const a = p.powerAge
   const key = p.slot
   if (sel === 18) {
@@ -754,7 +802,7 @@ function castSpecial() {
   p.energy = 0
   p.pulse = 0
   p.powerAge = 0
-  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8][sel]
+  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8][sel]
   // The charge meter stays empty for the entire lockout.
   p.nextPower = G.total + 15
   p.cx = p.x

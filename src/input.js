@@ -15,6 +15,10 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault()
     return
   }
+  if (!$('veil').hidden && ($('ops') || $('liveList') || $('enemyStrip') || $('liveMap'))) {
+    if (e.code === 'Escape' && backAction) backAction()
+    return
+  }
   if (chatKey(e)) return
   if (e.target.tagName === 'INPUT' && e.code !== 'Escape') return
   if (isGuest() && !$('veil').hidden && e.code !== 'Escape') return
@@ -34,7 +38,8 @@ window.addEventListener('keydown', (e) => {
     if (e.target === $('username') || !$('veil').hidden) return
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
       e.preventDefault()
-      select(((sel + (e.code === 'ArrowLeft' ? 2 : 1)) % 3) + pageIndex * 3)
+      const n = min(3, heroes.length - pageIndex * 3)
+      select(((sel + (e.code === 'ArrowLeft' ? n - 1 : 1)) % n) + pageIndex * 3)
     }
     if (e.code === 'Enter' && e.target === document.body) $('join').requestSubmit()
     return

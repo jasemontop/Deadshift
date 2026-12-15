@@ -54,9 +54,27 @@ async function profileRequest(db, b, id, now, sq, all) {
   const query = async (sql, ...args) => (db.scores ? db.scores.query(sql, args) : all(sql, ...args))
   const first = async (sql, ...args) => (await query(sql, ...args))[0]
   const write = async (sql, ...args) => (db.scores ? db.scores.query(sql, args) : sq(sql, ...args).run())
-  const lookup = () => first('SELECT * FROM survivors WHERE id=?', id)
+  const lookup = () =>
+    b.op === 'sync'
+      ? first(
+          'SELECT s.*,a.revision AS currentrev FROM survivors s JOIN accounts75 a ON a.id=s.id WHERE s.id=?',
+          id,
+        )
+      : first('SELECT * FROM survivors WHERE id=?', id)
   const adminSeal = () => digestId('owner/' + id + '/' + db.pin)
   const owner = async (u) => !!(db.pin && u?.handle === 'jasem' && u.seal && u.seal === (await adminSeal()))
+  // The role lives on the account. It is never restored from a player's
+  // progress blob, name, or device backup. Changing the server key revokes it.
+  const helperSeal = async (player) => 'mod84:' + (await digestId('mod84/' + player + '/' + db.pin))
+  const helper = async (row) =>
+    !!(
+      db.pin &&
+      row &&
+      row.handle !== 'jasem' &&
+      row.seal?.startsWith('mod84:') &&
+      row.seal === (await helperSeal(row.id))
+    )
+  const staffInfo = async (row) => ({ admin: await owner(row), helper: await helper(row) })
   if (b.op === 'board') {
     const sort = ['wave', 'balance', 'kills'].includes(b.sort) ? b.sort : 'wave'
     const page = bound(b.page, 0, 1000000)
@@ -195,6 +213,29 @@ async function profileRequest(db, b, id, now, sq, all) {
   }
   if (b.op === 'resume') {
     if (!b.session) {
+      // Two browsers can hold tickets from the old device-only server.
+      // Relink only if both the salt and verifier match the database account.
+      // The database always wins. No progress or role is imported by relinking.
+      if (db.portable && validTag(b.name) && b.ticket && !u) {
+        const handle = b.name.toLowerCase()
+        const previous = db.portable.read(b.key, handle, b.ticket)
+        if (previous && !previous.salt.startsWith('device:')) {
+          const row = await first(
+            'SELECT s.id,s.banned,s.reason,a.salt,a.verifier FROM survivors s JOIN accounts75 a ON a.id=s.id WHERE s.handle=?',
+            handle,
+          )
+          if (row && previous.salt === row.salt && previous.verifier === row.verifier) {
+            if (Number(row.banned) > now) return bannedReply(row)
+            await write(
+              'INSERT INTO sessions75(token,player,created) VALUES(?,?,?) ON CONFLICT DO NOTHING',
+              id,
+              row.id,
+              now,
+            )
+            return { relinked: true }
+          }
+        }
+      }
       const existing = validTag(b.name)
         ? await first('SELECT id FROM survivors WHERE handle=?', b.name.toLowerCase())
         : null
@@ -216,6 +257,7 @@ async function profileRequest(db, b, id, now, sq, all) {
       storage: db.storage || 'hosted',
       daily: dailyStatus(u, now),
       admin,
+      helper: await helper(u),
       progress: JSON.parse(a.progress),
       revision: a.revision,
       stats: { balance: u.balance, kills: u.kills, wave: u.wave, earned: u.earned, spent: u.spent },
@@ -265,7 +307,31 @@ async function profileRequest(db, b, id, now, sq, all) {
     return { daily: dailyStatus(u, now), paid, balance: u.balance, earned: u.earned, spent: u.spent }
   }
   if (b.op === 'admin') {
-    if (!(await owner(u))) return fail('Owner only.')
+    const isOwner = await owner(u)
+    const isHelper = !isOwner && (await helper(u))
+    if (!isOwner && !(isHelper && ['suggest', 'online', 'inspect', 'mute', 'unmute'].includes(b.action)))
+      return fail('Owner only.')
+    if (b.action === 'suggest') {
+      const q = String(b.prefix || '')
+        .trim()
+        .toLowerCase()
+      if (!validTag(q)) return { names: [] }
+      // Prefix bounds keep underscores literal and let the index serve the lookup.
+      const rows = await query(
+        'SELECT name FROM survivors WHERE handle>=? AND handle<? ORDER BY handle LIMIT 8',
+        q,
+        q + '~',
+      )
+      return { names: rows.map((r) => r.name) }
+    }
+    if (b.action === 'staff') {
+      const rows = await query(
+        "SELECT id,name,handle,seal FROM survivors WHERE seal LIKE 'mod84:%' ORDER BY handle",
+      )
+      const names = []
+      for (const row of rows) if (await helper(row)) names.push(row.name)
+      return { names }
+    }
     const clean = (v) =>
       String(v || '')
         .replace(/[\x00-\x1f\u202a-\u202e]/g, ' ')
@@ -286,7 +352,7 @@ async function profileRequest(db, b, id, now, sq, all) {
     if (b.action === 'online')
       return {
         people: await all(
-          'SELECT name,playing FROM live6 WHERE ts>? ORDER BY playing DESC,name LIMIT 100',
+          'SELECT name,playing,place FROM live6 WHERE ts>? ORDER BY playing DESC,name',
           now - 12000,
         ),
       }
@@ -311,7 +377,7 @@ async function profileRequest(db, b, id, now, sq, all) {
       const player = {
         name: u.name,
         slot: 4,
-        hero: bound(b.hero, 0, 20),
+        hero: bound(b.hero, 0, 21),
         skin: bound(b.skin, 0, 23),
         hat: bound(b.hat, 0, 13),
         aura: bound(b.aura, 0, 20),
@@ -340,11 +406,25 @@ async function profileRequest(db, b, id, now, sq, all) {
       ).first()
       return row ? { frame: row.scene } : fail('That match has ended.')
     }
-    const other = await first('SELECT id,wave,kills,balance,banned FROM survivors WHERE handle=?', target)
+    const other = await first(
+      'SELECT id,handle,seal,wave,kills,balance,banned FROM survivors WHERE handle=?',
+      target,
+    )
     if (!other) return fail('Player not found.')
+    if (b.action === 'grantHelper' || b.action === 'revokeHelper') {
+      if (target === 'jasem') return fail('The owner role is permanent.')
+      const grant = b.action === 'grantHelper'
+      await write(
+        'UPDATE survivors SET seal=? WHERE id=?',
+        grant ? await helperSeal(other.id) : '',
+        other.id,
+      )
+      return { ok: true, helper: grant }
+    }
     if (b.action === 'inspect') {
       const muted = await sq('SELECT stamp FROM news6 WHERE k=?', 'mute/' + other.id).first()
       return {
+        role: target === 'jasem' ? 'Owner' : (await helper(other)) ? 'Helper' : 'Player',
         wave: other.wave,
         kills: other.kills,
         balance: other.balance,
@@ -354,12 +434,36 @@ async function profileRequest(db, b, id, now, sq, all) {
     }
     if (b.action === 'mute' || b.action === 'unmute') {
       if (target === 'jasem') return fail('Cannot mute the owner.')
+      if (isHelper) {
+        if (target === u.handle || (await helper(other))) return fail('Choose a regular player.')
+        const k = 'mute/' + other.id
+        if (b.action === 'unmute') {
+          const ok = await sq('DELETE FROM news6 WHERE k=? AND body=?', k, id).run()
+          return ok.meta.changes ? { ok: true } : fail('You can only undo your own mute.')
+        }
+        if (!Number.isInteger(n) || n < 1 || n > 5) return fail('Choose 1 to 5 minutes.')
+        const limited = await sq(
+          "INSERT INTO news6(k,stamp,body) VALUES(?,?,'') ON CONFLICT(k) DO UPDATE SET stamp=excluded.stamp WHERE news6.stamp<=?",
+          'helper-limit/' + id,
+          now + 30000,
+          now,
+        ).run()
+        if (!limited.meta.changes) return fail('Wait 30 seconds between mutes.')
+        const ok = await sq(
+          'INSERT INTO news6(k,stamp,body) VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET stamp=excluded.stamp,body=excluded.body WHERE news6.stamp<=?',
+          k,
+          now + n * 60000,
+          id,
+          now,
+        ).run()
+        return ok.meta.changes ? { ok: true } : fail('That player is already muted.')
+      }
       if (b.action === 'mute' && (!Number.isInteger(n) || n < 1 || n > 10080))
         return fail('Choose 1 to 10,080 minutes.')
       if (b.action === 'unmute') await sq('DELETE FROM news6 WHERE k=?', 'mute/' + other.id).run()
       else
         await sq(
-          "INSERT INTO news6(k,stamp,body) VALUES(?,?,'') ON CONFLICT(k) DO UPDATE SET stamp=excluded.stamp",
+          "INSERT INTO news6(k,stamp,body) VALUES(?,?,'') ON CONFLICT(k) DO UPDATE SET stamp=excluded.stamp,body=''",
           'mute/' + other.id,
           now + n * 60000,
         ).run()
@@ -405,6 +509,8 @@ async function profileRequest(db, b, id, now, sq, all) {
   }
   if (b.op === 'sync') {
     let revision
+    if (!b.progress && Number.isInteger(b.revision) && b.revision !== u.currentrev)
+      return { conflict: true }
     if (b.progress) {
       const body = progressText(b.progress)
       if (!body) return fail('Save too large.')
@@ -449,19 +555,40 @@ async function profileRequest(db, b, id, now, sq, all) {
       u = await lookup()
     }
     const playing = b.playing ? 1 : 0
+    const place = playing
+      ? b.duel
+        ? '1v1'
+        : (b.room ? 'Party' : 'Solo') + ' · W' + bound(b.currentWave || 1, 1, 5000)
+      : b.room
+        ? 'Party lobby'
+        : b.zone === 'shop'
+          ? 'Shop'
+          : b.zone === 'inventory'
+            ? 'Inventory'
+            : b.zone === 'training'
+              ? 'Training'
+              : 'Lobby'
     const live = await sq(
-      "INSERT INTO live6(id,name,ts,playing,scene) VALUES(?,?,?,?,'') ON CONFLICT(id) DO UPDATE SET ts=excluded.ts,name=excluded.name,playing=excluded.playing,scene=CASE WHEN excluded.playing=0 OR watch<? THEN '' ELSE scene END RETURNING watch",
+      "INSERT INTO live6(id,name,ts,playing,place,scene) VALUES(?,?,?,?,?,'') ON CONFLICT(id) DO UPDATE SET ts=excluded.ts,name=excluded.name,playing=excluded.playing,place=excluded.place,scene=CASE WHEN excluded.playing=0 OR watch<? THEN '' ELSE scene END RETURNING watch",
       id,
       u.name,
       now,
       playing,
+      place,
       now,
     ).first()
     const news = await sq("SELECT stamp,body FROM news6 WHERE k='world' AND stamp>? ", now - 45000).first()
     return {
       name: u.name,
       revision,
-      admin: await owner(u),
+      ...(await staffInfo(u)),
+      storage: db.storage || 'hosted',
+      roster:
+        b.roster === true
+          ? (await all('SELECT name,place FROM live6 WHERE ts>? ORDER BY lower(name)', now - 12500)).map(
+              (r) => [r.name, r.place],
+            )
+          : undefined,
       daily: dailyStatus(u, now),
       balance: u.balance,
       earned: u.earned,
@@ -587,7 +714,7 @@ export async function handle(db, b, link = null) {
       bound(b.y * 100, 20700, bottom * 100) / 100,
       b.dir === -1 ? -1 : 1,
       b.run ? 1 : 0,
-      bound(b.hero, 0, 20),
+      bound(b.hero, 0, 21),
       bound(b.skin, 0, 23),
       bound(b.hat, 0, 13),
       bound(b.pet, 0, 23),
@@ -670,7 +797,7 @@ export async function handle(db, b, link = null) {
     name = result.verified
   }
   let room = String(b.room || '').toUpperCase(),
-    hero = bound(b.hero, 0, 20),
+    hero = bound(b.hero, 0, 21),
     skin = bound(b.skin, 0, 23),
     pet = bound(b.pet, 0, 23)
   skin += 100 * bound(b.hat, 0, 13) + 10000 * bound(b.aura, 0, 20)

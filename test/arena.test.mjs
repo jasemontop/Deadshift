@@ -193,3 +193,14 @@ test('Only the owner can send a group and a request cannot follow a player into 
   assert((await send(owner, 'admin', request)).error)
   sql.close()
 })
+
+test('Quasar retains the galaxy character and health bonus in a server party', () => {
+  const game = createSimulation(
+    [roster[0], { slot: 1, name: 'Orbit', hero: 21 }],
+    options,
+    createMovement(),
+  )
+  const guest = game.frame(0).people[1]
+  assert.equal(guest.id, 21)
+  assert.equal(guest.maxhp, 275)
+})

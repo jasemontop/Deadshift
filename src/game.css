@@ -5050,3 +5050,333 @@ body.versus {
   min-width: 0;
   padding: 0 1.4rem 0.6rem;
 }
+
+/* The online list stays out of the way of aim, chat and pause controls. */
+#peopleTray {
+  --peopleWidth: clamp(195px, 30rem, 302px);
+  position: absolute;
+  right: 2vw;
+  top: max(11.3rem, calc(env(safe-area-inset-top) + 10rem));
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: #f1f1ff;
+  font-size: clamp(16px, 2.65rem, 24px);
+  line-height: 1.05;
+  text-shadow: 0 2px #130f26;
+  pointer-events: none;
+}
+#peopleTray :is(button, #peopleList) {
+  pointer-events: auto;
+}
+#peopleTools {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: end;
+  align-items: stretch;
+}
+#peopleHead,
+#matchAdmin {
+  padding: 0.5rem 1.4rem 0.8rem;
+  min-height: clamp(32px, 5.6rem, 54px);
+  gap: 1rem;
+}
+#peopleHead {
+  background: #211c3aec;
+  clip-path: var(--clip);
+  box-shadow:
+    inset 0 0 0 0.35rem #100e23,
+    inset 0 0 0 0.55rem #8976b5,
+    inset 0 -1rem #3e355f;
+}
+#peopleHead i {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-width: 7px;
+  min-height: 7px;
+  background: #66ffa7;
+  box-shadow: 0 0.36rem #2e8b72;
+}
+#peopleHead:after {
+  content: '−';
+  color: #cfc0fc;
+}
+#peopleHead[aria-expanded='false']:after {
+  content: '+';
+}
+#matchAdmin {
+  color: #ffe477;
+}
+#peopleList {
+  margin-top: 0.42rem;
+  width: var(--peopleWidth);
+  max-height: clamp(86px, 18rem, 170px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #141127e8;
+  border: 0.32rem solid #17142d;
+  border-top-color: #796aa7;
+  padding: 0.4rem 0.9rem;
+  scrollbar-width: thin;
+  scrollbar-color: #9f8ad9 #231d37;
+  clip-path: var(--clip);
+}
+#peopleList:empty {
+  display: none;
+}
+#peopleList,
+#peopleList * {
+  touch-action: pan-y;
+}
+#peopleList > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  white-space: nowrap;
+  padding: 0.48rem 0;
+}
+#peopleList > div + div {
+  border-top: 1px solid #ccbbfc22;
+}
+#peopleList span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#peopleList span + span {
+  color: #8deede;
+  font-size: 0.91em;
+}
+#peopleList span.fighting {
+  color: #ffaf91;
+}
+#peopleList .self span:first-child {
+  color: #ffe070;
+}
+body:has(
+    #veil:not([hidden]),
+    #tour:not([hidden]),
+    #bag:not([hidden]),
+    #transit:not([hidden]),
+    #chat.writing
+  )
+  #peopleTray {
+  display: none;
+}
+body:has(#veil:not([hidden]) :is(#ops, #liveList, #enemyStrip, #liveMap)) #chat {
+  display: none;
+}
+body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.writing) {
+  right: calc(2vw + clamp(195px, 30rem, 302px) + 1rem);
+  top: max(11.3rem, calc(env(safe-area-inset-top) + 10rem));
+}
+#modal:has(#ops) {
+  width: min(111rem, 95vw);
+  padding: 3.4rem 3rem;
+}
+#modal:has(#ops) h1 {
+  margin-bottom: 1rem;
+  font-size: 5.4rem;
+}
+#opsInfo {
+  margin: 0 auto 1.7rem;
+  color: #cec4ec;
+}
+#ops #adminResult {
+  display: block;
+  background: #18142b;
+  line-height: 1.15;
+  padding: 0.85rem 1rem;
+  margin: 0.75rem 0 1.5rem;
+  font-size: 2.9rem;
+}
+#opsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.35rem;
+}
+#opsGrid > :only-child {
+  grid-column: 1/-1;
+}
+.controlBlock {
+  padding: 1.45rem 1.35rem;
+  background: #302945;
+  box-shadow:
+    inset 0 0.35rem #54496f,
+    inset 0 -0.35rem #15112a;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  text-align: left;
+}
+.controlBlock strong {
+  font-weight: normal;
+  color: #96f5e8;
+  font-size: 3.35rem;
+}
+.controlBlock small {
+  font-size: 2.5rem;
+}
+#ops button,
+#ops input {
+  height: 6.1rem;
+  min-height: 6.1rem;
+  font-size: 2.9rem;
+  padding: 0.4rem 1.1rem 0.8rem;
+}
+#ops input {
+  background: #18142e;
+}
+#ops .row {
+  gap: 0.65rem;
+}
+#ops .row button {
+  flex: auto;
+}
+#ops .row input {
+  flex: 3;
+  min-width: 11rem;
+}
+#ops .lookup input {
+  flex: 5;
+}
+#ops [data-op='grantHelper'],
+#ops [data-op='pay'] {
+  color: #8affd0;
+}
+#ops [data-op='ban'],
+#ops [data-op='revokeHelper'] {
+  color: #ffabac;
+}
+#ops .nameGrid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  overflow: auto;
+  max-height: 18rem;
+  margin-top: 0.8rem;
+  padding: 0.4rem 0;
+  font-size: 2.6rem;
+  color: #d6cefc;
+}
+#ops .nameGrid button {
+  font-size: 2.65rem;
+  margin: 0;
+  min-height: 4.9rem;
+  height: auto;
+  color: #fff1a6;
+}
+#ops #staffMembers {
+  justify-content: start;
+  max-height: 10rem;
+}
+#ops .nameGrid button:focus {
+  border-color: #fff37b;
+}
+#modal:has(#opsGrid > :only-child) {
+  width: min(70rem, 94vw);
+}
+@media (max-aspect-ratio: 1.24) {
+  #opsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #modal:has(#ops) {
+    width: min(80rem, 96vw);
+    padding: 4rem 1.6rem;
+  }
+  #ops button,
+  #ops input {
+    font-size: min(2.95rem, 4.9vw);
+    padding-inline: 1.7vw;
+  }
+  #ops .row input {
+    min-width: 20vw;
+  }
+  #ops .controlBlock {
+    padding-inline: 1rem;
+  }
+  #ops #adminResult,
+  .controlBlock small,
+  #opsInfo {
+    font-size: min(2.9rem, 5vw);
+  }
+  #ops .nameGrid button {
+    font-size: min(2.7rem, 5.2vw);
+  }
+}
+@media (max-aspect-ratio: 1.12) {
+  body:has(#hud:not([hidden])) #peopleTray {
+    top: 16rem;
+  }
+  body:has(#hud:not([hidden])):has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden])))
+    #chat:not(.writing) {
+    top: 16rem;
+  }
+}
+@media (max-width: 680px), (max-height: 470px), (max-aspect-ratio: 0.86) {
+  #peopleTray {
+    --peopleWidth: min(230px, 60vw);
+    font-size: 16px;
+  }
+  #peopleHead,
+  #matchAdmin {
+    min-height: 33px;
+    padding: 5px 8px 7px;
+    gap: 6px;
+  }
+  #peopleTools {
+    gap: 2px;
+  }
+  body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.writing) {
+    left: 2vw;
+    right: auto;
+    align-items: flex-start;
+    max-width: 46vw;
+  }
+  body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.writing) #chats {
+    align-self: flex-start;
+  }
+  body:has(#peopleList:not([hidden])) #chat:not(.writing) #chats {
+    display: none;
+  }
+  #peopleList > div {
+    padding: 4px 0;
+  }
+}
+@media (max-width: 500px) {
+  #peopleTray {
+    top: 16.3rem;
+  }
+  body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat.lobbyTalk:not(.writing) {
+    top: 16.3rem;
+  }
+  #peopleList {
+    max-height: 14rem;
+  }
+  #modal:has(#ops) h1 {
+    font-size: 8vw;
+  }
+}
+#ops .controlBlock .row:has(#amount) {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+}
+#ops #amount {
+  grid-column: 1/-1;
+  width: 100%;
+}
+#ops input[type='number'] {
+  appearance: textfield;
+}
+#ops input::-webkit-inner-spin-button {
+  appearance: none;
+}
+#peopleList {
+  max-height: clamp(86px, 18rem, 170px);
+}
+#peopleList:focus-visible {
+  outline: solid 2px #9f8ad9;
+}

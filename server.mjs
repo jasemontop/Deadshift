@@ -29,6 +29,13 @@ if (!columns.has('daily_day'))
   db.exec('ALTER TABLE survivors ADD COLUMN daily_day INTEGER NOT NULL DEFAULT -1')
 if (!columns.has('daily_count'))
   db.exec('ALTER TABLE survivors ADD COLUMN daily_count INTEGER NOT NULL DEFAULT 0')
+if (
+  !db
+    .prepare('PRAGMA table_info(live6)')
+    .all()
+    .some((c) => c.name === 'place')
+)
+  db.exec("ALTER TABLE live6 ADD COLUMN place TEXT NOT NULL DEFAULT 'Lobby'")
 const { storage } = plan
 const scores = plan.cloud ? cloudScores() : null
 if (scores) scores.check().catch(() => {})
@@ -107,7 +114,7 @@ const server = createServer(async (req, res) => {
           dedicated: true,
           duels: true,
           ownerJoin: true,
-          version: '8.3',
+          version: '8.4',
         }),
       )
       return

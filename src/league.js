@@ -2,6 +2,7 @@
 const networkURL = './api/game'
 let online = false,
   ownerHere = false,
+  helperHere = false,
   accountReady = false,
   claiming = false,
   posting = null,
@@ -36,11 +37,17 @@ async function callServer(op, data = {}) {
   online = true
   return info
 }
-function showOwner(active) {
-  ownerHere = active
+function showOwner(active, helper = false) {
+  if ((helperHere || ownerHere) && !helper && !active && !$('veil').hidden && $('ops')) closeControls()
+  ownerHere = !!active
+  helperHere = !!helper
+  const title = active ? '👑 Admin' : 'Helper'
+  if ($('adminDoor').textContent !== title) $('adminDoor').textContent = title
+  $('matchAdmin').textContent = active ? 'Admin' : 'Helper'
+  $('matchAdmin').hidden = !(active || helper) || !realMatch()
   $('roll').disabled = accountReady
   $('username').readOnly = accountReady
-  $('adminDoor').hidden = !active && $('username').value.toLowerCase() !== 'jasem'
+  $('adminDoor').hidden = !active && !helper
   $('userIcon').classList.toggle('crowned', active)
   if (active) $('userIcon').textContent = '👑'
   else if (!$('userIcon').querySelector('canvas')) html('userIcon', icon('user', 3.34))
@@ -326,7 +333,11 @@ function keepTicket(data) {
 // an absent name. A failed database request never takes this path.
 async function resumeOrRestore() {
   const name = deviceName()
-  let data = await callServer('resume', { name })
+  let data = await callServer('resume', { name, ticket: saved.deviceTicket })
+  if (data.relinked) {
+    data = await callServer('resume', { name })
+    data.useServer = true
+  }
   if (data.stats || !data.automatic || !name) return data
   const progress = progressData()
   progress.waveBest = stats().wave
@@ -380,7 +391,9 @@ async function resumeAccount(next = enterTown, fresh = false) {
     // Prefer a newer cloud revision from another device. Keep unsent
     // changes on this device if the last server revision still matches.
     const local =
-      fresh || data.returning || (saved.revision === data.revision && saved.onlineName === data.name)
+      fresh ||
+      data.returning ||
+      (!data.useServer && saved.revision === data.revision && saved.onlineName === data.name)
     if (!local) {
       const loaded = {
         ...copy,
@@ -417,7 +430,7 @@ async function resumeAccount(next = enterTown, fresh = false) {
         localStorage.removeItem(closedSave(saved.name))
       } catch {}
     accountReady = true
-    showOwner(data.admin)
+    showOwner(data.admin, data.helper)
     showBalance()
     closeModal()
     publishTotals()
@@ -510,7 +523,9 @@ function showSaveState() {
     ? 'Browser storage full • Free up space'
     : savePending
       ? 'Waiting to sync • Keep this tab open'
-      : store + ' • Save synced'
+      : saveStorage === 'device'
+        ? 'Saved in this browser only. Other devices may show a different balance.'
+        : store + ' • Save synced'
 }
 function realMatch() {
   return !!G && !G.practice && !['ended', 'home', 'trained'].includes(scene)
@@ -533,6 +548,14 @@ function publishTotals() {
         const copy = JSON.stringify(progressData())
         const sent = {
           ...r,
+          roster: true,
+          zone:
+            G?.practice && scene !== 'home'
+              ? 'training'
+              : town.mode === 'inventory'
+                ? 'inventory'
+                : town.zone,
+          duel: !!party?.duel,
           earned: c.earned,
           spent: c.spent,
           playing,
@@ -562,6 +585,8 @@ function publishTotals() {
           return
         }
         savePending = false
+        saveStorage = data.storage || saveStorage
+        refreshPeople(data.roster)
         showSaveState()
         // An older sync can finish after the claim response. Never undo the payment.
         if (data.daily && !acceptDaily(data.daily)) continue
@@ -583,7 +608,7 @@ function publishTotals() {
           if ($('storeBalance')) $('storeBalance').textContent = fmt(c.balance)
           if ($('stockBalance')) $('stockBalance').textContent = fmt(c.balance)
         }
-        showOwner(data.admin)
+        showOwner(data.admin, data.helper)
         if (data.news && data.news.stamp !== saved.newsAt) {
           saved.newsAt = data.news.stamp
           save()
@@ -719,10 +744,10 @@ function leaderboard(sort = 'wave', page = 0) {
         $('older').onclick = () => leaderboard(sort, page - 1)
         $('newer').onclick = () => leaderboard(sort, page + 1)
       }
-      if (storage === 'temporary')
+      if (storage === 'temporary' || storage === 'device')
         list.insertAdjacentHTML(
           'beforeend',
-          '<small>Temporary server. Connect the database to keep names and scores.</small>',
+          '<small>Temporary rankings • Only players who have returned since the server restarted appear here.</small>',
         )
     })
     .catch(() => {
@@ -754,12 +779,12 @@ function initHome() {
   $('indexBtn').onclick = () => indexDialog()
   $('shopBtn').onclick = () => workshop()
   $('adminDoor').onclick = () =>
-    ownerHere
+    ownerHere || helperHere
       ? adminPanel()
       : identify(() => {
           if (ownerHere) adminPanel()
         })
-  $('username').oninput = () => showOwner(ownerHere)
+  $('username').oninput = () => showOwner(ownerHere, helperHere)
   $('username').onfocus = () => {
     if (!localGame) $('home').classList.add('naming')
   }
@@ -802,5 +827,50 @@ function initHome() {
         .catch(() => {})
   }, 4200)
 }
+// The online panel rides on the normal account heartbeat, never on movement frames.
+let lastPeople = '',
+  presenceTime = 0
+function refreshPeople(roster) {
+  if (!Array.isArray(roster)) return
+  presenceTime = performance.now()
+  const key = JSON.stringify(roster)
+  if (lastPeople === key) return
+  lastPeople = key
+  const body = $('peopleList'),
+    scroll = body.scrollTop
+  $('peopleCount').textContent = roster.length + ' online'
+  body.replaceChildren()
+  for (const [name, place] of roster) {
+    const row = document.createElement('div'),
+      who = document.createElement('span'),
+      area = document.createElement('span')
+    if (name === saved.onlineName) row.className = 'self'
+    who.textContent = crownName(name)
+    area.textContent = place
+    if (place.includes('·') || place === '1v1') area.className = 'fighting'
+    row.append(who, area)
+    body.append(row)
+  }
+  body.scrollTop = scroll
+}
+function peopleToggle() {
+  const next = !$('peopleList').hidden
+  $('peopleList').hidden = next
+  $('peopleHead').setAttribute('aria-expanded', String(!next))
+}
+$('peopleHead').onclick = peopleToggle
+$('matchAdmin').onclick = adminPanel
+if (matchMedia('(max-width: 680px), (max-height: 470px)').matches) peopleToggle()
+setInterval(() => {
+  const missing = performance.now() - presenceTime > 13000
+  if (missing && lastPeople) {
+    lastPeople = ''
+    $('peopleList').replaceChildren()
+    $('peopleCount').textContent = 'Connecting…'
+  }
+  $('peopleTray').hidden = !accountReady || blocked || localGame || (!inTown() && !realMatch())
+  $('matchAdmin').hidden = !(ownerHere || helperHere) || !realMatch()
+}, 280)
+
 initHome()
 initTown()

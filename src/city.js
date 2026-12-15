@@ -351,15 +351,16 @@ function drawHome() {
     let a = max(0, sin(time * 2 + phase))
     if (a > 0.3) star(cx + x * ls, ly + v * ls, round(a * 3), '#fffde2')
   }
-  for (let i = 0; i < 3; i++) {
+  const shown = min(3, heroes.length - pageIndex * 3)
+  for (let i = 0; i < shown; i++) {
     let id = pageIndex * 3 + i,
       on = sel === id,
-      x = cx + (i - 1) * step,
+      x = cx + (i - (shown - 1) / 2) * step,
       f = i === 2 ? -1 : 1
     let mix = clamp((time - changed) * 5.2, 0, 1),
       ease = mix * mix * (3 - 2 * mix),
       weight = (on ? ease : 0) + (id === lastSel ? 1 - ease : 0)
-    let sz = s * (0.88 + 0.2 * weight) * (mobile ? 0.97 : 1),
+    let sz = (id === 21 ? 0.76 : 1) * s * (0.88 + 0.2 * weight) * (mobile ? 0.97 : 1),
       w = round(min(step * 0.462, sz * 25)),
       c = heroes[id].color
     let lift = on ? round(4 * sin(mix * 3.142) + 1.6 * sin(time * 3)) : 1
@@ -378,7 +379,7 @@ function drawHome() {
         box(u, y - 3 - t * 44, 1.3, 2, '#ffea4e')
         ctx.globalAlpha = 1
       }
-      let y1 = y - 42 * sz - 10 - lift + round(sin(time * 4) * 1.6)
+      let y1 = y - (id === 21 ? 58 : 42) * sz - 10 - lift + round(sin(time * 4) * 1.6)
       for (let j = 0; j < 3; j++) {
         let q = [ink, sun, '#fff889'][j]
         for (let k = 0; k < 6 - j; k++) box(x - 7 + k + j, y1 + k + j, 15 - k * 2 - j * 2, [6, 4, 1][j], q)

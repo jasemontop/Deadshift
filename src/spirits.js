@@ -251,6 +251,7 @@ function beginSpiritPower() {
   }
 }
 function spiritPulse(d) {
+  if (sel === 21) return galaxyPulse(d)
   const a = p.powerAge
   const key = p.slot
   if (sel === 18) {
@@ -324,6 +325,7 @@ function heavenLight(x, y, l) {
   pinions(x, y - 15, 0.53, 4 * l)
 }
 function spiritTalent(q, t) {
+  if (q.id === 21) return drawGalaxies(q, t)
   if (q.id === 18) {
     const x = iceFront(t),
       side = t < 2.8 ? 1 : -1
@@ -385,6 +387,16 @@ function elementalShot(s, x, y) {
   const n = hypot(s.vx, s.vy) || 1,
     u = s.vx / n,
     v = s.vy / n
+  if (s.element === 21) {
+    glow(x, y, 18, '#954affcc')
+    for (let i = 0; i < 5; i++) {
+      const k = sin(time * 20 + i) * i
+      star(x - u * i * 5 - v * k, y - v * i * 5 + u * k, 4 - floor(i * 0.75), i % 2 ? '#ff58ed' : '#58eeff')
+    }
+    ring(x, y, 5, '#ed93ff', 0.8, 2)
+    star(x, y, 4, white)
+    return
+  }
   const ice = s.element === 18,
     fire = s.element === 19,
     c = heroes[s.element].color

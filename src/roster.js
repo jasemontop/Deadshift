@@ -163,10 +163,19 @@ const premium = [
     '#fffcef',
     25000000,
   ],
+  [
+    'Quasar',
+    'Galaxy Collision',
+    'Two galaxies spin across the map. Their beam slows and damages zombies. When the galaxies collide, they hit every zombie and clear enemy shots.',
+    '#9c87ff',
+    '#482491',
+    '#66ffff',
+    100000000,
+  ],
 ]
 for (let [i, h] of heroes.entries()) Object.assign(h, { price: 0, bonus: 0, base: i })
 for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries()) {
-  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2][i]
+  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1][i]
   heroes.push({
     ...heroes[base],
     name,
@@ -177,12 +186,13 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     light,
     price,
     base,
-    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120][i],
+    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175][i],
   })
 }
 Object.assign(heroes[18], { gun: 'Ice shard', cd: 0.21, atk: 26 })
 Object.assign(heroes[19], { gun: 'Firebrand', cd: 0.14, atk: 18 })
 Object.assign(heroes[20], { gun: 'Sunstar', cd: 0.24, atk: 33 })
+Object.assign(heroes[21], { gun: 'Pulsar', cd: 0.2, atk: 36 })
 /* SIM END */
 const rosterPages = ceil(heroes.length / 3)
 const fmt = (n) => Number(n).toLocaleString('en-US')
@@ -201,7 +211,7 @@ saved.collection ??= {
 }
 const owns = (id) => account().owned.includes(id)
 function showRoster() {
-  let ids = [0, 1, 2].map((n) => pageIndex * 3 + n)
+  let ids = [0, 1, 2].map((n) => pageIndex * 3 + n).filter((id) => heroes[id])
   html(
     'select',
     ids
@@ -246,13 +256,24 @@ function chooseHero(i) {
 function portrait(id, scale = 1) {
   if (id >= 18) {
     const wide = scale > 1
-    const frame = surface(wide ? 112 : 68, wide ? 70 : 58)
-    frame.style.width = scale * (wide ? 19 : 13) + 'rem'
+    const frame =
+      id === 21 ? surface(wide ? 146 : 111, wide ? 97 : 78) : surface(wide ? 112 : 68, wide ? 70 : 58)
+    frame.style.width = scale * (wide ? (id === 21 ? 22 : 19) : 13) + 'rem'
     function paint() {
       const old = ctx
       target(frame)
       ctx.clearRect(0, 0, frame.width, frame.height)
-      hero(id, frame.width / 2, frame.height - 6, wide ? 1.1 : 0.94, time + id, 1, false, 0.12, 0)
+      hero(
+        id,
+        frame.width / 2,
+        frame.height - 6,
+        id === 21 ? (wide ? 1.22 : 0.95) : wide ? 1.1 : 0.94,
+        time + id,
+        1,
+        false,
+        0.12,
+        0,
+      )
       ctx = old
       if (wide)
         requestAnimationFrame(() => {

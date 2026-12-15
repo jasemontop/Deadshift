@@ -531,12 +531,12 @@ function drawTown(dt) {
       }
     }
     hero(q.hero, x, y, s, time, q.dir, q.run, 0.16, 0, 0, q.skin)
-    if (q.hat) drawHat(q.hat, x, y, s, time)
+    if (q.hat) drawHat(q.hat, x, y, s, time, q.hero)
     if (q.pet) paintPet(q.pet, x - 30 * q.dir, y + 4, 0.94, time)
   }
   const labels = []
   for (const q of players) {
-    let y = q.y - (q.hat || q.hero >= 18 ? 68 : 51),
+    let y = q.y - (q.hero === 21 ? 85 : q.hat || q.hero >= 18 ? 68 : 51),
       n = 0
     while (
       n++ < 5 &&

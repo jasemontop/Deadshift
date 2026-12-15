@@ -791,6 +791,7 @@ function fringe(id) {
   }
 }
 function person(id, t, run, blink) {
+  if (id === 21) return quasarBody(t, run, blink)
   if (id >= 18) return spiritBody(id, t, run, blink)
   return sprite('h' + [id, t, +run, +blink], 50, 50, () => {
     let h = heroes[id],
@@ -895,7 +896,8 @@ function hero(
     blink = (t + 0.13 * id) % 3.1 < 0.13,
     bob = run ? [0, 1, 2, 1, 0, 1, 2, 1][f] : f < 4 ? 0 : 1
   let yy = y - bob * s
-  if (id >= 18) spiritGlow(id, x, yy, s, time)
+  if (id === 21) starDisk(x, yy - 27 * s, s, time, 0)
+  else if (id >= 18) spiritGlow(id, x, yy, s, time)
   stamp(person(id, f, run, blink), x, yy, s, dir)
   if (skin && sets[skin - 1]) {
     const u = x + dir * 14 * s * cos(angle),
