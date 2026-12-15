@@ -309,7 +309,7 @@ function chooseHorde(q) {
         (result.count === 1 ? '' : 's') +
         ' • ' +
         q.name
-      const until = performance.now() + 500
+      const until = performance.now() + 1000
       function countdown() {
         if (!btn.isConnected) return
         const seconds = ceil((until - performance.now()) / 1000)
@@ -620,3 +620,8 @@ function resumeSolo() {
   if (scene === 'play' || scene === 'rest') notice('jasem left • Continuing solo')
   publishTotals()
 }
+As this conversation gets longer, ChatGPT may lose track of details from earlier in the chat. Upgrade for more context in every conversation.
+
+
+
+Response complete
