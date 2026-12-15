@@ -246,7 +246,7 @@ async function spawnMenu() {
   }
 }
 function chooseHorde(q) {
-  const group = [1, 5, 10, 20]
+  const group = [1, 5, 10, 20, 50, 100]
   modal(
     '<h1>SPAWN ZOMBIES</h1><p>' +
       tag(q.name) +
