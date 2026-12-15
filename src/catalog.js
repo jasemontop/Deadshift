@@ -11,6 +11,7 @@ const loadouts = [
     ['Chain trap', 165000, 'Zaps up to 10 zombies in a row.'],
     ['Nova disc', 720000, 'Three expanding blasts in a row.'],
     ['Flash pod', 44000, 'Stuns the crowd and charges your special.'],
+    ['Rift pad', 360000, 'Sends nearby zombies back to the edge. Bosses slow down instead.'],
   ],
   [
     ['Turret', 0, 'Fires at nearby zombies.'],
@@ -21,6 +22,7 @@ const loadouts = [
     ['Twin turret', 240000, 'Strikes two different targets at once.'],
     ['Meteor relay', 2000000, 'Calls down meteors on groups.'],
     ['Siphon', 475000, 'Drains an enemy to heal the team.'],
+    ['Halo beacon', 7200000, 'Stops enemy shots and heals the weakest teammate. Zaps nearby zombies too.'],
   ],
   [
     ['Barricade', 0, 'Blocks the way.'],
@@ -31,6 +33,7 @@ const loadouts = [
     ['Blast door', 145000, 'Explodes when destroyed.'],
     ['Kick gate', 320000, 'Pushes attackers back on impact.'],
     ['Storm fence', 4100000, 'Sparks leap between attackers.'],
+    ['Living wall', 2350000, 'Regrows 12% health each second after two seconds without a hit.'],
   ],
 ]
 const catalog = loadouts
@@ -104,51 +107,124 @@ function payConfirm(name, price, back, done) {
   $('noBuy').onclick = back
 }
 function trainingShop() {
-  const learning = [
-    ['Footwork', 'Move 4% faster', 'speed'],
-    ['Recharge', 'Gain 5% more special charge per kill', 'charge'],
-    ['Recovery', 'Heal 3 more HP after each wave', 'health'],
-    ['Construction', 'Give all defenses 8% more health', 'armor'],
-    ['Sprint', 'Recharge your dash 0.15 seconds sooner', 'dash'],
-  ]
-  const cards = learning
-    .map(
-      ([name, desc], i) =>
-        '<div class="storeRow"><i></i><div><em>' +
+  trainingPage(false, closeModal)
+}
+function trainingPage(stars, back) {
+  const levels = stars ? (saved.gear ??= [0, 0, 0]) : drills
+  const costs = stars ? [4, 8, 12, 16] : [2000, 11000, 56000]
+  const parts = stars
+    ? [
+        ['Damage', 5, '% more damage', 'damage'],
+        ['Max health', 5, ' more HP', 'health'],
+        ['Starting coins', 10, ' extra coins at the start of each run', 'coin'],
+      ]
+    : [
+        ['Footwork', 4, '% faster movement', 'speed'],
+        ['Recharge', 5, '% more special charge per kill', 'charge'],
+        ['Recovery', 3, ' extra HP after each wave', 'health'],
+        ['Construction', 8, '% more defense health', 'armor'],
+        ['Sprint', 0.15, 's off your dash cooldown', 'dash'],
+      ]
+  const balance = stars ? saved.stars || 0 : inventory.balance
+  const currency = stars ? 'star' : 'cup'
+  const iconSize = 3.35
+  const rows = parts
+    .map(([name, step, unit], i) => {
+      const lv = levels[i],
+        price = costs[lv],
+        maxed = lv >= costs.length
+      const attr = stars ? 'id="buy' + i + '"' : 'data-skill="' + i + '"'
+      const caption = maxed ? 'MAX' : icon(currency, iconSize) + fmt(price)
+      const amount = Math.round(100 * step * (maxed ? lv : lv + 1)) / 100
+      const detail = (maxed ? 'Total' : 'Next') + ' • ' + amount + unit
+      const levelsBar = costs.map((_, j) => '<b class="' + (j < lv ? 'lit' : '') + '"></b>').join('')
+      const canBuy = !maxed && (!stars || balance >= price)
+      return (
+        '<section class="storeRow lessonRow"><div class="skillArt"></div><div><em>' +
         name +
-        ' • ' +
-        drills[i] +
-        '/3</em><small>' +
-        desc +
-        ' per level</small></div><button data-skill="' +
-        i +
-        '" class="pixel" ' +
-        (drills[i] >= 3 ? 'disabled' : '') +
-        '>' +
-        (drills[i] >= 3 ? 'MAX' : '🏆 ' + fmt([2000, 11000, 56000][drills[i]])) +
-        '</button></div>',
-    )
+        ' <span>' +
+        lv +
+        ' / ' +
+        costs.length +
+        '</span></em><div class="skillLv">' +
+        levelsBar +
+        '</div><small>' +
+        detail +
+        '</small></div><button type="button" class="pixel ' +
+        (canBuy && price <= balance ? 'gold' : '') +
+        '" ' +
+        attr +
+        ' ' +
+        (canBuy ? '' : 'disabled') +
+        ' aria-label="' +
+        name +
+        (maxed ? ' fully upgraded' : ' upgrade for ' + fmt(price) + (stars ? ' stars' : ' trophies')) +
+        '">' +
+        caption +
+        '</button></section>'
+      )
+    })
     .join('')
   modal(
-    '<div class="storeHead"><h1>TRAINING</h1><span>' +
-      ticket() +
-      '<em id="stockBalance">' +
-      fmt(inventory.balance) +
-      '</em></span></div><p>Permanent skills for every character. Each one goes up to level 3.</p><div class="stack">' +
-      cards +
-      '</div><button class="pixel gold" id="trainDone">DONE</button>',
-    closeModal,
+    '<div id="trainingPanel"><div class="storeHead"><h1>TRAINING</h1><span>' +
+      icon(currency, 4) +
+      '<em id="' +
+      (stars ? 'starBalance' : 'stockBalance') +
+      '">' +
+      fmt(balance) +
+      '</em></span></div>' +
+      '<div class="row" id="skillTabs" role="group" aria-label="Upgrade type"><button class="pixel" type="button" id="learnSkills" aria-pressed="' +
+      !stars +
+      '">' +
+      ticket(3.3) +
+      'Skills</button><button class="pixel" type="button" id="learnStars" aria-pressed="' +
+      stars +
+      '">' +
+      icon('star', 3.3) +
+      'Star upgrades</button></div>' +
+      '<p>' +
+      (stars
+        ? 'Clear waves and finish quests to earn stars.'
+        : 'Spend trophies to train all your characters.') +
+      ' Upgrades last forever.</p><div class="stack">' +
+      rows +
+      '</div>' +
+      '<div class="row">' +
+      (stars ? '<button class="pixel" id="starQuests">View quests</button>' : '') +
+      '<button class="pixel gold" id="' +
+      (stars ? 'okGear' : 'trainDone') +
+      '">DONE</button></div></div>',
+    back,
     true,
   )
-  $('trainDone').onclick = closeModal
-  document.querySelectorAll('[data-skill]').forEach((btn, i) => {
-    btn.parentNode.firstChild.append(perkArt(learning[i][2]))
-    btn.onclick = () =>
-      payConfirm(learning[i][0], [2000, 11000, 56000][drills[i]], trainingShop, () => {
-        drills[i]++
+  $('learnSkills').onclick = () => trainingPage(false, back)
+  $('learnStars').onclick = () => trainingPage(true, back)
+  $(stars ? 'okGear' : 'trainDone').onclick = back
+  if (stars) $('starQuests').onclick = records
+  const refresh = () => trainingPage(stars, back)
+  document.querySelectorAll('#trainingPanel .lessonRow').forEach((row, i) => {
+    const symbol = parts[i][3]
+    row.querySelector('.skillArt').append(symbol === 'coin' ? drawIcon('coin') : perkArt(symbol))
+    const btn = row.querySelector('button'),
+      cost = costs[levels[i]]
+    btn.onclick = () => {
+      if (!btn.isConnected || btn.disabled || cost == null || cost !== costs[levels[i]]) return
+      const complete = () => {
+        levels[i]++
         save()
-        trainingShop()
-      })
+        publishTotals()
+        refresh()
+        $('trainingPanel')
+          .querySelectorAll('.lessonRow')
+          [i].animate?.([{ background: '#665983' }, { background: '#17142c' }], { duration: 340 })
+      }
+      if (!stars) return payConfirm(parts[i][0], cost, refresh, complete)
+      if ((saved.stars || 0) < cost) return
+      btn.disabled = true
+      saved.stars -= cost
+      fx('pick')
+      complete()
+    }
   })
 }
 function workshop(selected = null, scroll = 0) {

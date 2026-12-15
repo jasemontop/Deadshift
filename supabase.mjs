@@ -35,7 +35,7 @@ function connection(env) {
 async function run(client, sql, params) {
   let n = 0
   const statement = sql
-    .replace(/\b(survivors|sessions75|accounts75)\b/g, 'deadshift_private.$1')
+    .replace(/\b(survivors|sessions75|accounts75|letters85|blocks85)\b/g, 'deadshift_private.$1')
     .replace(/\?/g, () => '$' + ++n)
   return (await client.query(statement, params)).rows
 }

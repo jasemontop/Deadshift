@@ -61,14 +61,20 @@ function adminPanel() {
     <div class="row"><button class="pixel" data-op="grantHelper">Add helper</button><button class="pixel" data-op="revokeHelper">Remove helper</button></div><div id="staffMembers" class="nameGrid"></div></section>`
     : ''
   const server = owner
-    ? `<section class="controlBlock"><strong>Server</strong><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><button class="pixel" id="liveNow">${realMatch() ? 'Watch matches' : 'Join / Watch'}</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
+    ? `<section class="controlBlock"><strong>Server</strong><button id="restartGames" class="pixel" type="button">Restart games</button><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><button class="pixel" id="liveNow">${realMatch() ? 'Watch matches' : 'Join / Watch'}</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
+    : ''
+  const liveTools = owner
+    ? `<section class="controlBlock"><strong>Match coins</strong><small>For this survival run only. Pick a player above.</small><div class="row"><input id="coinValue" type="number" value="500" min="1" max="1000000" placeholder="Coins" class="pixel entry" aria-label="Match coins"><button class="pixel" id="giveMatch">Give coins</button></div><div class="row" id="coinQuick">${[100, 500, 2500, 10000].map((n) => '<button class="pixel" data-grant="' + n + '">' + fmt(n) + '</button>').join('')}</div></section>`
+    : ''
+  const tabs = owner
+    ? `<div id="opsTabs" class="row">${['Match', 'Trophies', 'Moderation', 'Helpers'].map((x) => '<button class="pixel" type="button">' + x + '</button>').join('')}</div>`
     : ''
   const state =
     saveStorage === 'device'
       ? 'Browser saves only · Rankings and roles reset on restart.'
       : 'Shared saves connected'
   modal(
-    `<h1>${banner}</h1><div id="ops"><small id="opsInfo">${party?.playing ? 'Your match is still live.' : owner ? state : 'Find a player by name.'}</small>${player}<em id="adminResult" role="status">Select a player to get started</em><div id="opsGrid">${tools}${moderation}${roles}${server}</div></div>`,
+    `<h1>${banner}</h1><div id="ops"><small id="opsInfo">${party?.playing ? 'Your match is still live.' : owner ? state : 'Find a player by name.'}</small>${player}<div class="nameGrid" id="squadPicks" hidden></div><em id="adminResult" role="status">Select a player to get started</em>${tabs}<div id="opsGrid">${liveTools}${server}${tools}${moderation}${roles}</div></div>`,
     closeControls,
     owner,
   )
@@ -146,7 +152,10 @@ function adminPanel() {
       if (['pay', 'remove', 'set'].includes(action)) publishTotals()
       if (turn !== seq) return
       const target = body.target
-      if (action === 'inspect') {
+      if (action === 'matchCoins') {
+        output.textContent =
+          target + ' · ' + fmt(res.coins) + ' match coins ' + (res.queued ? 'queued' : 'added')
+      } else if (action === 'inspect') {
         output.textContent =
           target +
           ' · ' +
@@ -211,6 +220,54 @@ function adminPanel() {
       run(action, { target, amount: +value?.value || 0, text: $('reason')?.value || '' })
     }
   if (owner) {
+    const tabs = [...$('opsTabs').children]
+    function switchTools(i) {
+      tabs.forEach((t, j) => t.setAttribute('aria-pressed', i === j))
+      Array.from($('opsGrid').children).forEach((item, k) => (item.hidden = (k < 2 ? 0 : k - 1) !== i))
+      $('opsGrid').classList.toggle('single', i > 0)
+    }
+    tabs.forEach((t, i) => (t.onclick = () => switchTools(i)))
+    switchTools(0)
+    if (realMatch() && !party?.duel) {
+      const picks = [...new Set([saved.onlineName, ...G.friends.map((q) => q.name)].filter(isTag))]
+      names($('squadPicks'), picks, '')
+    }
+    for (const b of $('coinQuick').children) b.onclick = () => ($('coinValue').value = b.dataset.grant)
+    $('giveMatch').onclick = async () => {
+      const target = field.value.trim(),
+        amount = Number($('coinValue').value)
+      if (!isTag(target)) {
+        field.focus()
+        output.textContent = 'Pick a player first.'
+        return
+      }
+      const b = $('giveMatch')
+      b.disabled = true
+      try {
+        await run('matchCoins', { target, amount })
+        if (target === saved.onlineName) publishTotals()
+      } finally {
+        b.disabled = false
+      }
+    }
+    $('restartGames').onclick = () => {
+      modal(
+        '<h1>RESTART GAMES?</h1><p>All players will see “Server restarting” for 10 seconds. Runs and parties will end.</p><small>Accounts, trophies and messages stay saved.</small><div class="row"><button class="pixel" id="cancelRestart">Cancel</button><button class="pixel" id="confirmRestart">Restart everyone</button></div><small role="alert" id="restartError"></small>',
+        adminPanel,
+      )
+      $('cancelRestart').onclick = adminPanel
+      $('confirmRestart').onclick = async () => {
+        const b = $('confirmRestart')
+        b.disabled = true
+        try {
+          await adminCall('restart', { confirm: true })
+          if (b.isConnected) closeControls()
+        } catch (e) {
+          b.disabled = false
+          if ($('restartError')) $('restartError').textContent = e.message
+        }
+      }
+    }
     $('sendAll').onclick = () => run('broadcast', { text: $('newsText').value })
     $('liveNow').onclick = spectateMenu
     $('sendHorde').onclick = spawnMenu
@@ -246,7 +303,7 @@ async function spawnMenu() {
   }
 }
 function chooseHorde(q) {
-  const group = [1, 5, 10, 20, 50, 100]
+  const group = [1, 5, 10, 20, 50]
   modal(
     '<h1>SPAWN ZOMBIES</h1><p>' +
       tag(q.name) +
@@ -256,7 +313,7 @@ function chooseHorde(q) {
       q.wave +
       '</p><div id="enemyStrip" class="row"><button id="prevEnemy" class="pixel" aria-label="Previous zombie">‹</button><div id="foePreview"></div><button id="nextEnemy" class="pixel" aria-label="Next zombie">›</button></div><div class="row" id="packSize">' +
       group.map((n) => '<button class="pixel">' + n + '</button>').join('') +
-      '</div><small>They enter from the edges and count toward the wave.</small><em id="sentPack" role="status"></em><button id="spawnNow" class="pixel gold">Spawn</button>',
+      '</div><small>They enter from the edges and count toward the wave.</small><em id="sentPack" role="status"></em><div class="row"><button id="spawnNow" class="pixel gold">Spawn</button><button id="refreshWave" class="pixel">Refresh wave</button></div>',
     spawnMenu,
   )
   const types = kinds.map((_, i) => i).filter((i) => !isBoss(i))
@@ -264,6 +321,27 @@ function chooseHorde(q) {
     count = 5
   const btn = $('spawnNow'),
     status = $('sentPack')
+  $('refreshWave').onclick = async () => {
+    const el = $('refreshWave')
+    el.disabled = true
+    try {
+      const data = await adminCall('list')
+      if (!el.isConnected || $('veil').hidden) return
+      const current = data.live.find((v) => v.name === q.name && v.runKey)
+      if (!current) {
+        spawnMenu()
+        return
+      }
+      q = current
+      $('modal').querySelector('p').textContent =
+        q.name + ' · ' + (q.party ? 'Whole party' : 'Solo') + ' · Wave ' + q.wave
+      status.textContent = 'Wave updated.'
+    } catch (e) {
+      status.textContent = e.message
+    } finally {
+      el.disabled = false
+    }
+  }
   function show() {
     const id = types[index]
     const picture = make(64, 58, () => {
@@ -483,7 +561,7 @@ function watchGame(name) {
             hero(i, x, y, 1, time, d === 1 ? 1 : -1, true, a, 0, 0, skin)
             if (hat) drawHat(hat, x, y, 1, time, i)
             if (pet) paintPet(pet, x - 18, y + 3, 0.8, time)
-            label(crownName(String(n).slice(0, 14)), x, y - (i === 21 ? 68 : 49), 11, sun)
+            label(crownName(String(n).slice(0, 14)), x, y - (i >= 21 ? 68 : 49), 11, sun)
           }
           for (const [x, y, e] of f.shots.slice(0, 110)) star(x, y - 10, 3, e ? '#ff696f' : sun)
         } finally {
@@ -620,8 +698,39 @@ function resumeSolo() {
   if (scene === 'play' || scene === 'rest') notice('jasem left • Continuing solo')
   publishTotals()
 }
-As this conversation gets longer, ChatGPT may lose track of details from earlier in the chat. Upgrade for more context in every conversation.
 
-
-
-Response complete
+let restartingGames = false
+function restartBanner(event) {
+  if (restartingGames || !event?.id || sessionStorage.getItem('lastRestart') === event.id) return
+  restartingGames = true
+  sessionStorage.setItem('lastRestart', event.id)
+  const bar = document.createElement('div')
+  bar.className = 'pixel'
+  bar.id = 'restartBanner'
+  bar.setAttribute('role', 'alert')
+  document.body.append(bar)
+  const end = performance.now() + clamp(event.ms, 0, 10000)
+  const display = () => {
+    bar.textContent = 'Server restarting · ' + ceil(max(0, end - performance.now()) / 1000) + 's'
+  }
+  display()
+  const t = setInterval(display, 200)
+  publishTotals()
+  setTimeout(
+    async () => {
+      clearInterval(t)
+      bar.textContent = 'Server restarting · Saving your progress…'
+      resetInput()
+      if (realMatch() && !party?.duel && !party?.visitor) {
+        bankTrophies()
+        saved.waveBest = max(saved.waveBest || 0, G.wave)
+        saved.kills = (saved.kills || 0) + max(0, G.kills - (G.lastKills || 0))
+        G.lastKills = G.kills
+        save()
+      }
+      if (accountReady) await Promise.resolve(publishTotals()).catch(() => {})
+      setTimeout(() => location.reload(), max(120, end - performance.now() + 350))
+    },
+    max(0, event.ms - 450),
+  )
+}

@@ -53,6 +53,8 @@ function initTown() {
   html('exitMarket', icon('close', 2.75))
   $('exitMarket').onclick = exitTownScreen
   initDaily()
+  html('starShortcut', icon('star', 4.1))
+  $('starShortcut').onclick = () => trainingPage(true, closeModal)
   $('mapsTab').onclick = () => mapDialog()
   $('squadTab').onclick = partyMenu
   $('run').onclick = () => chooseMode(() => playFromLobby())
@@ -148,7 +150,7 @@ function setTab(mode, fromHome = false, restore = false) {
   syncChat()
   $('bag').hidden = mode !== 'inventory'
   $('exitMarket').hidden = mode !== 'shop'
-  $('dailyBtn').hidden = mode !== 'lobby'
+  $('rewardTools').hidden = mode !== 'lobby'
   if (mode === 'lobby') refreshDaily()
   if (mode === 'inventory') refreshBag()
   $('townTab').setAttribute('aria-pressed', mode === 'lobby')
@@ -324,7 +326,7 @@ function guestAt(m) {
   return winner
 }
 function boothAt(m) {
-  return stands().find((q) => abs(m.x - q.x) < 73 && m.y >= 78 && m.y <= 216)
+  return stands().find((q) => abs(m.x - q.x) < (town.zone === 'shop' ? 57 : 73) && m.y >= 78 && m.y <= 216)
 }
 cv.addEventListener('pointerdown', (e) => {
   if (!walking() || e.button !== 0) return
@@ -524,7 +526,7 @@ function drawTown(dt) {
       }
       ctx.restore()
     }
-    if (q.run) {
+    if (q.run && !reducedFX) {
       for (let i = 0; i < 3; i++) {
         const a = (time * 3 + i * 0.33) % 1
         box(x - q.dir * (12 + a * 12), y - 9 * a, 3, 2, '#efbf8c99')
@@ -536,7 +538,7 @@ function drawTown(dt) {
   }
   const labels = []
   for (const q of players) {
-    let y = q.y - (q.hero === 21 ? 85 : q.hat || q.hero >= 18 ? 68 : 51),
+    let y = q.y - (q.hero >= 21 ? 85 : q.hat || q.hero >= 18 ? 68 : 51),
       n = 0
     while (
       n++ < 5 &&
@@ -602,6 +604,7 @@ function liveTown() {
     if (ws !== town.stream || !inTown() || party) return
     town.lastSignal = performance.now()
     const packet = JSON.parse(e.data)
+    if (packet.restart) return restartBanner(packet.restart)
     if (packet.pong != null) {
       town.ping = performance.now() - packet.pong
       return
@@ -715,7 +718,9 @@ async function sendPose() {
       const standing = u.crowd.filter((q) => abs(q.toY - u.y) < 36)
       if (standing.some((q) => abs(q.toX - u.x) < 47 && (u.arriving || q.name < u.name))) {
         const { left, right } = townBounds()
-        const free = [-65, 65, -130, 130, -195, 195, -260, 260, -325, 325, -390, 390, -455, 455].filter(
+        const free = [
+          -105, 105, -210, 210, -315, 315, -420, 420, -53, 53, -158, 158, -263, 263, -368, 368, -473, 473,
+        ].filter(
           (dx) =>
             300 + dx >= left && 300 + dx <= right && !standing.some((q) => abs(q.toX - 300 - dx) < 49),
         )
@@ -723,9 +728,11 @@ async function sendPose() {
           u.x = 300 + free[0]
           u.dir = u.x > 300 ? -1 : 1
           u.streamAt = 0
+          u.next = 0
+          u.wasMoving = null
         }
       }
-      if (u.arriving) u.landed = time + 1.3
+      if (u.arriving) u.landed = time + 3.5
       u.arriving = false
     }
     incoming(data.invite)

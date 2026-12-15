@@ -25,7 +25,8 @@ function tickDrops(dt) {
 function drawLoot() {
   for (const o of G.drops) {
     // Draw extra coins from the existing seed, without adding network entities.
-    const count = G.drops.length > 38 ? 1 : busyScreen ? 2 : o.n >= 25 ? 7 : o.seed % 5 === 0 ? 5 : 3
+    const count =
+      reducedFX || G.drops.length > 38 ? 1 : busyScreen ? 2 : o.n >= 25 ? 7 : o.seed % 5 === 0 ? 5 : 3
     for (let i = 0; i < count; i++) {
       const a = o.seed * 2.33 + (i * TAU) / count,
         age = o.age,
@@ -45,7 +46,7 @@ function drawLoot() {
       ctx.drawImage(cashIcon, round(x - w / 2), round(y - 3), w, 7)
       if (age < 0.14 || cos(age * 25 + i) > 0.77) star(x - 3, y - 4, 2, white)
     }
-    if (o.age < 0.22 && G.drops.length < 24) {
+    if (!reducedFX && o.age < 0.22 && G.drops.length < 24) {
       const t = o.age / 0.22
       for (let j = 0; j < 7; j++) {
         const a = (TAU * j) / 7 + o.seed,

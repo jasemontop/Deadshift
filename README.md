@@ -1,17 +1,26 @@
-# Deadshift 8.4
+# Deadshift 8.5.0
 
-A pixel-art survival game for keyboard, mouse and touch. Pick one of 22 characters and fight through six maps. Explore the rooftop with friends, spend trophies on permanent upgrades and reach wave 50 to unlock the toughest mode.
+A pixel-art survival game for keyboard, mouse and touch. Pick one of 23 characters and fight through six maps. Explore the rooftop with friends, spend trophies on permanent upgrades and reach wave 50 to unlock the toughest mode.
 
 ## Start playing
 
 - **Solo** — Extract the ZIP and open `index.html`. Pick a character, enter a nickname and choose **Enter Lobby**. Walk with WASD or the arrow keys, tap the ground, or drag on the screen. Press **Play** and choose a difficulty. Your first solo run starts with a short combat lesson. You can skip either tutorial or replay it from **?**.
 - **Parties** — Everyone opens the same online game address. In **Parties**, one person creates a named room. Friends find that name, join, and wait for the host to start. Each person uses their own device or browser profile. The downloaded HTML file and GitHub Pages support solo play. Use the running Node game for multiplayer.
-- **Rewards** — Visit **Characters** for new abilities. Walk up to **Inventory**, **Shop** or **Crates** on the rooftop. Press **E** near a door or counter, or tap a sign. Each stand has a different purpose. **Inventory** previews your outfit and lets you equip cosmetics. Trophies stay with you after a loss.
+- **Rewards** — Visit **Characters** for new abilities. Walk up to **Inventory**, **Shop** or **Parties** on the rooftop. Press **E** near a door or counter, or tap a sign. Each stand has a different purpose. **Inventory** previews your outfit and lets you equip cosmetics. Trophies stay with you after a loss.
 
-## New in 8.4
+## New in 8.5.0
 
-- **Quasar** costs 100,000,000 🏆 and comes with 175 extra HP and 175% extra damage in survival. Galaxy Collision sweeps a beam between two moving galaxies. The beam slows and damages zombies. The final collision hits the whole arena and clears enemy shots.
-- **Online** in the top right shows the players on this game server and their in-game location. Scroll to see more or tap the count to fold it. Small screens start folded.
+- **Star upgrades** are available from the star beside Daily, the second tab at the Training stand, and Records. Clear waves and complete quests to earn stars. The same permanent damage, health and starting coin upgrades appear in all three places.
+- **Shade** costs 50,000,000 🏆. His black silhouette has white edges so you can see his hands, arms and feet. Shadow Hunt sends three shadows out to strike, slow enemies and heal him.
+- **Health**, **Speed** and **Armor** now have 14, 10 and 12 levels per run. Each upgrade still costs more than the one before it.
+- **Shop** has Characters on the left and Inventory on the right. Visit Defenses to buy the Rift pad, Halo beacon and Living wall. Drag a defense onto a slot or select it and tap a slot.
+- **Private chat** opens when you select a player on the leaderboard. Choose **Messages** there to reopen your inbox. Block stops new messages in either direction. Use the same account on the same game server. Chat history requires persistent storage. Keep personal information out of messages. The server stores the text of messages. They are not end-to-end encrypted.
+- **1v1** starts with classic shots. In round two, shots bounce once. In round three, every third shot splits. Reach the shield to block one hit or the bolt for four seconds of rapid fire. Both players start on equal terms each round.
+- **Settings → Reduce effects** cuts sparks, auras, screen shake and extra drawing on this device. Hit indicators, dangers and rewards still work.
+- **Admin → Match** lets the owner give coins for the current survival run. Use **Trophies** for permanent balance changes. **Restart games** requires confirmation, shows everyone a ten-second countdown and returns players to the lobby. It ends runs and parties and keeps the server process running. Only use it when you want everyone to leave their matches.
+
+- **Solar** replaces Quasar for everyone who already owns him. He costs 100,000,000 🏆 and comes with 175 extra HP and 175% extra damage in survival. Galaxy Collision sweeps a beam between two moving galaxies. The beam slows and damages zombies. The final collision hits the whole arena and clears enemy shots.
+- **Online** in the top right shows the players on this game server and their in-game location. Scroll to see more or tap the count to fold it. Tap the online count beside chat to expand the list. This browser remembers your choice.
 - **Admin** is available in the lobby and during a run. Solo pauses while you use the controls. Multiplayer keeps running. Type part of a name, select a suggestion, then use **Add helper** or **Remove helper**. Helpers can view stats, mute ordinary players for up to five minutes and undo their own mutes. Helpers must wait 30 seconds between mutes. Owner controls stay private. Return to the lobby to join a different match.
 - **Shared accounts** need a persistent database. If your /health page says persistent is false and accounts is device, the server forgets rankings and roles on restart. Keep the original browser data. Create a PostgreSQL database at [Neon](https://console.neon.tech/), copy the connection string from Connect and save it privately on Render under your existing service → Environment → DATABASE_URL. Use the same owner code. Deploy the full update and check that /health says persistent is true. On a fresh database, open the game **first on the browser with your preferred save**. Each returning player should do this on their original device. Once a name is registered, other devices use the shared account. Older conflicting balances are never added together. A separate game address has its own accounts.
 
@@ -21,7 +30,7 @@ A pixel-art survival game for keyboard, mouse and touch. Pick one of 22 characte
 - **Loading** takes one second for a new run and 750 milliseconds for the return to the lobby. Network time and a sleeping Render server can add to that. The page now supports gzip and browser revalidation.
 - **Ghosts** can float around with normal movement controls after a fall. Everyone can see them. They cannot attack, place defenses or collect items. A surviving squad can shop after the wave. Ghosts return with half health for the next wave. Seraph can still revive teammates earlier. If everyone falls, the run ends.
 - **Chat** opens with / or the chat button. Press Enter to send. The minus button hides previews and a badge counts new messages. Scroll up to read earlier messages, then tap **New messages** to return. Live party and duel messages travel over the game connection. HTTP fills in missed messages.
-- **Admin → Join / Watch** lists current matches. Use **Join** during an active solo or party wave, even in a full party. The owner appears as an extra teammate. Leaving a visit returns the owner to the lobby without taking the team's scores or ending its run. A solo visit keeps the original player's device in control and can take a few seconds to connect. Duels are watch-only. Everyone needs the updated Node game.
+- **Admin → Match → Join / Watch** lists current matches. Use **Join** during an active solo or party wave, even in a full party. The owner appears as an extra teammate. Leaving a visit returns the owner to the lobby without taking the team's scores or ending its run. A solo visit keeps the original player's device in control and can take a few seconds to connect. Duels are watch-only. Everyone needs the updated Node game.
 
 ## New in 8.2
 
@@ -34,7 +43,7 @@ A pixel-art survival game for keyboard, mouse and touch. Pick one of 22 characte
 
 - **Party matches on Render** use a shared server clock for enemies, hits, powers, defenses and wave progress. Open **Pause → Settings** during a party run and look for **Server match**. Everyone should refresh the game after deployment.
 - **Lobby dash** works with Space, Shift or the Dash button. It follows your movement or facing direction and recharges in 1.25 seconds.
-- **Admin → Spawn zombies** lets the owner choose a player in a live wave, preview one of 14 regular zombies and send 1, 5, 10 or 20 from the edges. Picking a party member adds the group once to the shared wave. The existing 145-enemy cap still applies. Groups have a five-second cooldown. A solo player receives the request on their next sync, usually within five seconds. It expires when that wave ends. This feature uses the Node game server.
+- **Admin → Match → Spawn zombies** lets the owner choose a player in a live wave, preview one of 14 regular zombies and send 1, 5, 10, 20 or 50 from the edges. Picking a party member adds the group once to the shared wave. The existing 145-enemy cap still applies. Groups have a one-second cooldown. Use Refresh wave to check the current wave without leaving the picker. A solo player receives the request on their next sync, usually within five seconds. It expires when that wave ends. This feature uses the Node game server.
 
 ## Automatic saves
 
@@ -100,13 +109,13 @@ Keep the current Render service and domain. Ask players to keep their browser da
 1. Keep your existing GitHub repository and Render web service so the web address stays the same. Extract the ZIP, replace the game files in the repository with the new contents and commit them. Include `duel.mjs`, `arena.mjs`, `simulation.mjs`, `storage.mjs`, `migrate.mjs`, `movement.mjs`, `index.html`, `server.mjs`, `service.mjs`, `daily.json`, `realtime.mjs`, `supabase.mjs`, `leaderboard.sql`, `package.json` and `package-lock.json`. Do not upload the ZIP itself, secrets, your database or `node_modules`.
 2. In **Render → your service → Settings**, set the build command to `npm ci --omit=dev` and start command to `node server.mjs`. Use the Node runtime with environment variable `NODE_VERSION` set to `24`. Keep a single instance. The game and live connections use the same port.
 3. In **Environment**, add **DEADSHIFT_ADMIN_CODE** as a private string. Use the owner code you chose, including any leading zeros. Never put it in GitHub. Keep any existing working database settings. The automatic browser save needs no additional environment variables.
-4. Deploy the latest commit. Refresh all players' tabs after deployment. Deploying ends active matches. Reopen the original game address in each player’s original browser. Confirm that the game’s /health page reports version 8.4, dedicated true, connected true and autoRestore true.
+4. Deploy the latest commit. Refresh all players' tabs after deployment. Deploying ends active matches. Reopen the original game address in each player’s original browser. Confirm that the game’s /health page reports version 8.5.0, dedicated true, connected true and autoRestore true.
 
 ## Owner controls
 
 The server reserves **jasem** regardless of capitalization. Register using **Create**. Choose a four-digit game code and enter your separate private server owner code. On a new device select **Log in** with both codes. Keep the server code private and use a long random value. The crown appears automatically.
 
-Use **Admin → Online players** to select a name, check their stats or mute their chat for a number of minutes. A mute covers both party chat and the lobby. You can also send a notice, search by exact nickname to give or remove trophies, set a balance, or ban for a number of minutes with a reason. **Unban** lifts a ban early. **Join / Watch → Watch** shows live matches with a short delay. It shows game objects only. Spectating and alerts can take a few seconds to start. The player sees an indicator while you watch.
+Use **Admin → Online** to select a name, check their stats or mute their chat for a number of minutes. A mute covers both party chat and the lobby. You can also send a notice, search by exact nickname to give or remove trophies, set a balance, or ban for a number of minutes with a reason. **Unban** lifts a ban early. **Join / Watch → Watch** shows live matches with a short delay. It shows game objects only. Spectating and alerts can take a few seconds to start. The player sees an indicator while you watch.
 
 For an existing Render site, add the code to that service. For a new Blueprint deployment enter it when prompted. Claim the owner before sharing the address. A four-digit code provides limited protection. For a public server use a long unpredictable code, protect your browser profile, and use a persistent database. Five failed attempts trigger a 15-minute cooldown. Changing the code requires the original owner browser to verify again.
 
@@ -191,9 +200,9 @@ GitHub Pages only serves static files. The same repository can power a separate 
 
 ## Checking multiplayer performance
 
-- Everyone should open the same Render address and see **v8.4** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
+- Everyone should open the same Render address and see **v8.5.0** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
 - During a match, open **Pause → Settings**. **Live movement** means the separate connection for player positions is working. **Movement via HTTP** means the server is still checking movements using the backup connection. **Standard movement** can appear briefly while connecting or on the browser-only preview.
-- **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"dedicated":true`, `"version":"8.4"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
+- **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"dedicated":true`, `"version":"8.5.0"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
 - The Node server runs up to 60 simulation steps per second and targets 30 world updates per second during combat. Movement has its own connection. The server sends changes between regular full updates and skips stale frames if a connection is congested. Internet delays and heavy server load can still affect the timing of hits and movement. The private download page offers a browser preview using the older HTTP relay. Use the Render deployment for server matches.
 
 ## Sound settings

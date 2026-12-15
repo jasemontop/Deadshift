@@ -1,6 +1,6 @@
 // Pixel accessories use the same origin as the character's feet.
 function drawHat(i, x, y, s, t, wearer = sel) {
-  if (wearer === 21) {
+  if (wearer >= 21) {
     y -= 9 * s
     s *= 1.2
   }

@@ -288,6 +288,7 @@ function crate(i, opened = false) {
 // Reuse a short pixel animation across all players with the same aura.
 const auraFrames = new Map()
 function drawAura(id, x, y, s, t) {
+  if (reducedFX && ctx.canvas === cv) return
   if (!Number.isInteger(id) || id < 1 || id > 20) return
   const frame = floor(t * 15) % 36,
     key = id * 36 + frame

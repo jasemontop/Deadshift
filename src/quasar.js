@@ -1,4 +1,4 @@
-// Quasar's two orbiting galaxies share one clock with the server. All the
+// Solar's two orbiting galaxies share one clock with the server. All the
 // stars, dust, lens flares and beam trails are drawn locally.
 /* SIM START */
 function binaryOrbit(t, dir) {
@@ -37,72 +37,136 @@ function galaxyPulse(d) {
 }
 /* SIM END */
 function quasarBody(f, run, blink) {
-  return sprite('quasar' + [f, run, blink], 76, 66, () => {
-    const a = (f * TAU) / 8,
-      b = round(sin(a) * 2),
-      ice = '#74fcff',
-      violet = '#9c78ff',
-      pink = '#ff77e0',
-      gold = '#ffca69'
-    for (const s of [-1, 1]) {
-      ctx.save()
-      ctx.scale(s, 1)
-      // A split mantle of stars and two floating pauldrons.
-      poly('#46278f', 0, -32, 21, -24, 31, -5 + b, 17, -10, 15, -1, 0, -12)
-      poly('#895af2', 7, -22, 22, -20, 31, -5 + b, 15, -13)
-      line(20, -20, 30, -7 + b, s === 1 ? ice : pink, 2)
-      star(18, -16, 2, white)
-      box(3, -12, 10, 10, '#171842')
-      box(5, -9, 9, 6, '#6243b0')
-      box(6, -5, 9, 3, ice)
-      poly('#181342', 12, -19, 16, -33, 22, -38 + b, 29, -26, 25, -17)
-      poly('#7851dc', 14, -24, 21, -36 + b, 28, -26, 23, -21)
-      poly(s === 1 ? ice : pink, 15, -27, 21, -36 + b, 25, -30, 21, -31)
-      line(16, -22, 26, -27, gold, 2)
-      const h = round(sin(a + s) * (run ? 4 : 2))
-      ctx.translate(0, h)
-      box(18, -21, 10, 12, '#1a1b53')
-      box(19, -19, 10, 8, '#7550c0')
-      box(20, -18, 8, 3, s === 1 ? ice : pink)
-      box(19, -12, 8, 2, '#352368')
-      ctx.restore()
-    }
-    poly('#24245f', -16, -28, 16, -28, 11, -9, 0, -5, -11, -9)
+  return sprite('quasar' + [f, run, blink], 58, 62, () => {
+    const a = (f * TAU) / 8
+    // One continuous star field, clipped to his silhouette.
     for (const side of [-1, 1]) {
-      line(0, -12, side * 13, -21, violet, 3)
-      line(0, -14, side * 12, -22, gold, 2)
+      const step = run ? round(4 * sin(a) * side) : 0
+      const x = side * 7 + step
+      box(x - 5, -15, 10, 13 + min(0, step), '#393284')
+      oval(x + 1, -4 + min(0, step), 6, 3, '#7562ee')
+      box(x - 3, -11, 7, 8 + min(0, step), '#251868')
     }
-    // Helmet, black glass face, luminous eyes and crown stone.
-    oval(0, -35, 19, 16, '#322c79')
-    oval(-1, -37, 17, 14, '#8156d6')
-    oval(-2, -39, 14, 11, '#b582ff')
-    oval(1, -33, 16, 12, '#131338')
-    oval(1, -34, 15, 10, '#080924')
-    for (const s of [-1, 1]) {
-      ctx.save()
-      ctx.scale(s, 1)
-      poly('#50309f', 0, -39, 12, -45, 23, -54 - b, 19, -37, 12, -29, 12, -39, 0, -34)
-      poly(s === 1 ? ice : pink, 1, -39, 14, -45, 23, -54 - b, 18, -42, 10, -37)
-      line(0, -38, 16, -43, gold, 2)
-      line(17, -40, 21, -49, white)
-      line(12, -29, 7, -23, violet, 2)
-      if (blink) line(4, -31, 10, -32, ice)
+    oval(0, -18, 13, 12, '#845afe')
+    oval(0, -17, 12, 11, '#221454')
+    oval(0, -36, 17, 16, '#93efff')
+    oval(-1, -36, 16, 16, '#bb85ff')
+    oval(1, -35, 15, 15, '#25144e')
+    oval(2, -34, 14, 13, '#090b32')
+    ctx.globalCompositeOperation = 'source-atop'
+    glow(-10, -43, 20, '#8851ff')
+    glow(13, -26, 14, '#236dff')
+    glow(-7, -14, 13, '#fc49dd')
+    for (let j = 0; j < 66; j++) {
+      const x = ((j * 17) % 33) - 16,
+        y = -3 - ((j * 29) % 49)
+      if (y > -40 && y < -28) continue
+      box(x, y, 1, 1, j % 3 ? '#8cb3ff' : '#fffaff')
+    }
+    for (let j = 0; j < 24; j++) {
+      const x = j - 13,
+        y = -42 - x * 0.44 + sin(a + j * 0.25)
+      box(x, y, 2, 2, j % 4 ? '#9866f2' : '#f3abff')
+    }
+    ctx.globalCompositeOperation = 'source-over'
+    star(-8, -43, 2, white)
+    star(9, -46, 1, white)
+    star(-4, -25, 1, '#83faff')
+    for (const side of [-1, 1]) {
+      const x = 2 + side * 7,
+        c = side < 0 ? '#ff8dfa' : '#72ffff'
+      glow(x, -34, 8, c + '88')
+      if (blink) box(x - 3, -33, 7, 1, white)
       else {
-        poly(s === 1 ? ice : pink, 3, -32, 12, -36, 9, -29, 5, -28)
-        line(5, -32, 10, -34, white, 2)
+        oval(x, -34, 3, 4, c)
+        oval(x, -34, 2, 3, white)
+        box(x - 4, -35, 9, 1, white)
       }
-      star(12, -46, 2, white)
-      ctx.restore()
     }
-    poly(gold, 0, -52, 6, -43, 0, -34, -6, -43)
-    poly('#2d60f4', 0, -50, 4, -43, 0, -37, -4, -43)
-    star(0, -44, 3, ice)
-    star(0, -44, 1, white)
-    star(0, -18, 5, pink)
-    star(0, -18, 3, white)
-    box(-4, -24, 1, 1, white)
-    box(6, -26, 1, 1, '#afaaff')
   })
+}
+// Transform the two hand anchors with the weapon so they stay connected
+// through vertical aim, facing changes and recoil. Draw sleeves behind it.
+function quasarPose(x, y, s, dir, angle, kick, tier, skin, id) {
+  const shadow = id === 22
+  const a = angle - 0.024 * kick,
+    c = cos(a),
+    v = sin(a)
+  const art = paintWeapon(tier ? gunSprite(tier, true) : caster(id), skin)
+  const k = tier ? 1.08 : 1.16,
+    ox = 2 + abs(v) * 17 - kick * c,
+    oy = -14 - kick * v
+  const trim = shadow ? '#ffffff' : '#a68afe',
+    fill = shadow ? '#000000' : '#2f236d'
+  ctx.save()
+  ctx.translate(screenPixel(x), screenPixel(y))
+  ctx.scale(s * dir, s)
+  const hands = []
+  for (const side of [1, -1]) {
+    const dx = (side === 1 ? 10.5 : 1.8) * k,
+      dy = (side === 1 ? -0.3 : 0.8) * k
+    const X = ox + c * dx - v * dy,
+      Y = oy + v * dx + c * dy
+    const ex = side === 1 ? max(14, X - 3) : min(-6, (X - 24) / 2)
+    const ey = side === 1 ? clamp(Y + 4, -17, -9) : clamp(Y + 2, -13, -9)
+    for (const [r, col] of [
+      [4, trim],
+      [3, fill],
+    ]) {
+      line(side * 11 - r, -18 - r, ex - r, ey - r, col, 2 * r + 1)
+      line(ex - r, ey - r, X - r, Y - r, col, 2 * r + 1)
+      oval(ex, ey, r, r, col)
+      oval(side * 11, -18, r, r, col)
+    }
+    hands.push([X, Y, side])
+  }
+  ctx.save()
+  ctx.translate(ox, oy)
+  ctx.rotate(a)
+  ctx.scale(k, k)
+  blit(art, -art.width / 2, 3 - art.height)
+  if (skin && sets[skin - 1]) star(16, -6, 2, chroma(skin, 2))
+  ctx.restore()
+  for (const [u, w, side] of hands) {
+    oval(u, w, 3.4, 3, trim)
+    oval(u, w, 2.4, 2, shadow ? '#000000' : '#7553e1')
+    if (!shadow) box(u - 1, w - 1, 3, 1, side === 1 ? '#85ffff' : '#ffb1fa')
+  }
+  ctx.restore()
+}
+const nebulaFrames = []
+function quasarAura(x, y, s, t) {
+  const f = floor(t * 24) % 96
+  const disk = (nebulaFrames[f] ??= make(196, 122, () => {
+    ctx.translate(98, 61)
+    const a = (f * TAU) / 96
+    glow(0, 0, 61, '#6839ffca')
+    for (let arm = 0; arm < 3; arm++) {
+      const c = ['#fc52eb', '#4eefff', '#997bff'][arm]
+      for (let j = 0; j < 78; j++) {
+        const r = 9 + j,
+          u = (arm * TAU) / 3 + a + j * 0.044
+        const X = r * cos(u),
+          Y = r * 0.46 * sin(u) - X * 0.27
+        box(X - 6, Y - 5, 13, 11, c + '15')
+        box(X - 3, Y - 2, 7, 5, c + '4d')
+        box(X, Y, 3, 2, j % 6 ? c : white)
+        box(X + sin(j * 78) * 8, Y + cos(j * 123) * 9, 2, 2, c)
+        if (j % 13 === 0) star(X, Y, 2, white)
+      }
+    }
+    for (let i = 0; i < 36; i++) {
+      const u = i * 2.4 - a,
+        r = 45 + ((i * 17) % 43)
+      const X = r * cos(u),
+        Y = r * 0.5 * sin(u) - X * 0.22
+      if (i % 7 === 0) {
+        glow(X, Y, 13, i % 2 ? '#38faffba' : '#ff68ffca')
+        star(X, Y, 5 + round(2 * sin(a * 3 + i)), white)
+      } else star(X, Y, 1, i % 3 ? '#a8ffff' : '#f9cbff')
+    }
+  }))
+  blit(disk, x - 98 * s, y - 61 * s, s)
 }
 const quasarAtlas = new Map()
 function starDisk(x, y, s, t, style) {

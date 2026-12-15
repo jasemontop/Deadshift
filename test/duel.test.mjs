@@ -133,3 +133,58 @@ test('Compact and original updates reconstruct the same scene for large swarms',
     assert.deepEqual(JSON.parse(JSON.stringify(s.latest.zs)), next.zs)
   }
 })
+
+test('Contested duel boosts, wall bounces and split volleys follow the round', () => {
+  let pose,
+    now = 0,
+    seq = 0
+  const duel = createDuel(users, {}, { read: (i) => (i === 0 ? pose : null) })
+  const tick = (n) => {
+    for (let i = 0; i < n; i++) duel.tick((now += 1000 / 60), 1 / 60)
+  }
+  const fire = (slot, a) => duel.controls(slot, { seq: ++seq, wave: duel.wave, tap: seq, a }, now)
+  const state = () => duel.frame(0)
+  tick(309)
+  assert.equal(state().duel.pickup.kind, 'guard')
+  pose = { x: 270, y: 185, dir: 1, face: 0 }
+  tick(1)
+  pose = null
+  assert(state().people[0].barrier)
+  fire(1, Math.PI)
+  tick(28)
+  assert.equal(state().people[0].hp, 100)
+  assert(!state().people[0].barrier)
+  for (let i = 0; i < 5; i++) {
+    fire(0, 0)
+    tick(16)
+  }
+  tick(20)
+  assert.equal(state().duel.point, 0)
+  tick(250)
+  assert.equal(state().duel.modifier, 'bounce')
+  fire(0, 0)
+  tick(27)
+  assert(state().shots[0][2] < 0)
+  tick(140)
+  assert.equal(state().duel.pickup.kind, 'burst')
+  pose = { x: 270, y: 185, dir: -1, face: 0 }
+  tick(1)
+  pose = null
+  assert(state().people[0].burstTime > 3)
+  for (let i = 0; i < 5; i++) {
+    fire(1, 0)
+    tick(16)
+  }
+  tick(20)
+  assert.equal(state().duel.point, 1)
+  tick(250)
+  assert.equal(state().duel.modifier, 'split')
+  fire(0, 0)
+  tick(16)
+  fire(0, 0)
+  tick(16)
+  fire(0, 0)
+  tick(1)
+  assert.equal(state().shots.length, 5)
+  assert.equal(state().earned, 0)
+})

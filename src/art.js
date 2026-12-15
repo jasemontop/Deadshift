@@ -22,6 +22,11 @@ let ctx,
   ink = '#120e26',
   white = '#fff7e8',
   sun = '#ffda48'
+let reducedFX = false
+try {
+  reducedFX = localStorage.getItem('deadshiftLowFx') === '1'
+} catch {}
+document.body.classList.toggle('lowFX', reducedFX)
 let viewScale = 1,
   preferNative = false
 function screenPixel(v) {
@@ -39,6 +44,7 @@ function fitView() {
   viewScale =
     onlineView &&
     !preferNative &&
+    !reducedFX &&
     W * H <= 410000 &&
     innerHeight * devicePixelRatio >= H * (scene === 'home' ? 1.53 : 1.94)
       ? 2
@@ -112,6 +118,7 @@ function grad(y, y2, ...cs) {
   return g
 }
 function glow(x, y, r, c) {
+  if (reducedFX && ctx.canvas === cv) return
   let g = ctx.createRadialGradient(x, y, 0, x, y, r)
   g.addColorStop(0, c)
   g.addColorStop(1, c.slice(0, 7) + '00')
@@ -145,7 +152,7 @@ function outline(img, col = ink, d = 1) {
   })
 }
 let atlas = new Map()
-function sprite(id, w, h, draw) {
+function sprite(id, w, h, draw, border = ink) {
   if (!atlas.has(id))
     atlas.set(
       id,
@@ -154,6 +161,7 @@ function sprite(id, w, h, draw) {
           ctx.translate(w / 2, h - 3)
           draw()
         }),
+        border,
       ),
     )
   return atlas.get(id)
@@ -791,6 +799,7 @@ function fringe(id) {
   }
 }
 function person(id, t, run, blink) {
+  if (id === 22) return shadeBody(t, run, blink)
   if (id === 21) return quasarBody(t, run, blink)
   if (id >= 18) return spiritBody(id, t, run, blink)
   return sprite('h' + [id, t, +run, +blink], 50, 50, () => {
@@ -837,6 +846,26 @@ function caster(id) {
     a = h.color,
     b = h.dark,
     c = h.light
+  if (id === 21 || id === 22) {
+    const shade = id === 22,
+      edge = shade ? '#ebf3ff' : '#aa8aff',
+      core = shade ? '#a7acc2' : '#5cffff'
+    return sprite('cosmic' + id, 52, 18, () => {
+      box(-5, -6, 8, 5, '#373651')
+      box(-4, -6, 6, 1, edge)
+      box(0, -3, 4, 6, '#15162a')
+      box(0, -8, 14, 7, '#161329')
+      box(1, -8, 12, 1, edge)
+      box(1, -6, 9, 2, shade ? '#454656' : '#7b51ca')
+      box(3, -6, 5, 1, core)
+      box(9, -3, 4, 4, '#212539')
+      box(13, -7, 8, 5, '#38354a')
+      box(14, -6, 7, 2, core)
+      for (let x of [12, 16, 20]) box(x, -8, 2, 7, '#171726')
+      box(21, -7, 1, 5, edge)
+      star(11, -5, 2, shade ? '#ffffff' : '#ffa3f5')
+    })
+  }
   return sprite('w' + id, 46, 15, () => {
     box(-4, -5, 6, 4, '#262342')
     box(-4, -5, 6, 1, '#6f7599')
@@ -896,9 +925,13 @@ function hero(
     blink = (t + 0.13 * id) % 3.1 < 0.13,
     bob = run ? [0, 1, 2, 1, 0, 1, 2, 1][f] : f < 4 ? 0 : 1
   let yy = y - bob * s
-  if (id === 21) starDisk(x, yy - 27 * s, s, time, 0)
-  else if (id >= 18) spiritGlow(id, x, yy, s, time)
+  if (id === 22) {
+    if (!reducedFX) shadeAura(x, yy, s, time)
+  } else if (id === 21) {
+    if (!reducedFX) quasarAura(x, yy - 27 * s, s, time)
+  } else if (id >= 18 && !reducedFX) spiritGlow(id, x, yy, s, time)
   stamp(person(id, f, run, blink), x, yy, s, dir)
+  if (id >= 21) return quasarPose(x, yy, s, dir, angle, kick, tier, skin, id)
   if (skin && sets[skin - 1]) {
     const u = x + dir * 14 * s * cos(angle),
       v = yy + s * (14 * sin(angle) - 10)

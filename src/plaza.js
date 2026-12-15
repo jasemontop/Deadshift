@@ -2,12 +2,14 @@
 const locations = [
   { x: 58, title: 'INVENTORY', col: '#ffce71', shade: '#a75035', open: () => indexDialog() },
   { x: 300, title: 'SHOP', col: '#5fffee', shade: '#2479a8', open: () => setTab('shop') },
-  { x: 542, title: 'CRATES', col: '#e4b2ff', shade: '#824acc', open: () => vault() },
+  { x: 542, title: 'PARTIES', col: '#e4b2ff', shade: '#824acc', open: () => partyMenu() },
 ]
 const counters = [
-  { x: 116, title: 'CRATES', col: '#ff99ec', shade: '#a33c91', open: () => vault() },
+  { x: 68, title: 'CHARACTERS', col: '#a4d4ff', shade: '#5345c6', open: () => survivorShop() },
+  { x: 184, title: 'CRATES', col: '#ff99ec', shade: '#a33c91', open: () => vault() },
   { x: 300, title: 'DEFENSES', col: '#60ffee', shade: '#247e9e', open: () => workshop() },
-  { x: 484, title: 'TRAINING', col: '#ffcb59', shade: '#cc4c38', open: trainingShop },
+  { x: 416, title: 'TRAINING', col: '#ffcb59', shade: '#cc4c38', open: trainingShop },
+  { x: 532, title: 'INVENTORY', col: '#9dffb3', shade: '#198273', open: () => indexDialog() },
 ]
 const stands = () => (town.zone === 'shop' ? counters : locations)
 function buildStreet(shop, width) {
@@ -328,6 +330,7 @@ function buildStreet(shop, width) {
       const { x, col: c, shade: d } = s
       ctx.save()
       ctx.translate(x, 0)
+      if (shop) ctx.scale(0.73, 1)
       oval(0, 193, 82, 11, '#19152c99')
       if (!shop && i === 1) {
         box(-62, 104, 124, 89, ink)
@@ -423,7 +426,7 @@ function drawStreet(shop) {
           box(8, 47, 134, 1, '#ffce7a')
           box(24, 58, 102, 8, ink)
           box(26, 60, 98, 3, s.col)
-          if (!shop && i === 0) {
+          if (s.title === 'INVENTORY') {
             for (let a of [12, 108]) {
               box(a, 23, 29, 24, ink)
               box(a + 2, 25, 25, 18, '#355071')
@@ -437,17 +440,26 @@ function drawStreet(shop) {
               return s.col
             }
           } else if (!shop && i === 2) {
-            blit(crate(4), 10, 24, 0.71)
-            blit(crate(6), 107, 24, 0.71)
-          } else if (i === 0) {
+            for (const u of [15, 120]) {
+              box(u, 24, 17, 15, '#6337a2')
+              box(u + 2, 26, 13, 11, '#cd9bff')
+              box(u + 7, 27, 3, 9, white)
+              box(u + 4, 30, 9, 3, white)
+            }
+          } else if (s.title === 'CHARACTERS') {
+            for (const u of [25, 125]) {
+              star(u, 36, 8, s.col)
+              star(u, 36, 5, white)
+            }
+          } else if (s.title === 'CRATES') {
             blit(town.chest, 11, 23, 0.76)
             blit(crate(5), 105, 26, 0.69)
           }
-          if (i === 1) {
+          if (s.title === 'DEFENSES') {
             drawBuild({ x: 26, y: 46, kind: 2, mod: 1, hp: 1, maxhp: 1, dir: 1 })
             drawBuild({ x: 124, y: 46, kind: 1, mod: 6, hp: 1, maxhp: 1 })
           }
-          if (shop && i === 2) {
+          if (s.title === 'TRAINING') {
             for (let x of [24, 121]) {
               box(x - 12, 37, 25, 4, '#ccd6fa')
               for (let u of [-10, 7]) {
@@ -515,17 +527,26 @@ function drawStreet(shop) {
   for (const [i, s] of stands().entries()) {
     let { x, col: c } = s
     if (shop) {
-      hero([11, 8, 4][i], x, 183, 1.06, time + i, 1, false, 0.15, 0, 0, 0)
-      blit(town.signs[i], x - 75, 124)
+      hero([2, 11, 8, 4, 15][i], x, 183, 1.06, time + i, 1, false, 0.15, 0, 0, 0)
+      ctx.drawImage(town.signs[i], x - 54, 124, 108, 75)
     } else if (i !== 1) {
       if (i === 0) {
         hero(15, x, 179, 1, time, 1, false, 0.14, 0, 0, 0)
       } else {
-        const y = 145 + sin(time * 3) * 3
-        glow(x, y + 8, 32, '#ae71ffbd')
-        blit(town.chest, x - 23, y - 10, 1.05)
-        for (let j = 0; j < 6; j++)
-          star(x + sin(time * 2 + j) * 29, y + 7 + cos(time * 2 + j) * 13, 2, chroma(7, j))
+        for (const side of [-1, 1])
+          hero(
+            side < 0 ? 1 : 0,
+            x + side * 20,
+            174 + sin(time * 3 + side) * 1.4,
+            0.88,
+            time + side,
+            -side,
+            false,
+            0.1,
+            0,
+            0,
+            0,
+          )
       }
       blit(town.signs[i], x - 75, 124)
     } else {
@@ -537,11 +558,12 @@ function drawStreet(shop) {
       }
       if (k > 0) glow(x, 181, 33, c + '77')
     }
-    label(s.title, x, 100, s.title === 'INVENTORY' ? 17 : shop ? 19 : 21, c)
+    label(s.title, x, 100, shop ? (s.title.length > 8 ? 13 : 15) : s.title === 'INVENTORY' ? 17 : 21, c)
     glow(x, 198, 39, c + '45')
     ring(x, 207, 26 + sin(time * 3 + i) * 2, c, 0.26)
     for (let u of [-1, 1]) line(x + u * 5, 207 + sin(time * 4) * 2, x, 203 + sin(time * 4) * 2, c, 2)
   }
+  if (reducedFX) return
   for (let i = 0; i < (shop ? 31 : 50); i++) {
     const u = ((time * 11 + i * 221) % (shop ? 600 : 1040)) - (shop ? 0 : 220),
       v = (shop ? 300 : 390) - ((time * 13 + i * 319) % (shop ? 240 : 320))

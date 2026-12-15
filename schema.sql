@@ -61,3 +61,20 @@ CREATE TABLE IF NOT EXISTS sessions75(
 );
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS sessions75_player ON sessions75(player);
+
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS letters85 (
+ seq INTEGER PRIMARY KEY AUTOINCREMENT,
+ sender TEXT NOT NULL, recipient TEXT NOT NULL,
+ body TEXT NOT NULL, sent BIGINT NOT NULL, seen INTEGER NOT NULL DEFAULT 0
+);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS letters85_from ON letters85(sender,recipient,seq);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS letters85_to ON letters85(recipient,sender,seq);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS letters85_new ON letters85(recipient,seen);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS blocks85 (
+ player TEXT NOT NULL, blocked TEXT NOT NULL, PRIMARY KEY(player,blocked)
+);

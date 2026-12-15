@@ -204,3 +204,66 @@ test('Quasar retains the galaxy character and health bonus in a server party', (
   assert.equal(guest.id, 21)
   assert.equal(guest.maxhp, 275)
 })
+
+test('Run grants stay in their own wallet and every survival perk can reach the higher cap', () => {
+  const game = createSimulation(
+    [
+      { slot: 0, hero: 21, name: 'Solar' },
+      { slot: 1, hero: 22, name: 'Shade' },
+    ],
+    options,
+    createMovement(),
+  )
+  assert.equal(game.grantCoins(1, 1000000), true)
+  assert.equal(game.grantCoins(3, 5), false)
+  assert.equal(game.grantCoins(0, -2), false)
+  const before = game.frame(0).people
+  assert.equal(before[0].coins, 0)
+  assert.equal(before[1].coins, 1000000)
+  let seq = 0
+  for (const [item, cap] of [
+    [5, 14],
+    [6, 10],
+    [7, 12],
+  ]) {
+    for (let i = 0; i < cap; i++) game.controls(1, { order: [++seq, item], seq }, seq * 50)
+    const state = game.frame(0).people[1]
+    assert.equal(state.buys[item], cap)
+    game.controls(1, { order: [++seq, item], seq }, seq * 50)
+    assert.equal(game.frame(0).people[1].coins, state.coins)
+  }
+  const [a, b] = game.frame(0).people
+  assert.equal(b.maxhp, 250 + 14 * 30)
+  assert.equal(b.speed, 225)
+  assert(Math.abs(b.armor - 0.88 ** 12) < 0.00001)
+  assert.equal(a.maxhp, 275)
+  assert.equal(a.coins, 0)
+})
+test('50-zombie requests have a one-second cooldown and solo requests are delivered once', () => {
+  const r = roomRelay({}),
+    runKey = '44-22-11'
+  r.status('solo', { playing: true, active: true, currentWave: 4, runKey }, 100)
+  const req = { kind: 0, count: 50, runKey, wave: 4 }
+  assert.equal(r.spawn('solo', req, 101).count, 50)
+  assert(r.spawn('solo', req, 1100).error)
+  assert.equal(r.spawn('solo', req, 1101).count, 50)
+  assert.deepEqual(
+    r.command('solo', 1200).groups.map((m) => m.count),
+    [50, 50],
+  )
+  assert.equal(r.command('solo', 1201), undefined)
+  assert.equal(r.coins('solo', 999, 1300).queued, true)
+  assert.deepEqual(r.credit('solo'), { runKey, total: 999 })
+  r.status('solo', { playing: true, currentWave: 1, active: true, runKey: '11-11-11' }, 1500)
+  assert.equal(r.credit('solo'), undefined)
+})
+test('Star upgrades and training apply exactly once per player on a party server', () => {
+  const game = createSimulation(roster, options, createMovement())
+  const old = game.frame(0).people[1]
+  for (let seq = 1; seq <= 3; seq++) game.controls(1, { seq, skills: [2, 1, 1, 0, 1, 1, 2, 3] }, seq * 30)
+  const [host, guest] = game.frame(0).people
+  assert.equal(guest.maxhp, old.maxhp + 10)
+  assert.equal(guest.speed, 105 + 8.4)
+  assert.equal(guest.coins, 30)
+  assert.equal(host.coins, 0)
+})

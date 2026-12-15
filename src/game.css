@@ -5197,6 +5197,7 @@ body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.wr
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.35rem;
 }
+#opsGrid.single > .controlBlock,
 #opsGrid > :only-child {
   grid-column: 1/-1;
 }
@@ -5276,7 +5277,7 @@ body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.wr
 #ops .nameGrid button:focus {
   border-color: #fff37b;
 }
-#modal:has(#opsGrid > :only-child) {
+#modal:has(#opsGrid.single > .controlBlock, #opsGrid > :only-child) {
   width: min(70rem, 94vw);
 }
 @media (max-aspect-ratio: 1.24) {
@@ -5379,4 +5380,405 @@ body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.wr
 }
 #peopleList:focus-visible {
   outline: solid 2px #9f8ad9;
+}
+#opsTabs {
+  margin: 0 auto 1.3rem;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+#opsTabs button {
+  flex: 1;
+}
+#opsTabs [aria-pressed='true'] {
+  --bg: #4f4075;
+  --light: #ae92ff;
+  color: #ffe272;
+}
+#ops .controlBlock:has(#coinValue) strong {
+  color: #ffe272;
+}
+#opsGrid.single > .controlBlock {
+  max-width: 66rem;
+  width: 100%;
+  margin: auto;
+}
+#refreshWave {
+  font-size: 2.8rem;
+}
+#packSize {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+#packSize button {
+  min-width: 0;
+}
+#mailBox,
+#backToRank,
+#mailBack,
+#olderMail {
+  margin: 1rem auto;
+  color: #8afbf2;
+}
+#board.unread {
+  position: relative;
+}
+#board.unread:after {
+  content: '';
+  position: absolute;
+  top: 8%;
+  right: 8%;
+  background: #ff696d;
+  width: 1.65rem;
+  height: 1.65rem;
+  box-shadow: 0 0 0 0.32rem #241634;
+}
+#leaders .stat:has(.rankChat) {
+  padding: 0;
+}
+.rankChat {
+  width: 100%;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.4rem 1.25rem;
+  min-width: 0;
+}
+.rankChat:hover {
+  background: #484163;
+}
+.rankChat em {
+  margin-left: auto;
+}
+.letterIcon {
+  font-size: 0.9em;
+  color: #9dfdf7;
+  padding: 0.4rem 0.85rem;
+  background: #385068;
+}
+#mailThreads,
+#letterLog {
+  background: #14112a;
+  padding: 1.3rem;
+  overflow: auto;
+  max-height: 50rem;
+  overscroll-behavior: contain;
+  margin: 1.5rem 0;
+  scrollbar-width: thin;
+}
+#letterLog {
+  height: 41rem;
+  text-align: left;
+}
+#mailThreads .threadLink,
+.mailTitle {
+  justify-content: space-between;
+}
+#letterBody:empty:before {
+  content: 'Say hello to start a chat.';
+  display: block;
+  text-align: center;
+  color: #c2b8ea;
+  margin-top: 15rem;
+}
+.letter {
+  width: fit-content;
+  max-width: 83%;
+  margin: 0.85rem 0.35rem;
+  padding: 1.1rem 1.4rem;
+  background: #3c325a;
+  overflow-wrap: anywhere;
+  clip-path: var(--clip);
+  line-height: 1.08;
+}
+.letter.mine {
+  margin-left: auto;
+  background: #1d565f;
+}
+.letter time {
+  color: #c5c1e7;
+  display: block;
+  font-size: 0.75em;
+  margin-top: 0.45rem;
+}
+.letter.mine time {
+  color: #abece9;
+}
+#letterInput {
+  user-select: text;
+  touch-action: manipulation;
+  min-width: 0;
+  flex: 1;
+}
+#letterSend {
+  color: #ffe375;
+}
+#blockLetter {
+  color: #ffadae;
+}
+#letterStatus {
+  margin: 0.9rem 0;
+}
+#letterForm input {
+  font-size: max(16px, 2.9rem);
+}
+body:has(#veil:not([hidden]) :is(#letterForm, #mailThreads, #leaders)) #chat {
+  display: none;
+}
+/* The two social headers share one edge, independently of the scrolling list. */
+body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat.lobbyTalk:not(.writing) {
+  left: auto;
+  right: calc(2vw + var(--rosterHead, 13rem) + 0.6rem);
+  align-items: flex-end;
+  max-width: calc(95vw - var(--rosterHead, 13rem));
+}
+#peopleTray #peopleHead,
+#chat.lobbyTalk #chatHead {
+  min-height: clamp(33px, 5.6rem, 54px);
+  font-size: clamp(16px, 2.65rem, 24px);
+}
+#peopleList {
+  margin-top: 0.7rem;
+}
+body:has(#peopleList:not([hidden])) #chat.lobbyTalk:not(.writing) #chats {
+  margin-right: max(0px, calc(clamp(195px, 30rem, 302px) - var(--rosterHead, 13rem)));
+  width: 95%;
+  align-self: flex-end;
+}
+#restartBanner {
+  z-index: 100;
+  position: fixed;
+  top: 11%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1.3rem 3rem 1.8rem;
+  font-size: min(4.4rem, 6vw);
+  color: #fff6c8;
+  background: #852a48;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#ops #restartGames,
+#confirmRestart {
+  color: #ffa496;
+}
+#ops #restartGames {
+  order: 4;
+}
+#restartError {
+  padding-top: 1rem;
+}
+button,
+.pixel:enabled {
+  touch-action: manipulation;
+}
+#dock button {
+  transition: filter 0.055s;
+}
+#dock button:active {
+  transform: translateY(0.28rem);
+  filter: brightness(1.28);
+}
+.lowFX #veil {
+  backdrop-filter: none;
+}
+.lowFX :is(.panel, #interact, #chain, #actions button, .pixel) {
+  animation: none !important;
+  transition: none !important;
+}
+.lowFX button:hover {
+  filter: none;
+}
+@media (max-aspect-ratio: 1.45) {
+  #hub.market #vendorList {
+    top: auto;
+    bottom: 13rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 97vw;
+    gap: 0.3rem;
+    pointer-events: none;
+  }
+  #hub.market #vendorList button {
+    font-size: min(2.7rem, 3.7vw);
+    padding: 0.1rem 0.75rem 0.5rem;
+    min-width: 0;
+    height: max(32px, 4.9rem);
+    pointer-events: auto;
+  }
+}
+@media (max-width: 680px) {
+  #peopleTray #peopleHead,
+  #chat.lobbyTalk #chatHead {
+    font-size: 16px;
+  }
+  #chat.lobbyTalk #chatHead {
+    padding: 0.45rem 1rem 0.72rem;
+  }
+  #opsTabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #ops .row#coinQuick button {
+    padding-inline: 1vw;
+  }
+}
+
+/* Incoming invites must be reachable with the roster expanded on tablets. */
+body:has(#invitation:not([hidden])) :is(#peopleTray, #chat:not(.writing)) {
+  display: none;
+}
+
+#rewardTools {
+  display: flex;
+  position: absolute;
+  left: 0;
+  top: 9.35rem;
+  gap: max(6px, 0.9rem);
+  align-items: center;
+}
+#topbar #rewardTools #dailyBtn {
+  position: static;
+}
+#topbar #starShortcut {
+  height: max(36px, 6.65rem);
+  width: max(38px, 6.65rem);
+  min-width: 0;
+  padding: 0.34rem 0.5rem 0.78rem;
+  --bg: #332458;
+  --light: #ac8fff;
+  --mid: #6040a0;
+}
+#starShortcut i {
+  max-height: 80%;
+  max-width: 80%;
+}
+#skillTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 1.75rem 0 1rem;
+}
+#skillTabs button {
+  font-size: min(3.35rem, 4.7vw);
+  gap: 1.1rem;
+  min-height: 38px;
+}
+#skillTabs button[aria-pressed='true'] {
+  --bg: #553778;
+  --mid: #8a5bc5;
+  --light: #d6aaff;
+  color: #ffec9d;
+}
+#skillTabs button[aria-pressed='false'] {
+  --bg: #2d2842;
+  --mid: #423857;
+  --light: #655d7e;
+}
+#trainingPanel > p {
+  font-size: min(2.85rem, 4.25vw);
+  margin: 1rem 0 1.6rem;
+}
+#trainingPanel .lessonRow {
+  grid-template-columns: 8rem minmax(0, 1fr) auto;
+  padding: 0.94rem 1.7rem 0.94rem 1rem;
+  gap: 1.5rem;
+}
+#trainingPanel .lessonRow em {
+  font-size: min(3.3rem, 5vw);
+}
+#trainingPanel .lessonRow em span {
+  font-size: 0.8em;
+  color: #d1caea;
+  margin-left: 0.5rem;
+}
+#trainingPanel .lessonRow small {
+  font-size: min(2.5rem, 3.8vw);
+  line-height: 1.06;
+}
+#trainingPanel .skillArt {
+  display: grid;
+  place-items: center;
+}
+#trainingPanel .skillArt canvas {
+  width: 7rem;
+  height: 7rem;
+  image-rendering: pixelated;
+}
+#trainingPanel .lessonRow button {
+  gap: 1rem;
+  min-height: 38px;
+}
+#trainingPanel .lessonRow button[disabled] {
+  color: #c6badb;
+  filter: saturate(0.55);
+}
+#trainingPanel .skillLv {
+  display: flex;
+  gap: 0.42rem;
+  width: min(24rem, 90%);
+  margin: 0.45rem 0 0.58rem;
+}
+#trainingPanel .skillLv b {
+  height: max(4px, 0.61rem);
+  background: #494361;
+  flex: 1;
+}
+#trainingPanel .skillLv .lit {
+  background: #ffdc51;
+  box-shadow: inset 0 -0.21rem #e7972c;
+}
+@media (max-aspect-ratio: 1/1) {
+  #rewardTools {
+    position: static;
+    gap: 1vw;
+  }
+  #topbar #starShortcut {
+    height: max(34px, 4.9rem);
+    width: max(34px, 4.9rem);
+  }
+  #topbar #starShortcut i {
+    max-width: 5vw;
+    max-height: 5vw;
+  }
+  #trainingPanel .lessonRow {
+    grid-template-columns: 11vw minmax(0, 1fr) auto;
+    gap: 1.2vw;
+    padding: 0.89rem 1.4vw;
+  }
+  #trainingPanel .skillArt canvas {
+    width: 10vw;
+    height: 10vw;
+  }
+  #trainingPanel .lessonRow button {
+    min-width: 15vw;
+    gap: 0.6vw;
+  }
+  #trainingPanel .lessonRow button i,
+  #skillTabs i {
+    max-height: 4vw;
+    max-width: 4vw;
+  }
+}
+#trainingPanel .lessonRow button.gold i canvas {
+  filter: drop-shadow(0.21rem 0 #5c371b) drop-shadow(-0.21rem 0 #5c371b) drop-shadow(0 0.25rem #5c371b)
+    drop-shadow(0 -0.16rem #5c371b);
+}
+#trainingPanel #trainDone {
+  min-width: min(26rem, 57vw);
+}
+#trainingPanel > .row:last-child {
+  justify-content: center;
+  gap: 1.5rem;
+}
+#trainingPanel .row:last-child button {
+  margin: 1.5rem 0 0;
+}
+body:not(.narrow):has(#peopleTray:not([hidden])) #chain {
+  left: 1.6rem;
+  top: 9.7rem;
+  right: auto;
+}
+.narrow:has(#peopleTray:not([hidden])) #chain {
+  top: 22rem;
+  right: 1.5rem;
 }

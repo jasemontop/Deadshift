@@ -32,6 +32,7 @@ async function callServer(op, data = {}) {
   if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json'))
     throw Error('Server unavailable. Try again in a moment.')
   let info = await response.json()
+  if (info.restart) restartBanner(info.restart)
   if (info.until) banScreen(info)
   if (info.error) throw Object.assign(Error(info.error), { code: info.code })
   online = true
@@ -89,6 +90,13 @@ function saveNotice(e) {
   if (browserSaveFailed) {
     modal(
       '<h1>STORAGE FULL</h1><p>Allow site storage or free up space on this device so Deadshift can keep your progress.</p><small>Keep this site’s data.</small><button class="pixel gold" id="retryAccount">TRY AGAIN</button>',
+    )
+    $('retryAccount').onclick = () => location.reload()
+    return
+  }
+  if (e?.message === 'Shared save unavailable.') {
+    modal(
+      '<h1>SAVE PROTECTED</h1><p>This server cannot find your shared account. Your copy is still on this device. Ask the owner to reconnect the same database.</p><button class="pixel" id="retryAccount">Try again</button>',
     )
     $('retryAccount').onclick = () => location.reload()
     return
@@ -325,6 +333,7 @@ function identify(next, mode = 'create', loggedOut = false) {
 }
 function keepTicket(data) {
   saveStorage = data.storage
+  if (data.storage !== 'device') saved.sharedSave = true
   needsPin = !!data.needsPin
   if (data.ticket) saved.deviceTicket = data.ticket
   else delete saved.deviceTicket
@@ -334,6 +343,8 @@ function keepTicket(data) {
 async function resumeOrRestore() {
   const name = deviceName()
   let data = await callServer('resume', { name, ticket: saved.deviceTicket })
+  if (saved.sharedSave && (data.storage === 'device' || data.automatic))
+    throw Error('Shared save unavailable.')
   if (data.relinked) {
     data = await callServer('resume', { name })
     data.useServer = true
@@ -401,6 +412,7 @@ async function resumeAccount(next = enterTown, fresh = false) {
         localLock: saved.localLock,
         deviceTicket: data.ticket,
         lastDaily: saved.lastDaily,
+        sharedSave: data.storage !== 'device',
         onlineName: data.name,
         name: data.name,
         revision: data.revision,
@@ -549,6 +561,7 @@ function publishTotals() {
         const sent = {
           ...r,
           roster: true,
+          inbox: !playing,
           zone:
             G?.practice && scene !== 'home'
               ? 'training'
@@ -569,6 +582,8 @@ function publishTotals() {
         const data = await callServer('sync', sent)
         if (blocked) return
         if (data.conflict) {
+          delete saved.revision
+          save()
           accountReady = false
           modal(
             '<h1>NEWER SAVE</h1><p>Your player was updated on another device. Load that save to continue.</p><button class="pixel gold" id="freshSave">LOAD SAVE</button>',
@@ -587,6 +602,7 @@ function publishTotals() {
         savePending = false
         saveStorage = data.storage || saveStorage
         refreshPeople(data.roster)
+        if (typeof data.mail === 'boolean') $('board').classList.toggle('unread', data.mail)
         showSaveState()
         // An older sync can finish after the claim response. Never undo the payment.
         if (data.daily && !acceptDaily(data.daily)) continue
@@ -613,6 +629,15 @@ function publishTotals() {
           saved.newsAt = data.news.stamp
           save()
           announce(data.news.body)
+        }
+        if (data.credit && realMatch() && G.runKey === data.credit.runKey && (!party || party.visitHost)) {
+          const extra = data.credit.total - (G.liveCredit || 0)
+          if (extra > 0) {
+            G.coins += extra
+            G.liveCredit = data.credit.total
+            notice('+' + fmt(extra) + ' match coins from jasem')
+            updateHUD(true)
+          }
         }
         if (data.spawn) receiveHorde(data.spawn)
         if (data.visit) welcomeOwner(data.visit)
@@ -684,7 +709,7 @@ function leaderboard(sort = 'wave', page = 0) {
     balance: 'Trophies you have right now',
   }
   modal(
-    '<h1>LEADERBOARD</h1><div id="rankTabs" class="modes">' +
+    '<h1>LEADERBOARD</h1><button class="pixel" id="mailBox" hidden>Messages</button><div id="rankTabs" class="modes">' +
       Object.entries(tabs)
         .map(
           ([k, v]) =>
@@ -705,6 +730,11 @@ function leaderboard(sort = 'wave', page = 0) {
     closeModal,
   )
   $('personal').onclick = records
+  if (accountReady && !localGame) {
+    $('mailBox').hidden = false
+    $('mailBox').textContent = $('board').classList.contains('unread') ? 'Messages • New' : 'Messages'
+    $('mailBox').onclick = () => inboxPage(() => leaderboard(sort, page))
+  }
   document.querySelectorAll('[data-rank]').forEach((e) => (e.onclick = () => leaderboard(e.dataset.rank)))
   const list = $('leaders')
   Promise.resolve(publishTotals())
@@ -730,6 +760,23 @@ function leaderboard(sort = 'wave', page = 0) {
               .join('')
           : '<small>Play to set the first record!</small>',
       )
+      if (accountReady && !localGame) {
+        Array.from(list.querySelectorAll('.stat')).forEach((row, i) => {
+          const name = rows[i].name
+          if (name === saved.onlineName) return
+          const b = document.createElement('button')
+          b.className = 'rankChat'
+          b.setAttribute('aria-label', 'Message ' + name)
+          b.title = 'Private chat with ' + name
+          b.replaceChildren(...row.childNodes)
+          const chat = document.createElement('span')
+          chat.className = 'letterIcon'
+          chat.textContent = 'Chat'
+          b.append(chat)
+          b.onclick = () => openLetter(name, () => leaderboard(sort, page))
+          row.replaceChildren(b)
+        })
+      }
       if (page || more) {
         html(
           'paging',
@@ -817,7 +864,8 @@ function initHome() {
     if (accountReady) publishTotals()
     else
       callServer('news')
-        .then(({ news }) => {
+        .then(({ news, restart }) => {
+          if (restart) restartBanner(restart)
           if (news && news.stamp !== saved.newsAt) {
             saved.newsAt = news.stamp
             save()
@@ -858,9 +906,24 @@ function peopleToggle() {
   $('peopleList').hidden = next
   $('peopleHead').setAttribute('aria-expanded', String(!next))
 }
-$('peopleHead').onclick = peopleToggle
+// Align chat to the actual width of the online header, even with a folded list.
+const measurePeople = () => {
+  const width = $('peopleTools').offsetWidth
+  if (width) document.body.style.setProperty('--rosterHead', width + 'px')
+}
+new ResizeObserver(measurePeople).observe($('peopleTools'))
+$('peopleHead').onclick = () => {
+  peopleToggle()
+  try {
+    localStorage.peopleExpanded = $('peopleList').hidden ? '0' : '1'
+  } catch {}
+}
 $('matchAdmin').onclick = adminPanel
-if (matchMedia('(max-width: 680px), (max-height: 470px)').matches) peopleToggle()
+try {
+  if (localStorage.peopleExpanded !== '1') peopleToggle()
+} catch {
+  peopleToggle()
+}
 setInterval(() => {
   const missing = performance.now() - presenceTime > 13000
   if (missing && lastPeople) {

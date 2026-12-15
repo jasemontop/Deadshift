@@ -143,7 +143,7 @@ function drawGhost(q, local) {
 }
 function render() {
   ctx.save()
-  if (G.shake > 0) {
+  if (!reducedFX && G.shake > 0) {
     const amount = isGuest() ? min(1.3, G.shake * 0.5) : G.shake
     ctx.translate(round(rand(-amount, amount)), round(rand(-amount, amount)))
   }
@@ -230,7 +230,7 @@ function render() {
       }
       if (main) {
         let x = clamp(p.x, 35, W - 35),
-          y = p.y - (sel === 21 ? 74 : p.hat || sel >= 18 ? 59 : 46)
+          y = p.y - (sel >= 21 ? 74 : p.hat || sel >= 18 ? 59 : 46)
         if (!party && y > 33 && G.intro < 0.1) label(crownName(p.name || saved.name), x, y, 11, '#fffbd8')
         poly(
           G.duel ? duelColors[p.slot] : party ? partyColors[p.slot] : sun,
@@ -262,6 +262,9 @@ function render() {
       oval(x, y, 5, 5, '#461531')
       oval(x, y, 4, 4, s.c)
       oval(x - 1, y - 1, 2, 2, '#fffadc')
+    } else if (reducedFX) {
+      box(x - 3, y - 3, 6, 6, s.c || sun)
+      box(x - 1, y - 1, 2, 2, white)
     } else if (s.tier < 0) {
       drawArcadeShot(s, x, y)
       if (s.element && heroes[s.element]) elementalShot(s, x, y)
@@ -292,8 +295,9 @@ function render() {
       star(x, y, sz, white)
     }
   }
-  let sparks = busyScreen ? 95 : 420
+  let sparks = reducedFX ? 12 : busyScreen ? 95 : 420
   for (let a of G.bits) {
+    if (reducedFX && ['finish', 'poof', 'streak', 'ghost', 'flash'].includes(a.type)) continue
     if ((a.type === 'spark' || a.type === 'streak') && --sparks < 0) continue
     if (
       mask &&
@@ -346,7 +350,7 @@ function partyLabels() {
       name = crownName(q.name || 'Player')
     const w = ctx.measureText(name).width / 2 + 4
     const x = clamp(q.x, w, W - w)
-    let y = q.y - (q.id === 21 ? 74 : q.hat || q.id >= 18 ? 59 : 46)
+    let y = q.y - (q.id >= 21 ? 74 : q.hat || q.id >= 18 ? 59 : 46)
     for (let k = 0; k < 4 && used.some((b) => abs(x - b.x) < w + b.w && abs(y - b.y) < 12); k++) y -= 13
     if (y < 16) y = q.y + 17 + q.slot * 11
     if (abs(y - q.y + 46) > 4) line(q.x, q.y - 40, x, y - 4, c)

@@ -132,6 +132,44 @@ export function roomRelay(db) {
     for (const [room, r] of rooms) if (now - r.at > 36000) rooms.delete(room)
   }, 1000).unref()
   const active = new Map()
+  // End game sessions only. Do not restart the process or delete profiles.
+  let reboot = null
+  function restarting(now) {
+    if (reboot && reboot.until > now) return { id: reboot.id, ms: reboot.until - now }
+  }
+  function scheduleRestart(now) {
+    if (reboot) return { error: 'A restart is already in progress.' }
+    reboot = { id: crypto.randomUUID(), until: now + 10000 }
+    const restart = restarting(now)
+    const send = (peer) => peer?.link?.send({ restart })
+    for (const person of actors.values()) send(person)
+    for (const room of rooms.values()) {
+      for (const person of (room.clients || room.guests)?.values() || []) send(person)
+    }
+    setTimeout(async () => {
+      try {
+        for (const id of actors.keys()) duel.leave(id)
+        rooms.clear()
+        active.clear()
+        actors.clear()
+        changed.clear()
+        for (const table of [
+          'members',
+          'invites7',
+          'rooms',
+          'messages',
+          'plaza7',
+          'speech7',
+          'chatter71',
+          'live6',
+        ])
+          await run('DELETE FROM ' + table)
+      } finally {
+        reboot = null
+      }
+    }, 10000).unref()
+    return { restart }
+  }
   // Both the leader and their friends are input-only clients. Neither
   // upload rate nor rendering performance drives the simulation clock.
   function deliver(r, g, now) {
@@ -195,12 +233,14 @@ export function roomRelay(db) {
   function command(id, now) {
     const a = active.get(id)
     if (!a?.pending || a.room || !a.play) return
-    const event = a.pending
+    const valid = a.pending.filter((e) => e.until >= now && e.wave === a.wave)
     a.pending = null
-    if (event.until >= now && a.wave === event.wave) return event
+    if (valid.length) return valid.length === 1 ? valid[0] : { groups: valid }
   }
   return {
     duel,
+    scheduleRestart,
+    restarting,
     command,
     status(id, b, now) {
       if (
@@ -324,6 +364,27 @@ export function roomRelay(db) {
       const a = target(id, now)
       return a ? { runKey: a.key, wave: a.wave, party: !!a.room } : {}
     },
+    coins(id, amount, now) {
+      const a = active.get(id)
+      if (!a || now - a.at > 12000) return { error: 'Choose a player in a survival run.' }
+      if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000)
+        return { error: 'Enter 1 to 1,000,000 coins.' }
+      if (a.room) {
+        const r = fresh(a.room, now)
+        if (r?.arena) {
+          if (!r.arena.game.grantCoins?.(r.clients.get(id)?.slot, amount))
+            return { error: 'Match unavailable.' }
+          return { ok: true, coins: amount }
+        }
+        if (r?.owner !== id) return { error: 'Choose a player in a live survival run.' }
+      }
+      a.credit = (a.credit || 0) + amount
+      return { ok: true, coins: amount, queued: true }
+    },
+    credit(id) {
+      const a = active.get(id)
+      if (a?.credit) return { runKey: a.key, total: a.credit }
+    },
     spawn(id, b, now) {
       const a = target(id, now)
       if (!a || a.key !== b.runKey || a.wave !== b.wave)
@@ -333,17 +394,18 @@ export function roomRelay(db) {
         b.kind < 0 ||
         b.kind > 17 ||
         (b.kind >= 6 && b.kind <= 9) ||
-        ![1, 5, 10, 20].includes(b.count)
+        ![1, 5, 10, 20, 50].includes(b.count)
       )
         return { error: 'Choose a zombie and group size.' }
       const scope = a.room || a
-      if (now - (scope.sentAt || 0) < 5000) return { error: 'Wait a few seconds between groups.' }
+      if (scope.sentAt != null && now - scope.sentAt < 1000)
+        return { error: 'Wait one second between groups.' }
       let count = b.count
       if (a.room) {
         count = a.room.arena.game.extraHorde(b.kind, count)
         if (!count) return { error: 'The wave is full. Try again in a moment.' }
       } else {
-        a.pending = { runKey: a.key, wave: a.wave, kind: b.kind, count, until: now + 8500 }
+        ;(a.pending ??= []).push({ runKey: a.key, wave: a.wave, kind: b.kind, count, until: now + 8500 })
       }
       scope.sentAt = now
       return { count, queued: !a.room }

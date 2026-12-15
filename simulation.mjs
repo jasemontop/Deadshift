@@ -247,7 +247,7 @@ const premium = [
     25000000,
   ],
   [
-    'Quasar',
+    'Solar',
     'Galaxy Collision',
     'Two galaxies spin across the map. Their beam slows and damages zombies. When the galaxies collide, they hit every zombie and clear enemy shots.',
     '#9c87ff',
@@ -255,10 +255,19 @@ const premium = [
     '#66ffff',
     100000000,
   ],
+  [
+    'Shade',
+    'Shadow Hunt',
+    'Three shadows hunt the strongest groups for 7 seconds. Each strike slows the horde and heals you.',
+    '#101010',
+    '#000000',
+    '#555555',
+    50000000,
+  ],
 ]
 for (let [i, h] of heroes.entries()) Object.assign(h, { price: 0, bonus: 0, base: i })
 for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries()) {
-  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1][i]
+  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2][i]
   heroes.push({
     ...heroes[base],
     name,
@@ -269,13 +278,14 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     light,
     price,
     base,
-    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175][i],
+    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175, 150][i],
   })
 }
 Object.assign(heroes[18], { gun: 'Ice shard', cd: 0.21, atk: 26 })
 Object.assign(heroes[19], { gun: 'Firebrand', cd: 0.14, atk: 18 })
 Object.assign(heroes[20], { gun: 'Sunstar', cd: 0.24, atk: 33 })
 Object.assign(heroes[21], { gun: 'Pulsar', cd: 0.2, atk: 36 })
+Object.assign(heroes[22], { gun: 'Umbra', cd: 0.19, atk: 31 })
 
 // src/vault.js
 
@@ -484,6 +494,29 @@ function galaxyPulse(d) {
   }
 }
 
+// src/shade.js
+
+function shadePulse(d) {
+  p.pulse = 0.68
+  p.trail = []
+  for (let i = 0; i < 3; i++) {
+    let target
+    for (const z of G.zs) {
+      if (z.hp <= 0 || p.trail.some((q) => near(z, q, 78))) continue
+      if (!target || z.hp > target.hp) target = z
+    }
+    if (!target) break
+    const hit = { x: round(target.x), y: round(target.y) }
+    p.trail.push(hit)
+    for (const z of G.zs)
+      if (z.hp > 0 && near(z, hit, z.r + 57)) {
+        z.slow = max(z.slow || 0, 1.25)
+        damage(z, 102 * d)
+      }
+    heal(2, p)
+  }
+}
+
 // src/spirits.js
 
 function iceFront(age) {
@@ -511,6 +544,7 @@ function beginSpiritPower() {
   }
 }
 function spiritPulse(d) {
+  if (sel === 22) return shadePulse(d)
   if (sel === 21) return galaxyPulse(d)
   const a = p.powerAge
   const key = p.slot
@@ -802,7 +836,7 @@ function castSpecial() {
   p.energy = 0
   p.pulse = 0
   p.powerAge = 0
-  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8][sel]
+  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7][sel]
   // The charge meter stays empty for the entire lockout.
   p.nextPower = G.total + 15
   p.cx = p.x
@@ -1285,6 +1319,13 @@ function stepFields(dt) {
 
 // src/fire.js
 
+function flashPoint(unit, a, id) {
+  const c = cos(a),
+    v = sin(a)
+  if (id < 21) return { x: unit.x + c * 12, y: unit.y - 10 + v * 12 }
+  const dir = c < 0 ? -1 : 1
+  return { x: unit.x + dir * (2 + 17 * abs(v) + 5 * v) + 24 * c, y: unit.y - 14 + 24 * v - 5 * abs(c) }
+}
 function faceDir(unit, a) {
   unit.dir = cos(a) < 0 ? -1 : 1
   unit.face = atan2(sin(a), abs(cos(a)))
@@ -1321,8 +1362,7 @@ function shoot(a) {
   if (boost) p.gun *= 0.46
   chargeSpecial(p, w.cd * 2.7)
   p.shotNo = (p.shotNo || 0) + 1
-  let x = p.x + cos(a) * 12,
-    y = p.y - 10 + sin(a) * 12
+  let { x, y } = flashPoint(p, a, sel)
   G.bits.push({ type: 'flash', x, y, t: a, l: 0.08, c })
   fx(shotSound(p.tier, sel))
   function bolt(angle, mul = 1, offset = 0, through = 0) {
@@ -1567,7 +1607,7 @@ const helpText = [
   'Move 12% faster.',
   'Take 12% less damage per level.',
 ]
-const limits = [Infinity, Infinity, Infinity, Infinity, Infinity, 7, 5, 6]
+const limits = [Infinity, Infinity, Infinity, Infinity, Infinity, 14, 10, 12]
 function weapon(level = p.tier) {
   const tier = shotPattern(level)
   if (tier < 0) return specials[-tier]
@@ -1664,6 +1704,7 @@ function inside(b, o, r) {
 function hitBuild(b, d) {
   if (b.hp <= 0) return
   b.hp -= d
+  if (b.kind === 3 && b.mod === 8) b.gun = 2
   b.flash = 0.13
   burst(b.x, b.y - 5, '#ff9844', 5, 52)
   if (b.hp <= 0) {
@@ -1718,7 +1759,25 @@ function stepBuilds(dt) {
           textPop(o.x, o.y - 10, '+', '#66ffbc')
         }
     }
+    if (b.kind === 3 && b.mod === 8 && b.hp > 0 && b.hp < b.maxhp && (b.gun -= dt) <= 0) {
+      b.hp = min(b.maxhp, b.hp + ceil(0.12 * b.maxhp))
+      b.gun = 1
+      circleFX(b.x, b.y, 20, '#84ffba')
+    }
     if (b.kind !== 2 || b.hp <= 0) continue
+    if (b.mod === 8 && (b.guard = (b.guard || 0) - dt) <= 0) {
+      const shot = G.shots.find((o) => o.enemy && o.life > 0 && near(b, o, 92))
+      if (shot) {
+        shot.life = 0
+        b.guard = 0.65
+        ray(b, shot, '#b0ffdd')
+        circleFX(shot.x, shot.y, 17, '#74ffbc')
+        const q = [G.host || p, ...G.friends]
+          .filter((q) => q.hp > 0)
+          .sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]
+        if (q) heal(4, q)
+      }
+    }
     b.gun -= dt
     let z = closest(b, [], 173)
     if (z && b.gun <= 0) {
@@ -1757,6 +1816,7 @@ const loadouts = [
     ['Chain trap', 165000, 'Zaps up to 10 zombies in a row.'],
     ['Nova disc', 720000, 'Three expanding blasts in a row.'],
     ['Flash pod', 44000, 'Stuns the crowd and charges your special.'],
+    ['Rift pad', 360000, 'Sends nearby zombies back to the edge. Bosses slow down instead.'],
   ],
   [
     ['Turret', 0, 'Fires at nearby zombies.'],
@@ -1767,6 +1827,7 @@ const loadouts = [
     ['Twin turret', 240000, 'Strikes two different targets at once.'],
     ['Meteor relay', 2000000, 'Calls down meteors on groups.'],
     ['Siphon', 475000, 'Drains an enemy to heal the team.'],
+    ['Halo beacon', 7200000, 'Stops enemy shots and heals the weakest teammate. Zaps nearby zombies too.'],
   ],
   [
     ['Barricade', 0, 'Blocks the way.'],
@@ -1777,6 +1838,7 @@ const loadouts = [
     ['Blast door', 145000, 'Explodes when destroyed.'],
     ['Kick gate', 320000, 'Pushes attackers back on impact.'],
     ['Storm fence', 4100000, 'Sparks leap between attackers.'],
+    ['Living wall', 2350000, 'Regrows 12% health each second after two seconds without a hit.'],
   ],
 ]
 const catalog = loadouts
@@ -1818,6 +1880,21 @@ function wallHit(b, z) {
   if (b.mod === 7) arcBurst(b, z, 4, 14 + G.wave * 1.5)
 }
 function triggerTrap(b) {
+  if (b.mod === 8) {
+    shock(b.x, b.y, 108, '#c172ff')
+    for (const z of G.zs) {
+      if (z.hp <= 0 || !near(b, z, 108)) continue
+      z.slow = max(z.slow || 0, 3)
+      if (z.boss) continue
+      const dx = z.x - W / 2,
+        dy = z.y - H / 2
+      if (abs(dx) * H > abs(dy) * W) z.x = dx > 0 ? W - 3 : 3
+      else z.y = dy > 0 ? H - 4 : 44
+      z.freeze = 0.65
+      circleFX(z.x, z.y, 18, '#aa67ff')
+    }
+    return
+  }
   if (b.mod === 3) {
     for (let z of G.zs) if (near(z, b, 140)) z.slow = 6
     shock(b.x, b.y, 140, '#81ffbf')
@@ -1863,6 +1940,12 @@ function triggerTrap(b) {
 function specialTower(b, z) {
   faceDir(b, angle(b, z))
   const strength = 14 + G.wave * 1.2
+  if (b.mod === 8) {
+    b.gun = 0.55
+    ray(b, z, '#ffd366', 'bolt')
+    damage(z, strength * 1.65)
+    return
+  }
   if (b.mod === 3) {
     z.slow = 1.75
     ray(b, z, '#68e9ff')
@@ -2136,7 +2219,7 @@ function extraHorde(kind, count) {
     isBoss(kind) ||
     !Number.isInteger(count) ||
     count < 1 ||
-    count > 20
+    (count > 20 && count !== 50)
   )
     return 0
   const n = min(count, 145 - G.zs.length)
@@ -2464,6 +2547,7 @@ function stepItems(dt) {
         s.vy += (sin(a) * 428 - s.vy) * mix
       }
     }
+    if (s.life <= 0) continue
     s.life -= dt
     s.x += s.vx * dt
     s.y += s.vy * dt
@@ -2725,7 +2809,7 @@ function applyGear(q, input) {
     q.hp += s[6] * 5
     q.maxhp += s[6] * 5
     q.damage += 0.05 * s[5]
-    q.starting = 10 * s[7]
+    q.starting += 10 * s[7]
   }
   if (!input.order || input.order[0] <= q.ack) return
   const [id, i, kind, mod, x, y, rot] = input.order
@@ -3164,6 +3248,14 @@ function jobText(m) {
     arenaState,
     finish,
     extraHorde,
+    grantCoins(slot, amount) {
+      const q = everyone.get(slot)
+      if (!q || scene === 'ended' || !Number.isSafeInteger(amount) || amount < 1 || amount > 1000000)
+        return false
+      q.starting += amount
+      if (slot === 0) G.coins += amount
+      return true
+    },
     get phase() {
       return scene
     },

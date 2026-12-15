@@ -595,8 +595,8 @@ function refreshBag() {
         ctx.restore()
       }
       drawAura(inventory.aura, 56, 78, 1.28, time)
-      hero(sel, 56, 78, sel === 21 ? 1.12 : 1.45, time, 1, false, 0.16, 0, 0, inventory.skin)
-      if (inventory.hat) drawHat(inventory.hat, 56, 78, sel === 21 ? 1.12 : 1.45, time)
+      hero(sel, 56, 78, sel >= 21 ? 1.12 : 1.45, time, 1, false, 0.16, 0, 0, inventory.skin)
+      if (inventory.hat) drawHat(inventory.hat, 56, 78, sel >= 21 ? 1.12 : 1.45, time)
       if (inventory.pet) paintPet(inventory.pet, 21, 74, 1, time)
       ctx = before
     }

@@ -234,7 +234,7 @@ function extraHorde(kind, count) {
     isBoss(kind) ||
     !Number.isInteger(count) ||
     count < 1 ||
-    count > 20
+    (count > 20 && count !== 50)
   )
     return 0
   const n = min(count, 145 - G.zs.length)
@@ -247,6 +247,7 @@ function extraHorde(kind, count) {
 }
 /* SIM END */
 function burst(x, y, c, count = 7, v = 50) {
+  if (reducedFX) count = min(2, floor(count / 5))
   for (let i = 0; i < count; i++) {
     let t = rand(TAU),
       s = v * rand(0.4, 1.2)
@@ -684,6 +685,7 @@ function stepItems(dt) {
         s.vy += (sin(a) * 428 - s.vy) * mix
       }
     }
+    if (s.life <= 0) continue
     s.life -= dt
     s.x += s.vx * dt
     s.y += s.vy * dt

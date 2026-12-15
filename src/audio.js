@@ -346,7 +346,7 @@ function soundSettings(back = closeModal) {
     ['zombies', 'Zombie voices'],
   ]
   modal(
-    '<h1>SETTINGS</h1><div class="stack" id="mixer"><div class="stat">Game audio<button class="pixel mode" id="masterToggle"></button></div>' +
+    '<h1>SETTINGS</h1><div class="stack" id="mixer"><div class="stat">Reduce effects <button class="pixel mode" id="lowFX"></button></div><div class="stat">Game audio<button class="pixel mode" id="masterToggle"></button></div>' +
       rows
         .map(
           ([key, label]) =>
@@ -377,6 +377,7 @@ function soundSettings(back = closeModal) {
   if ($('accountBtn')) $('accountBtn').onclick = playerAccount
   function sync() {
     for (let [id, on] of [
+      ['lowFX', reducedFX],
       ['masterToggle', sound],
       ['groanToggle', mixer.voices],
     ]) {
@@ -401,6 +402,16 @@ function soundSettings(back = closeModal) {
       mixer[key] = +e.target.value
       sync()
     }
+  $('lowFX').onclick = () => {
+    reducedFX = !reducedFX
+    try {
+      localStorage.setItem('deadshiftLowFx', reducedFX ? '1' : '0')
+    } catch {}
+    document.body.classList.toggle('lowFX', reducedFX)
+    busyScreen = reducedFX
+    fitView()
+    sync()
+  }
   $('masterToggle').onclick = () => {
     sound = !sound
     prepareAudio()

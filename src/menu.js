@@ -208,45 +208,7 @@ function records() {
   $('gear').onclick = gearDialog
 }
 function gearDialog() {
-  let lv = (saved.gear ??= [0, 0, 0])
-  modal(
-    '<h1>UPGRADES</h1><p>Permanent bonuses for all ' +
-      heroes.length +
-      ' characters.</p><div class="stack"><div class="row">' +
-      icon('star') +
-      '<em>' +
-      (saved.stars || 0) +
-      ' stars left</em></div>' +
-      ['+5% damage', '+5 max HP', '+10 starting coins']
-        .map(
-          (name, i) =>
-            '<div class="stat"><div>' +
-            name +
-            '<small>Level ' +
-            lv[i] +
-            ' / 4</small></div><button class="pixel" id="buy' +
-            i +
-            '">' +
-            (lv[i] === 4 ? 'MAX' : icon('star', 3) + (lv[i] + 1) * 4) +
-            '</button></div>',
-        )
-        .join('') +
-      '<p>Gain a star for every wave cleared. Complete quests to earn extra stars.</p><button id="okGear" class="pixel gold">DONE</button></div>',
-    records,
-  )
-  $('okGear').onclick = records
-  for (let i = 0; i < 3; i++) {
-    let btn = $('buy' + i),
-      cost = (lv[i] + 1) * 4
-    btn.disabled = (saved.stars || 0) < cost || lv[i] === 4
-    btn.onclick = () => {
-      saved.stars -= cost
-      lv[i]++
-      save()
-      fx('pick')
-      gearDialog()
-    }
-  }
+  trainingPage(true, records)
 }
 function questsNow() {
   let t = floor(Date.now() / 86400000),

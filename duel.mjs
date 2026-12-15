@@ -121,6 +121,10 @@ export function createDuel(roster, options, motion) {
     bits = [],
     uid = 0,
     shake = 0
+  let pickup = null,
+    nextPickup = 0,
+    pickupNumber = 0,
+    modifier = ''
   const score = [0, 0]
   const inputs = [{}, {}],
     sequences = [0, 0]
@@ -128,6 +132,10 @@ export function createDuel(roster, options, motion) {
     wave++
     status = 'ready'
     clock = 2.5
+    pickup = null
+    nextPickup = 42.5
+    pickupNumber = 0
+    modifier = ['classic', 'bounce', 'split'][(wave - 1) % 3]
     point = -1
     shots = []
     bits = []
@@ -145,6 +153,9 @@ export function createDuel(roster, options, motion) {
         kick: 0,
         dashWait: 0,
         inv: 0,
+        barrier: false,
+        burstTime: 0,
+        volley: 0,
       })
       inputs[q.slot] = {}
     }
@@ -204,6 +215,7 @@ export function createDuel(roster, options, motion) {
       const i = inputs[q.slot],
         pose = motion.read(q.slot, now)
       q.gun -= dt
+      q.burstTime = Math.max(0, q.burstTime - dt)
       q.dashWait = Math.max(0, q.dashWait - dt)
       q.inv = Math.max(0, q.inv - dt)
       q.kick = Math.max(0, q.kick - dt * 10)
@@ -225,7 +237,8 @@ export function createDuel(roster, options, motion) {
         }
       }
       if (q.gun <= 0 && (i.fire || i.tap > q.lastTap)) {
-        q.gun = 0.24
+        q.gun = q.burstTime > 0 ? 0.135 : 0.24
+        q.volley++
         q.kick = 1
         q.lastTap = i.tap
         q.shotNo++
@@ -234,29 +247,93 @@ export function createDuel(roster, options, motion) {
         q.dir = u < 0 ? -1 : 1
         q.face = Math.atan2(v, Math.abs(u))
         const c = colors[q.slot]
-        shots.push({
-          x: q.x + u * 6,
-          y: q.y + v * 6,
-          vx: u * 345,
-          vy: v * 345,
-          owner: q.slot,
-          c,
-          id: ++uid,
-        })
+        const split = modifier === 'split' && q.volley % 3 === 0
+        for (const offset of split ? [0, -0.23, 0.23] : [0]) {
+          const dx = Math.cos(i.a + offset),
+            dy = Math.sin(i.a + offset)
+          shots.push({
+            x: q.x + dx * 6,
+            y: q.y + dy * 6,
+            vx: dx * 345,
+            vy: dy * 345,
+            owner: q.slot,
+            c,
+            id: ++uid,
+            bounce: modifier === 'bounce',
+            damage: offset ? 10 : 20,
+          })
+        }
         bits.push({ type: 'flash', x: q.x + u * 12, y: q.y - 10 + v * 12, t: i.a, l: 0.08, c })
+      }
+    }
+    // Pickups are resolved only after both players move. A tie gives both the same boost.
+    if (clock <= nextPickup && clock > 1) {
+      pickup = {
+        x: W / 2,
+        y: H / 2 + [14, -71, 87][pickupNumber % 3],
+        kind: (pickupNumber + wave) % 2 ? 'guard' : 'burst',
+      }
+      pickupNumber++
+      nextPickup -= 8
+    }
+    if (pickup) {
+      const d = people.map((q) => Math.hypot(q.x - pickup.x, q.y - pickup.y))
+      if (Math.min(...d) <= 22) {
+        for (const q of people) {
+          if (d[q.slot] > Math.min(...d) + 0.01) continue
+          const guard = pickup.kind === 'guard',
+            c = guard ? '#65ffea' : '#ffbe50'
+          if (guard) q.barrier = true
+          else q.burstTime = 4
+          bits.push(
+            { type: 'ring', x: q.x, y: q.y - 9, c, r: 41, l: 0.34, life: 0.34 },
+            {
+              type: 'txt',
+              str: guard ? 'SHIELD!' : 'RAPID FIRE!',
+              x: q.x,
+              y: q.y - 32,
+              c,
+              dy: -24,
+              l: 0.85,
+            },
+          )
+        }
+        pickup = null
       }
     }
     // Resolve both players' shots before deciding a round. A trade is a draw.
     shots = shots.filter((s) => {
       s.x += s.vx * dt
       s.y += s.vy * dt
+      if (s.bounce && (s.x < 0 || s.x > W || s.y < 35 || s.y > H)) {
+        if (s.x < 0 || s.x > W) {
+          s.x = s.x < 0 ? -s.x : 2 * W - s.x
+          s.vx *= -1
+        }
+        if (s.y < 35 || s.y > H) {
+          s.y = s.y < 35 ? 70 - s.y : 2 * H - s.y
+          s.vy *= -1
+        }
+        s.bounce = false
+        bits.push({ type: 'ring', x: s.x, y: s.y - 8, c: s.c, r: 12, l: 0.16, life: 0.16 })
+      }
       const q = people[1 - s.owner]
       if (q.inv <= 0 && Math.hypot(s.x - q.x, s.y - q.y) <= 15) {
-        q.hp = Math.max(0, q.hp - 20)
+        const damage = q.barrier ? 0 : s.damage
+        q.barrier = false
+        q.hp = Math.max(0, q.hp - damage)
         shake = 2
         bits.push(
           { type: 'ring', x: q.x, y: q.y - 11, c: s.c, r: 27, l: 0.23, life: 0.23 },
-          { type: 'txt', str: '−20', x: q.x, y: q.y - 33, dy: -30, c: s.c, l: 0.55 },
+          {
+            type: 'txt',
+            str: damage ? '−' + damage : 'BLOCK!',
+            x: q.x,
+            y: q.y - 33,
+            dy: -30,
+            c: s.c,
+            l: 0.55,
+          },
         )
         if (!q.hp) bits.push({ type: 'shock', x: q.x, y: q.y - 10, c: s.c, r: 42, l: 0.32 })
         return false
@@ -279,7 +356,16 @@ export function createDuel(roster, options, motion) {
       hard: 0,
       W,
       H,
-      duel: { status, clock: Math.max(0, clock), point, winner, score: [...score], reason },
+      duel: {
+        modifier,
+        pickup: status === 'fight' ? pickup : null,
+        status,
+        clock: Math.max(0, clock),
+        point,
+        winner,
+        score: [...score],
+        reason,
+      },
       people: people.map(({ lastTap, ...q }) => q),
       score: 0,
       kills: 0,

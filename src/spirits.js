@@ -251,6 +251,7 @@ function beginSpiritPower() {
   }
 }
 function spiritPulse(d) {
+  if (sel === 22) return shadePulse(d)
   if (sel === 21) return galaxyPulse(d)
   const a = p.powerAge
   const key = p.slot
@@ -325,6 +326,7 @@ function heavenLight(x, y, l) {
   pinions(x, y - 15, 0.53, 4 * l)
 }
 function spiritTalent(q, t) {
+  if (q.id === 22) return shadeStrike(q, t)
   if (q.id === 21) return drawGalaxies(q, t)
   if (q.id === 18) {
     const x = iceFront(t),
@@ -387,6 +389,17 @@ function elementalShot(s, x, y) {
   const n = hypot(s.vx, s.vy) || 1,
     u = s.vx / n,
     v = s.vy / n
+  if (s.element === 22) {
+    for (let i = 4; i >= 0; i--) {
+      const k = sin(time * 20 + i) * i
+      const xx = x - u * i * 5 - v * k,
+        yy = y - v * i * 5 + u * k
+      oval(xx, yy, 6 - i, 6 - i, '#000000')
+      if (i > 0) box(xx + i, yy - i * 2, 2, 2, '#000000')
+    }
+    ring(x, y, 6, '#434343')
+    return
+  }
   if (s.element === 21) {
     glow(x, y, 18, '#954affcc')
     for (let i = 0; i < 5; i++) {

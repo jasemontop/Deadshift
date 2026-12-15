@@ -186,6 +186,7 @@ function buildMap() {
 }
 function arena() {
   blit(floorArt, 0, 0)
+  if (reducedFX) return
   ambientMap()
   if (stage >= 3) {
     biomeFX()

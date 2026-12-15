@@ -22,6 +22,13 @@ function aimAngle() {
   return nearest ? angle(p, nearest) : atan2(pt.y - p.y + 10, pt.x - p.x)
 }
 /* SIM START */
+function flashPoint(unit, a, id) {
+  const c = cos(a),
+    v = sin(a)
+  if (id < 21) return { x: unit.x + c * 12, y: unit.y - 10 + v * 12 }
+  const dir = c < 0 ? -1 : 1
+  return { x: unit.x + dir * (2 + 17 * abs(v) + 5 * v) + 24 * c, y: unit.y - 14 + 24 * v - 5 * abs(c) }
+}
 function faceDir(unit, a) {
   unit.dir = cos(a) < 0 ? -1 : 1
   unit.face = atan2(sin(a), abs(cos(a)))
@@ -58,8 +65,7 @@ function shoot(a) {
   if (boost) p.gun *= 0.46
   chargeSpecial(p, w.cd * 2.7)
   p.shotNo = (p.shotNo || 0) + 1
-  let x = p.x + cos(a) * 12,
-    y = p.y - 10 + sin(a) * 12
+  let { x, y } = flashPoint(p, a, sel)
   G.bits.push({ type: 'flash', x, y, t: a, l: 0.08, c })
   fx(shotSound(p.tier, sel))
   function bolt(angle, mul = 1, offset = 0, through = 0) {

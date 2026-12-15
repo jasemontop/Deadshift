@@ -17,7 +17,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v8.4 · ' +
+    'v8.5.0 · ' +
     (inRoom && party.dedicated ? 'Server match · ' : '') +
     transport +
     ping +
@@ -46,6 +46,7 @@ function frame(ts) {
       fitView()
     }
     if (fps > 49) busyScreen = false
+    if (reducedFX) busyScreen = true
     frames = 0
     measuredAt = ts
     if ($('netStatus') && !$('veil').hidden) $('netStatus').textContent = netStatus()

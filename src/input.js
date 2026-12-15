@@ -19,6 +19,10 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && backAction) backAction()
     return
   }
+  if (!$('veil').hidden && $('letterForm')) {
+    if (e.code === 'Escape' && backAction) backAction()
+    return
+  }
   if (chatKey(e)) return
   if (e.target.tagName === 'INPUT' && e.code !== 'Escape') return
   if (isGuest() && !$('veil').hidden && e.code !== 'Escape') return

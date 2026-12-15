@@ -541,7 +541,7 @@ function applyGear(q, input) {
     q.hp += s[6] * 5
     q.maxhp += s[6] * 5
     q.damage += 0.05 * s[5]
-    q.starting = 10 * s[7]
+    q.starting += 10 * s[7]
   }
   if (!input.order || input.order[0] <= q.ack) return
   const [id, i, kind, mod, x, y, rot] = input.order
@@ -1001,6 +1001,7 @@ function networkLoop(squad, readySocket = null) {
     if (closed || squad !== party) return
     try {
       const data = JSON.parse(e.data)
+      if (data.restart) return restartBanner(data.restart)
       if (data.state || data.delta) squad.socketFrame = performance.now()
       partyResult(squad, data)
     } catch {
@@ -1475,14 +1476,19 @@ function tweenParty(dt) {
       t = shotPattern(p.tier),
       element = !party.duel && sel >= 18 ? sel : 0,
       c = party.duel ? duelColors[p.slot] : element ? heroes[sel].color : weapon().color
-    party.flashAt = time + (party.duel ? 0.24 : weapon().cd / (heroes[sel].base === 1 && t ? 1.12 : 1))
+    party.flashAt =
+      time +
+      (party.duel
+        ? p.burstTime > 0
+          ? 0.135
+          : 0.24
+        : weapon().cd / (heroes[sel].base === 1 && t ? 1.12 : 1))
     pending = null
     p.kick = 1
     G.bits.push({
       local: true,
       type: 'flash',
-      x: p.x + cos(a) * 12,
-      y: p.y - 10 + sin(a) * 12,
+      ...flashPoint(p, a, sel),
       t: a,
       l: 0.08,
       c,

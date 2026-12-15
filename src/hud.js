@@ -93,10 +93,25 @@ function hud() {
   }
   for (let i = 0; i < 8; i++) {
     let b = $('item' + i)
-    b.onclick = () => {
+    const press = () => {
       buy(i)
       b.blur()
       if (b.matches(':hover') && !touch) showTip(i)
+    }
+    // Scrolling the touch shop must never buy an item. Mouse activation
+    // happens on press. Click still supports keyboard and assistive input.
+    let pressed = false
+    b.onpointerdown = (e) => {
+      pressed = false
+      if (e.pointerType === 'mouse' && e.button === 0 && !b.disabled) {
+        e.preventDefault()
+        pressed = true
+        press()
+      }
+    }
+    b.onclick = (e) => {
+      if (!e.detail || !pressed) press()
+      pressed = false
     }
     b.onpointerenter = (e) => {
       if (e.pointerType === 'mouse') showTip(i)
@@ -210,7 +225,7 @@ function updateHUD(force = false) {
   if (score.textContent !== total) {
     score.textContent = total
     $('tally').classList.toggle('big', G.score >= 100000)
-    if (G.score && $('tally').animate)
+    if (!reducedFX && G.score && $('tally').animate)
       $('tally').animate(
         [
           { color: '#fff', transform: 'scale(1.06)' },

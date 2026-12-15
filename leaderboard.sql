@@ -34,3 +34,23 @@ CREATE INDEX IF NOT EXISTS sessions75_player ON deadshift_private.sessions75(pla
 ALTER TABLE deadshift_private.accounts75 ENABLE ROW LEVEL SECURITY;
 ALTER TABLE deadshift_private.sessions75 ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE deadshift_private.accounts75, deadshift_private.sessions75 FROM PUBLIC;
+
+CREATE TABLE IF NOT EXISTS deadshift_private.letters85 (
+ seq BIGSERIAL PRIMARY KEY,
+ sender TEXT NOT NULL, recipient TEXT NOT NULL,
+ body TEXT NOT NULL, sent BIGINT NOT NULL, seen INTEGER NOT NULL DEFAULT 0
+);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS letters85_from ON deadshift_private.letters85(sender,recipient,seq);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS letters85_to ON deadshift_private.letters85(recipient,sender,seq);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS letters85_new ON deadshift_private.letters85(recipient,seen);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS deadshift_private.blocks85 (
+ player TEXT NOT NULL, blocked TEXT NOT NULL, PRIMARY KEY(player,blocked)
+);
+ALTER TABLE deadshift_private.letters85 ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE deadshift_private.letters85 FROM PUBLIC;
+ALTER TABLE deadshift_private.blocks85 ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE deadshift_private.blocks85 FROM PUBLIC;

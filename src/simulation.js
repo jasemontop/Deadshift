@@ -215,6 +215,14 @@ export function createSimulation(roster, options, motion) {
     arenaState,
     finish,
     extraHorde,
+    grantCoins(slot, amount) {
+      const q = everyone.get(slot)
+      if (!q || scene === 'ended' || !Number.isSafeInteger(amount) || amount < 1 || amount > 1000000)
+        return false
+      q.starting += amount
+      if (slot === 0) G.coins += amount
+      return true
+    },
     get phase() {
       return scene
     },

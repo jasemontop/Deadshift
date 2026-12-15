@@ -1,7 +1,7 @@
 // Duel invitations use the same nearby-player card as party invitations.
 const duelCall = (action, fields) => callServer('duel', { action, ...fields })
 const duelColors = ['#ffda58', '#63efff']
-const duelRules = 'Win two rounds. Same health and energy shots for both players. Dash to dodge!'
+const duelRules = 'Win two rounds. Grab a shield or rapid fire. Watch for bouncing and split shots!'
 function duelNote(text) {
   modal(
     '<h1>1V1</h1><p id="duelNote">' +
@@ -180,7 +180,22 @@ function updateDuelHud() {
   dash.lastChild.style.width = 94 * max(0, 1 - p.dashWait / 2.45) + '%'
   const banner = $('duelBanner')
   banner.hidden = d.status === 'fight' || d.status === 'ended'
-  $('duelHint').hidden = d.status !== 'ready'
+  const hint = $('duelHint')
+  hint.hidden = d.status !== 'ready' && !(d.status === 'fight' && (d.pickup || p.burstTime > 0))
+  if (d.status === 'ready')
+    setLabel(
+      hint,
+      touch ? 'Drag FIRE to aim • Tap Dash to dodge' : 'WASD to move • Hold click to shoot • Space to dash',
+    )
+  else if (!hint.hidden)
+    setLabel(
+      hint,
+      p.burstTime > 0
+        ? 'Rapid fire • ' + ceil(p.burstTime) + 's'
+        : d.pickup?.kind === 'guard'
+          ? 'Grab the shield to block a hit'
+          : 'Grab the bolt for 4s of rapid fire',
+    )
   if (banner.hidden) return
   const ready = d.status === 'ready'
   const title = ready
@@ -190,7 +205,13 @@ function updateDuelHud() {
       : d.point === p.slot
         ? 'ROUND WON'
         : 'ROUND LOST'
-  const info = ready ? 'First to 2 • You’re ' + (p.slot ? 'blue' : 'gold') : d.score.join('  –  ')
+  const info = ready
+    ? d.modifier === 'split'
+      ? 'Every third shot splits into three'
+      : d.modifier === 'bounce'
+        ? 'Shots bounce off walls once'
+        : 'First to 2 • You’re ' + (p.slot ? 'blue' : 'gold')
+    : d.score.join('  –  ')
   if (banner.firstChild.textContent !== title) {
     setLabel(banner.firstChild, title)
     banner.firstChild.style.color = ready ? duelColors[p.slot] : d.point < 0 ? white : duelColors[d.point]
@@ -300,5 +321,33 @@ function duelCourt() {
     const a = time * 0.82 + (i * TAU) / 8
     star(x + cos(a) * 45, y + sin(a) * 45, 2, i % 2 ? duelColors[1] : duelColors[0])
   }
-  label('VS', x, y + 11, 36, '#fff2ad')
+  const boost = G.duel.pickup
+  if (!boost || boost.y > y + 40 || boost.y < y - 40) label('VS', x, y + 11, 36, '#fff2ad')
+  if (boost) {
+    const bx = boost.x,
+      by = boost.y - 10 + round(2 * sin(time * 5)),
+      guard = boost.kind === 'guard',
+      color = guard ? '#64ffe2' : '#ffcc43'
+    oval(bx, boost.y + 4, 11, 3, '#17132d88')
+    oval(bx, by, 15, 15, '#161832')
+    ring(bx, by, 14, color, 1, 2)
+    if (guard) {
+      for (let j = 0; j < 14; j++) {
+        const w = j < 8 ? 7 : 14 - j
+        box(bx - w, by - 7 + j, w * 2, 1, color)
+        box(bx, by - 7 + j, w, 1, '#24aebb')
+      }
+      box(bx - 4, by - 5, 2, 6, '#ebffff')
+    } else {
+      line(bx + 3, by - 9, bx - 4, by + 1, color, 4)
+      line(bx - 5, by + 1, bx + 5, by - 1, color, 4)
+      line(bx + 4, by - 1, bx - 3, by + 9, color, 4)
+    }
+    for (let k = 0; k < 4; k++)
+      star(bx + cos(2 * time + (k * TAU) / 4) * 19, by + sin(2 * time + (k * TAU) / 4) * 19, 2, color)
+  }
+  for (const q of [p, ...G.friends]) {
+    if (q.barrier) ring(q.x, q.y - 12, 25, '#64ffe2', 0.85, 2)
+    if (q.burstTime > 0) ring(q.x, q.y - 12, 23, '#ffcc43', 0.8, 2)
+  }
 }

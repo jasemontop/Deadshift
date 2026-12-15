@@ -78,7 +78,7 @@ const helpText = [
   'Move 12% faster.',
   'Take 12% less damage per level.',
 ]
-const limits = [Infinity, Infinity, Infinity, Infinity, Infinity, 7, 5, 6]
+const limits = [Infinity, Infinity, Infinity, Infinity, Infinity, 14, 10, 12]
 function weapon(level = p.tier) {
   const tier = shotPattern(level)
   if (tier < 0) return specials[-tier]
@@ -293,6 +293,7 @@ function inside(b, o, r) {
 function hitBuild(b, d) {
   if (b.hp <= 0) return
   b.hp -= d
+  if (b.kind === 3 && b.mod === 8) b.gun = 2
   b.flash = 0.13
   burst(b.x, b.y - 5, '#ff9844', 5, 52)
   if (b.hp <= 0) {
@@ -347,7 +348,25 @@ function stepBuilds(dt) {
           textPop(o.x, o.y - 10, '+', '#66ffbc')
         }
     }
+    if (b.kind === 3 && b.mod === 8 && b.hp > 0 && b.hp < b.maxhp && (b.gun -= dt) <= 0) {
+      b.hp = min(b.maxhp, b.hp + ceil(0.12 * b.maxhp))
+      b.gun = 1
+      circleFX(b.x, b.y, 20, '#84ffba')
+    }
     if (b.kind !== 2 || b.hp <= 0) continue
+    if (b.mod === 8 && (b.guard = (b.guard || 0) - dt) <= 0) {
+      const shot = G.shots.find((o) => o.enemy && o.life > 0 && near(b, o, 92))
+      if (shot) {
+        shot.life = 0
+        b.guard = 0.65
+        ray(b, shot, '#b0ffdd')
+        circleFX(shot.x, shot.y, 17, '#74ffbc')
+        const q = [G.host || p, ...G.friends]
+          .filter((q) => q.hp > 0)
+          .sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]
+        if (q) heal(4, q)
+      }
+    }
     b.gun -= dt
     let z = closest(b, [], 173)
     if (z && b.gun <= 0) {
@@ -468,10 +487,10 @@ function shock(x, y, r, c) {
   }
 }
 /* SIM END */
-function gunSprite(level) {
+function gunSprite(level, bare = false) {
   if (!level) return caster(sel)
   const tier = shotPattern(level)
-  return sprite('gun' + level, 60, 23, () => {
+  return sprite((bare ? 'heldGun' : 'gun') + level, 60, 23, () => {
     let c = weapon(level).color,
       d = '#31344e',
       l = '#939bb8',
@@ -558,6 +577,7 @@ function gunSprite(level) {
         if (tier > 8) for (let k = 0; k < 1 + ((tier - 9) % 3); k++) box(18 + k * 3, -12, 2, 4, c)
       }
     }
+    if (bare) return
     box(-1, -2, 4, 3, '#fac181')
     box(8, -2, 3, 2, '#f3a777')
   })

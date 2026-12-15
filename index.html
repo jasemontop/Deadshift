@@ -5352,6 +5352,7 @@ body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.wr
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.35rem;
 }
+#opsGrid.single > .controlBlock,
 #opsGrid > :only-child {
   grid-column: 1/-1;
 }
@@ -5431,7 +5432,7 @@ body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.wr
 #ops .nameGrid button:focus {
   border-color: #fff37b;
 }
-#modal:has(#opsGrid > :only-child) {
+#modal:has(#opsGrid.single > .controlBlock, #opsGrid > :only-child) {
   width: min(70rem, 94vw);
 }
 @media (max-aspect-ratio: 1.24) {
@@ -5535,6 +5536,407 @@ body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.wr
 #peopleList:focus-visible {
   outline: solid 2px #9f8ad9;
 }
+#opsTabs {
+  margin: 0 auto 1.3rem;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+#opsTabs button {
+  flex: 1;
+}
+#opsTabs [aria-pressed='true'] {
+  --bg: #4f4075;
+  --light: #ae92ff;
+  color: #ffe272;
+}
+#ops .controlBlock:has(#coinValue) strong {
+  color: #ffe272;
+}
+#opsGrid.single > .controlBlock {
+  max-width: 66rem;
+  width: 100%;
+  margin: auto;
+}
+#refreshWave {
+  font-size: 2.8rem;
+}
+#packSize {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+#packSize button {
+  min-width: 0;
+}
+#mailBox,
+#backToRank,
+#mailBack,
+#olderMail {
+  margin: 1rem auto;
+  color: #8afbf2;
+}
+#board.unread {
+  position: relative;
+}
+#board.unread:after {
+  content: '';
+  position: absolute;
+  top: 8%;
+  right: 8%;
+  background: #ff696d;
+  width: 1.65rem;
+  height: 1.65rem;
+  box-shadow: 0 0 0 0.32rem #241634;
+}
+#leaders .stat:has(.rankChat) {
+  padding: 0;
+}
+.rankChat {
+  width: 100%;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.4rem 1.25rem;
+  min-width: 0;
+}
+.rankChat:hover {
+  background: #484163;
+}
+.rankChat em {
+  margin-left: auto;
+}
+.letterIcon {
+  font-size: 0.9em;
+  color: #9dfdf7;
+  padding: 0.4rem 0.85rem;
+  background: #385068;
+}
+#mailThreads,
+#letterLog {
+  background: #14112a;
+  padding: 1.3rem;
+  overflow: auto;
+  max-height: 50rem;
+  overscroll-behavior: contain;
+  margin: 1.5rem 0;
+  scrollbar-width: thin;
+}
+#letterLog {
+  height: 41rem;
+  text-align: left;
+}
+#mailThreads .threadLink,
+.mailTitle {
+  justify-content: space-between;
+}
+#letterBody:empty:before {
+  content: 'Say hello to start a chat.';
+  display: block;
+  text-align: center;
+  color: #c2b8ea;
+  margin-top: 15rem;
+}
+.letter {
+  width: fit-content;
+  max-width: 83%;
+  margin: 0.85rem 0.35rem;
+  padding: 1.1rem 1.4rem;
+  background: #3c325a;
+  overflow-wrap: anywhere;
+  clip-path: var(--clip);
+  line-height: 1.08;
+}
+.letter.mine {
+  margin-left: auto;
+  background: #1d565f;
+}
+.letter time {
+  color: #c5c1e7;
+  display: block;
+  font-size: 0.75em;
+  margin-top: 0.45rem;
+}
+.letter.mine time {
+  color: #abece9;
+}
+#letterInput {
+  user-select: text;
+  touch-action: manipulation;
+  min-width: 0;
+  flex: 1;
+}
+#letterSend {
+  color: #ffe375;
+}
+#blockLetter {
+  color: #ffadae;
+}
+#letterStatus {
+  margin: 0.9rem 0;
+}
+#letterForm input {
+  font-size: max(16px, 2.9rem);
+}
+body:has(#veil:not([hidden]) :is(#letterForm, #mailThreads, #leaders)) #chat {
+  display: none;
+}
+/* The two social headers share one edge, independently of the scrolling list. */
+body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat.lobbyTalk:not(.writing) {
+  left: auto;
+  right: calc(2vw + var(--rosterHead, 13rem) + 0.6rem);
+  align-items: flex-end;
+  max-width: calc(95vw - var(--rosterHead, 13rem));
+}
+#peopleTray #peopleHead,
+#chat.lobbyTalk #chatHead {
+  min-height: clamp(33px, 5.6rem, 54px);
+  font-size: clamp(16px, 2.65rem, 24px);
+}
+#peopleList {
+  margin-top: 0.7rem;
+}
+body:has(#peopleList:not([hidden])) #chat.lobbyTalk:not(.writing) #chats {
+  margin-right: max(0px, calc(clamp(195px, 30rem, 302px) - var(--rosterHead, 13rem)));
+  width: 95%;
+  align-self: flex-end;
+}
+#restartBanner {
+  z-index: 100;
+  position: fixed;
+  top: 11%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1.3rem 3rem 1.8rem;
+  font-size: min(4.4rem, 6vw);
+  color: #fff6c8;
+  background: #852a48;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#ops #restartGames,
+#confirmRestart {
+  color: #ffa496;
+}
+#ops #restartGames {
+  order: 4;
+}
+#restartError {
+  padding-top: 1rem;
+}
+button,
+.pixel:enabled {
+  touch-action: manipulation;
+}
+#dock button {
+  transition: filter 0.055s;
+}
+#dock button:active {
+  transform: translateY(0.28rem);
+  filter: brightness(1.28);
+}
+.lowFX #veil {
+  backdrop-filter: none;
+}
+.lowFX :is(.panel, #interact, #chain, #actions button, .pixel) {
+  animation: none !important;
+  transition: none !important;
+}
+.lowFX button:hover {
+  filter: none;
+}
+@media (max-aspect-ratio: 1.45) {
+  #hub.market #vendorList {
+    top: auto;
+    bottom: 13rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 97vw;
+    gap: 0.3rem;
+    pointer-events: none;
+  }
+  #hub.market #vendorList button {
+    font-size: min(2.7rem, 3.7vw);
+    padding: 0.1rem 0.75rem 0.5rem;
+    min-width: 0;
+    height: max(32px, 4.9rem);
+    pointer-events: auto;
+  }
+}
+@media (max-width: 680px) {
+  #peopleTray #peopleHead,
+  #chat.lobbyTalk #chatHead {
+    font-size: 16px;
+  }
+  #chat.lobbyTalk #chatHead {
+    padding: 0.45rem 1rem 0.72rem;
+  }
+  #opsTabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #ops .row#coinQuick button {
+    padding-inline: 1vw;
+  }
+}
+
+/* Incoming invites must be reachable with the roster expanded on tablets. */
+body:has(#invitation:not([hidden])) :is(#peopleTray, #chat:not(.writing)) {
+  display: none;
+}
+
+#rewardTools {
+  display: flex;
+  position: absolute;
+  left: 0;
+  top: 9.35rem;
+  gap: max(6px, 0.9rem);
+  align-items: center;
+}
+#topbar #rewardTools #dailyBtn {
+  position: static;
+}
+#topbar #starShortcut {
+  height: max(36px, 6.65rem);
+  width: max(38px, 6.65rem);
+  min-width: 0;
+  padding: 0.34rem 0.5rem 0.78rem;
+  --bg: #332458;
+  --light: #ac8fff;
+  --mid: #6040a0;
+}
+#starShortcut i {
+  max-height: 80%;
+  max-width: 80%;
+}
+#skillTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 1.75rem 0 1rem;
+}
+#skillTabs button {
+  font-size: min(3.35rem, 4.7vw);
+  gap: 1.1rem;
+  min-height: 38px;
+}
+#skillTabs button[aria-pressed='true'] {
+  --bg: #553778;
+  --mid: #8a5bc5;
+  --light: #d6aaff;
+  color: #ffec9d;
+}
+#skillTabs button[aria-pressed='false'] {
+  --bg: #2d2842;
+  --mid: #423857;
+  --light: #655d7e;
+}
+#trainingPanel > p {
+  font-size: min(2.85rem, 4.25vw);
+  margin: 1rem 0 1.6rem;
+}
+#trainingPanel .lessonRow {
+  grid-template-columns: 8rem minmax(0, 1fr) auto;
+  padding: 0.94rem 1.7rem 0.94rem 1rem;
+  gap: 1.5rem;
+}
+#trainingPanel .lessonRow em {
+  font-size: min(3.3rem, 5vw);
+}
+#trainingPanel .lessonRow em span {
+  font-size: 0.8em;
+  color: #d1caea;
+  margin-left: 0.5rem;
+}
+#trainingPanel .lessonRow small {
+  font-size: min(2.5rem, 3.8vw);
+  line-height: 1.06;
+}
+#trainingPanel .skillArt {
+  display: grid;
+  place-items: center;
+}
+#trainingPanel .skillArt canvas {
+  width: 7rem;
+  height: 7rem;
+  image-rendering: pixelated;
+}
+#trainingPanel .lessonRow button {
+  gap: 1rem;
+  min-height: 38px;
+}
+#trainingPanel .lessonRow button[disabled] {
+  color: #c6badb;
+  filter: saturate(0.55);
+}
+#trainingPanel .skillLv {
+  display: flex;
+  gap: 0.42rem;
+  width: min(24rem, 90%);
+  margin: 0.45rem 0 0.58rem;
+}
+#trainingPanel .skillLv b {
+  height: max(4px, 0.61rem);
+  background: #494361;
+  flex: 1;
+}
+#trainingPanel .skillLv .lit {
+  background: #ffdc51;
+  box-shadow: inset 0 -0.21rem #e7972c;
+}
+@media (max-aspect-ratio: 1/1) {
+  #rewardTools {
+    position: static;
+    gap: 1vw;
+  }
+  #topbar #starShortcut {
+    height: max(34px, 4.9rem);
+    width: max(34px, 4.9rem);
+  }
+  #topbar #starShortcut i {
+    max-width: 5vw;
+    max-height: 5vw;
+  }
+  #trainingPanel .lessonRow {
+    grid-template-columns: 11vw minmax(0, 1fr) auto;
+    gap: 1.2vw;
+    padding: 0.89rem 1.4vw;
+  }
+  #trainingPanel .skillArt canvas {
+    width: 10vw;
+    height: 10vw;
+  }
+  #trainingPanel .lessonRow button {
+    min-width: 15vw;
+    gap: 0.6vw;
+  }
+  #trainingPanel .lessonRow button i,
+  #skillTabs i {
+    max-height: 4vw;
+    max-width: 4vw;
+  }
+}
+#trainingPanel .lessonRow button.gold i canvas {
+  filter: drop-shadow(0.21rem 0 #5c371b) drop-shadow(-0.21rem 0 #5c371b) drop-shadow(0 0.25rem #5c371b)
+    drop-shadow(0 -0.16rem #5c371b);
+}
+#trainingPanel #trainDone {
+  min-width: min(26rem, 57vw);
+}
+#trainingPanel > .row:last-child {
+  justify-content: center;
+  gap: 1.5rem;
+}
+#trainingPanel .row:last-child button {
+  margin: 1.5rem 0 0;
+}
+body:not(.narrow):has(#peopleTray:not([hidden])) #chain {
+  left: 1.6rem;
+  top: 9.7rem;
+  right: auto;
+}
+.narrow:has(#peopleTray:not([hidden])) #chain {
+  top: 22rem;
+  right: 1.5rem;
+}
 
 </style></head><body>
 <canvas id="view"></canvas>
@@ -5550,7 +5952,7 @@ body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.wr
 <button id="learn" type="button"></button><div id="foot"><button class="pixel" id="mapBtn"></button><button type="button" id="heroesBtn" class="pixel door"><i></i>Characters</button><button type="button" id="cratesBtn" class="pixel door"><i></i>Crates</button><button class="pixel" id="help"></button></div>
 </div><section id="hub" hidden>
 <header id="topbar"><button id="profileName" class="pixel" title="Change name"></button><button id="townCash" class="pixel" title="Crates"></button>
-<div id="socialRow"><button id="online" title="Nearby players"></button><button class="pixel" id="dailyBtn" type="button" aria-label="Daily rewards" title="Daily rewards"></button></div><span class="spacer"></span>
+<div id="socialRow"><button id="online" title="Nearby players"></button><div id="rewardTools"><button class="pixel" id="dailyBtn" type="button" aria-label="Daily rewards" title="Daily rewards"></button><button id="starShortcut" class="pixel square" type="button" aria-label="Star upgrades" title="Star upgrades"></button></div></div><span class="spacer"></span>
 <button class="pixel" id="changeHero">Characters</button><button class="pixel" id="board" aria-label="Leaderboard"></button><button class="pixel" id="guide" aria-label="Help">?</button><button class="pixel" id="prefs" aria-label="Settings"></button><button class="pixel" id="expand" aria-label="Fullscreen"></button><button id="exitMarket" class="dismiss pixel square" type="button" title="Exit shop" aria-label="Exit shop" hidden></button></header>
 <button id="townDash" type="button" title="Dash (Space or Shift)" aria-label="Dash" class="pixel"><kbd>SPACE</kbd><span>Dash</span><i></i></button><div id="vendorList"></div><button id="interact" class="pixel" hidden></button><div id="tour" hidden></div>
 <div id="bag" class="panel pixel" hidden></div><div id="invitation" class="pixel" hidden></div>
@@ -5588,6 +5990,11 @@ let ctx,
   ink = '#120e26',
   white = '#fff7e8',
   sun = '#ffda48'
+let reducedFX = false
+try {
+  reducedFX = localStorage.getItem('deadshiftLowFx') === '1'
+} catch {}
+document.body.classList.toggle('lowFX', reducedFX)
 let viewScale = 1,
   preferNative = false
 function screenPixel(v) {
@@ -5605,6 +6012,7 @@ function fitView() {
   viewScale =
     onlineView &&
     !preferNative &&
+    !reducedFX &&
     W * H <= 410000 &&
     innerHeight * devicePixelRatio >= H * (scene === 'home' ? 1.53 : 1.94)
       ? 2
@@ -5678,6 +6086,7 @@ function grad(y, y2, ...cs) {
   return g
 }
 function glow(x, y, r, c) {
+  if (reducedFX && ctx.canvas === cv) return
   let g = ctx.createRadialGradient(x, y, 0, x, y, r)
   g.addColorStop(0, c)
   g.addColorStop(1, c.slice(0, 7) + '00')
@@ -5711,7 +6120,7 @@ function outline(img, col = ink, d = 1) {
   })
 }
 let atlas = new Map()
-function sprite(id, w, h, draw) {
+function sprite(id, w, h, draw, border = ink) {
   if (!atlas.has(id))
     atlas.set(
       id,
@@ -5720,6 +6129,7 @@ function sprite(id, w, h, draw) {
           ctx.translate(w / 2, h - 3)
           draw()
         }),
+        border,
       ),
     )
   return atlas.get(id)
@@ -6357,6 +6767,7 @@ function fringe(id) {
   }
 }
 function person(id, t, run, blink) {
+  if (id === 22) return shadeBody(t, run, blink)
   if (id === 21) return quasarBody(t, run, blink)
   if (id >= 18) return spiritBody(id, t, run, blink)
   return sprite('h' + [id, t, +run, +blink], 50, 50, () => {
@@ -6403,6 +6814,26 @@ function caster(id) {
     a = h.color,
     b = h.dark,
     c = h.light
+  if (id === 21 || id === 22) {
+    const shade = id === 22,
+      edge = shade ? '#ebf3ff' : '#aa8aff',
+      core = shade ? '#a7acc2' : '#5cffff'
+    return sprite('cosmic' + id, 52, 18, () => {
+      box(-5, -6, 8, 5, '#373651')
+      box(-4, -6, 6, 1, edge)
+      box(0, -3, 4, 6, '#15162a')
+      box(0, -8, 14, 7, '#161329')
+      box(1, -8, 12, 1, edge)
+      box(1, -6, 9, 2, shade ? '#454656' : '#7b51ca')
+      box(3, -6, 5, 1, core)
+      box(9, -3, 4, 4, '#212539')
+      box(13, -7, 8, 5, '#38354a')
+      box(14, -6, 7, 2, core)
+      for (let x of [12, 16, 20]) box(x, -8, 2, 7, '#171726')
+      box(21, -7, 1, 5, edge)
+      star(11, -5, 2, shade ? '#ffffff' : '#ffa3f5')
+    })
+  }
   return sprite('w' + id, 46, 15, () => {
     box(-4, -5, 6, 4, '#262342')
     box(-4, -5, 6, 1, '#6f7599')
@@ -6462,9 +6893,13 @@ function hero(
     blink = (t + 0.13 * id) % 3.1 < 0.13,
     bob = run ? [0, 1, 2, 1, 0, 1, 2, 1][f] : f < 4 ? 0 : 1
   let yy = y - bob * s
-  if (id === 21) starDisk(x, yy - 27 * s, s, time, 0)
-  else if (id >= 18) spiritGlow(id, x, yy, s, time)
+  if (id === 22) {
+    if (!reducedFX) shadeAura(x, yy, s, time)
+  } else if (id === 21) {
+    if (!reducedFX) quasarAura(x, yy - 27 * s, s, time)
+  } else if (id >= 18 && !reducedFX) spiritGlow(id, x, yy, s, time)
   stamp(person(id, f, run, blink), x, yy, s, dir)
+  if (id >= 21) return quasarPose(x, yy, s, dir, angle, kick, tier, skin, id)
   if (skin && sets[skin - 1]) {
     const u = x + dir * 14 * s * cos(angle),
       v = yy + s * (14 * sin(angle) - 10)
@@ -6843,7 +7278,7 @@ function drawHome() {
     let mix = clamp((time - changed) * 5.2, 0, 1),
       ease = mix * mix * (3 - 2 * mix),
       weight = (on ? ease : 0) + (id === lastSel ? 1 - ease : 0)
-    let sz = (id === 21 ? 0.76 : 1) * s * (0.88 + 0.2 * weight) * (mobile ? 0.97 : 1),
+    let sz = (id >= 21 ? 0.76 : 1) * s * (0.88 + 0.2 * weight) * (mobile ? 0.97 : 1),
       w = round(min(step * 0.462, sz * 25)),
       c = heroes[id].color
     let lift = on ? round(4 * sin(mix * 3.142) + 1.6 * sin(time * 3)) : 1
@@ -6862,7 +7297,7 @@ function drawHome() {
         box(u, y - 3 - t * 44, 1.3, 2, '#ffea4e')
         ctx.globalAlpha = 1
       }
-      let y1 = y - (id === 21 ? 58 : 42) * sz - 10 - lift + round(sin(time * 4) * 1.6)
+      let y1 = y - (id >= 21 ? 58 : 42) * sz - 10 - lift + round(sin(time * 4) * 1.6)
       for (let j = 0; j < 3; j++) {
         let q = [ink, sun, '#fff889'][j]
         for (let k = 0; k < 6 - j; k++) box(x - 7 + k + j, y1 + k + j, 15 - k * 2 - j * 2, [6, 4, 1][j], q)
@@ -7417,7 +7852,7 @@ const premium = [
     25000000,
   ],
   [
-    'Quasar',
+    'Solar',
     'Galaxy Collision',
     'Two galaxies spin across the map. Their beam slows and damages zombies. When the galaxies collide, they hit every zombie and clear enemy shots.',
     '#9c87ff',
@@ -7425,10 +7860,19 @@ const premium = [
     '#66ffff',
     100000000,
   ],
+  [
+    'Shade',
+    'Shadow Hunt',
+    'Three shadows hunt the strongest groups for 7 seconds. Each strike slows the horde and heals you.',
+    '#101010',
+    '#000000',
+    '#555555',
+    50000000,
+  ],
 ]
 for (let [i, h] of heroes.entries()) Object.assign(h, { price: 0, bonus: 0, base: i })
 for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries()) {
-  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1][i]
+  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2][i]
   heroes.push({
     ...heroes[base],
     name,
@@ -7439,13 +7883,14 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     light,
     price,
     base,
-    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175][i],
+    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175, 150][i],
   })
 }
 Object.assign(heroes[18], { gun: 'Ice shard', cd: 0.21, atk: 26 })
 Object.assign(heroes[19], { gun: 'Firebrand', cd: 0.14, atk: 18 })
 Object.assign(heroes[20], { gun: 'Sunstar', cd: 0.24, atk: 33 })
 Object.assign(heroes[21], { gun: 'Pulsar', cd: 0.2, atk: 36 })
+Object.assign(heroes[22], { gun: 'Umbra', cd: 0.19, atk: 31 })
 /* SIM END */
 const rosterPages = ceil(heroes.length / 3)
 const fmt = (n) => Number(n).toLocaleString('en-US')
@@ -7510,8 +7955,8 @@ function portrait(id, scale = 1) {
   if (id >= 18) {
     const wide = scale > 1
     const frame =
-      id === 21 ? surface(wide ? 146 : 111, wide ? 97 : 78) : surface(wide ? 112 : 68, wide ? 70 : 58)
-    frame.style.width = scale * (wide ? (id === 21 ? 22 : 19) : 13) + 'rem'
+      id >= 21 ? surface(wide ? 219 : 163, wide ? 136 : 100) : surface(wide ? 112 : 68, wide ? 70 : 58)
+    frame.style.width = scale * (wide ? (id >= 21 ? 28 : 19) : 13) + 'rem'
     function paint() {
       const old = ctx
       target(frame)
@@ -7519,8 +7964,8 @@ function portrait(id, scale = 1) {
       hero(
         id,
         frame.width / 2,
-        frame.height - 6,
-        id === 21 ? (wide ? 1.22 : 0.95) : wide ? 1.1 : 0.94,
+        frame.height - (id >= 21 ? (wide ? 34 : 25) : 6),
+        id >= 21 ? (wide ? 1.2 : 0.87) : wide ? 1.1 : 0.94,
         time + id,
         1,
         false,
@@ -8240,6 +8685,7 @@ function crate(i, opened = false) {
 // Reuse a short pixel animation across all players with the same aura.
 const auraFrames = new Map()
 function drawAura(id, x, y, s, t) {
+  if (reducedFX && ctx.canvas === cv) return
   if (!Number.isInteger(id) || id < 1 || id > 20) return
   const frame = floor(t * 15) % 36,
     key = id * 36 + frame
@@ -8401,7 +8847,7 @@ function drawAura(id, x, y, s, t) {
 
 // Pixel accessories use the same origin as the character's feet.
 function drawHat(i, x, y, s, t, wearer = sel) {
-  if (wearer === 21) {
+  if (wearer >= 21) {
     y -= 9 * s
     s *= 1.2
   }
@@ -9261,8 +9707,8 @@ function refreshBag() {
         ctx.restore()
       }
       drawAura(inventory.aura, 56, 78, 1.28, time)
-      hero(sel, 56, 78, sel === 21 ? 1.12 : 1.45, time, 1, false, 0.16, 0, 0, inventory.skin)
-      if (inventory.hat) drawHat(inventory.hat, 56, 78, sel === 21 ? 1.12 : 1.45, time)
+      hero(sel, 56, 78, sel >= 21 ? 1.12 : 1.45, time, 1, false, 0.16, 0, 0, inventory.skin)
+      if (inventory.hat) drawHat(inventory.hat, 56, 78, sel >= 21 ? 1.12 : 1.45, time)
       if (inventory.pet) paintPet(inventory.pet, 21, 74, 1, time)
       ctx = before
     }
@@ -9731,6 +10177,7 @@ function buildMap() {
 }
 function arena() {
   blit(floorArt, 0, 0)
+  if (reducedFX) return
   ambientMap()
   if (stage >= 3) {
     biomeFX()
@@ -10413,7 +10860,7 @@ function aimLamp(q, x, y) {
   if (x || y) faceDir(q, atan2(y, x))
 }
 
-// Quasar's two orbiting galaxies share one clock with the server. All the
+// Solar's two orbiting galaxies share one clock with the server. All the
 // stars, dust, lens flares and beam trails are drawn locally.
 /* SIM START */
 function binaryOrbit(t, dir) {
@@ -10452,72 +10899,136 @@ function galaxyPulse(d) {
 }
 /* SIM END */
 function quasarBody(f, run, blink) {
-  return sprite('quasar' + [f, run, blink], 76, 66, () => {
-    const a = (f * TAU) / 8,
-      b = round(sin(a) * 2),
-      ice = '#74fcff',
-      violet = '#9c78ff',
-      pink = '#ff77e0',
-      gold = '#ffca69'
-    for (const s of [-1, 1]) {
-      ctx.save()
-      ctx.scale(s, 1)
-      // A split mantle of stars and two floating pauldrons.
-      poly('#46278f', 0, -32, 21, -24, 31, -5 + b, 17, -10, 15, -1, 0, -12)
-      poly('#895af2', 7, -22, 22, -20, 31, -5 + b, 15, -13)
-      line(20, -20, 30, -7 + b, s === 1 ? ice : pink, 2)
-      star(18, -16, 2, white)
-      box(3, -12, 10, 10, '#171842')
-      box(5, -9, 9, 6, '#6243b0')
-      box(6, -5, 9, 3, ice)
-      poly('#181342', 12, -19, 16, -33, 22, -38 + b, 29, -26, 25, -17)
-      poly('#7851dc', 14, -24, 21, -36 + b, 28, -26, 23, -21)
-      poly(s === 1 ? ice : pink, 15, -27, 21, -36 + b, 25, -30, 21, -31)
-      line(16, -22, 26, -27, gold, 2)
-      const h = round(sin(a + s) * (run ? 4 : 2))
-      ctx.translate(0, h)
-      box(18, -21, 10, 12, '#1a1b53')
-      box(19, -19, 10, 8, '#7550c0')
-      box(20, -18, 8, 3, s === 1 ? ice : pink)
-      box(19, -12, 8, 2, '#352368')
-      ctx.restore()
-    }
-    poly('#24245f', -16, -28, 16, -28, 11, -9, 0, -5, -11, -9)
+  return sprite('quasar' + [f, run, blink], 58, 62, () => {
+    const a = (f * TAU) / 8
+    // One continuous star field, clipped to his silhouette.
     for (const side of [-1, 1]) {
-      line(0, -12, side * 13, -21, violet, 3)
-      line(0, -14, side * 12, -22, gold, 2)
+      const step = run ? round(4 * sin(a) * side) : 0
+      const x = side * 7 + step
+      box(x - 5, -15, 10, 13 + min(0, step), '#393284')
+      oval(x + 1, -4 + min(0, step), 6, 3, '#7562ee')
+      box(x - 3, -11, 7, 8 + min(0, step), '#251868')
     }
-    // Helmet, black glass face, luminous eyes and crown stone.
-    oval(0, -35, 19, 16, '#322c79')
-    oval(-1, -37, 17, 14, '#8156d6')
-    oval(-2, -39, 14, 11, '#b582ff')
-    oval(1, -33, 16, 12, '#131338')
-    oval(1, -34, 15, 10, '#080924')
-    for (const s of [-1, 1]) {
-      ctx.save()
-      ctx.scale(s, 1)
-      poly('#50309f', 0, -39, 12, -45, 23, -54 - b, 19, -37, 12, -29, 12, -39, 0, -34)
-      poly(s === 1 ? ice : pink, 1, -39, 14, -45, 23, -54 - b, 18, -42, 10, -37)
-      line(0, -38, 16, -43, gold, 2)
-      line(17, -40, 21, -49, white)
-      line(12, -29, 7, -23, violet, 2)
-      if (blink) line(4, -31, 10, -32, ice)
+    oval(0, -18, 13, 12, '#845afe')
+    oval(0, -17, 12, 11, '#221454')
+    oval(0, -36, 17, 16, '#93efff')
+    oval(-1, -36, 16, 16, '#bb85ff')
+    oval(1, -35, 15, 15, '#25144e')
+    oval(2, -34, 14, 13, '#090b32')
+    ctx.globalCompositeOperation = 'source-atop'
+    glow(-10, -43, 20, '#8851ff')
+    glow(13, -26, 14, '#236dff')
+    glow(-7, -14, 13, '#fc49dd')
+    for (let j = 0; j < 66; j++) {
+      const x = ((j * 17) % 33) - 16,
+        y = -3 - ((j * 29) % 49)
+      if (y > -40 && y < -28) continue
+      box(x, y, 1, 1, j % 3 ? '#8cb3ff' : '#fffaff')
+    }
+    for (let j = 0; j < 24; j++) {
+      const x = j - 13,
+        y = -42 - x * 0.44 + sin(a + j * 0.25)
+      box(x, y, 2, 2, j % 4 ? '#9866f2' : '#f3abff')
+    }
+    ctx.globalCompositeOperation = 'source-over'
+    star(-8, -43, 2, white)
+    star(9, -46, 1, white)
+    star(-4, -25, 1, '#83faff')
+    for (const side of [-1, 1]) {
+      const x = 2 + side * 7,
+        c = side < 0 ? '#ff8dfa' : '#72ffff'
+      glow(x, -34, 8, c + '88')
+      if (blink) box(x - 3, -33, 7, 1, white)
       else {
-        poly(s === 1 ? ice : pink, 3, -32, 12, -36, 9, -29, 5, -28)
-        line(5, -32, 10, -34, white, 2)
+        oval(x, -34, 3, 4, c)
+        oval(x, -34, 2, 3, white)
+        box(x - 4, -35, 9, 1, white)
       }
-      star(12, -46, 2, white)
-      ctx.restore()
     }
-    poly(gold, 0, -52, 6, -43, 0, -34, -6, -43)
-    poly('#2d60f4', 0, -50, 4, -43, 0, -37, -4, -43)
-    star(0, -44, 3, ice)
-    star(0, -44, 1, white)
-    star(0, -18, 5, pink)
-    star(0, -18, 3, white)
-    box(-4, -24, 1, 1, white)
-    box(6, -26, 1, 1, '#afaaff')
   })
+}
+// Transform the two hand anchors with the weapon so they stay connected
+// through vertical aim, facing changes and recoil. Draw sleeves behind it.
+function quasarPose(x, y, s, dir, angle, kick, tier, skin, id) {
+  const shadow = id === 22
+  const a = angle - 0.024 * kick,
+    c = cos(a),
+    v = sin(a)
+  const art = paintWeapon(tier ? gunSprite(tier, true) : caster(id), skin)
+  const k = tier ? 1.08 : 1.16,
+    ox = 2 + abs(v) * 17 - kick * c,
+    oy = -14 - kick * v
+  const trim = shadow ? '#ffffff' : '#a68afe',
+    fill = shadow ? '#000000' : '#2f236d'
+  ctx.save()
+  ctx.translate(screenPixel(x), screenPixel(y))
+  ctx.scale(s * dir, s)
+  const hands = []
+  for (const side of [1, -1]) {
+    const dx = (side === 1 ? 10.5 : 1.8) * k,
+      dy = (side === 1 ? -0.3 : 0.8) * k
+    const X = ox + c * dx - v * dy,
+      Y = oy + v * dx + c * dy
+    const ex = side === 1 ? max(14, X - 3) : min(-6, (X - 24) / 2)
+    const ey = side === 1 ? clamp(Y + 4, -17, -9) : clamp(Y + 2, -13, -9)
+    for (const [r, col] of [
+      [4, trim],
+      [3, fill],
+    ]) {
+      line(side * 11 - r, -18 - r, ex - r, ey - r, col, 2 * r + 1)
+      line(ex - r, ey - r, X - r, Y - r, col, 2 * r + 1)
+      oval(ex, ey, r, r, col)
+      oval(side * 11, -18, r, r, col)
+    }
+    hands.push([X, Y, side])
+  }
+  ctx.save()
+  ctx.translate(ox, oy)
+  ctx.rotate(a)
+  ctx.scale(k, k)
+  blit(art, -art.width / 2, 3 - art.height)
+  if (skin && sets[skin - 1]) star(16, -6, 2, chroma(skin, 2))
+  ctx.restore()
+  for (const [u, w, side] of hands) {
+    oval(u, w, 3.4, 3, trim)
+    oval(u, w, 2.4, 2, shadow ? '#000000' : '#7553e1')
+    if (!shadow) box(u - 1, w - 1, 3, 1, side === 1 ? '#85ffff' : '#ffb1fa')
+  }
+  ctx.restore()
+}
+const nebulaFrames = []
+function quasarAura(x, y, s, t) {
+  const f = floor(t * 24) % 96
+  const disk = (nebulaFrames[f] ??= make(196, 122, () => {
+    ctx.translate(98, 61)
+    const a = (f * TAU) / 96
+    glow(0, 0, 61, '#6839ffca')
+    for (let arm = 0; arm < 3; arm++) {
+      const c = ['#fc52eb', '#4eefff', '#997bff'][arm]
+      for (let j = 0; j < 78; j++) {
+        const r = 9 + j,
+          u = (arm * TAU) / 3 + a + j * 0.044
+        const X = r * cos(u),
+          Y = r * 0.46 * sin(u) - X * 0.27
+        box(X - 6, Y - 5, 13, 11, c + '15')
+        box(X - 3, Y - 2, 7, 5, c + '4d')
+        box(X, Y, 3, 2, j % 6 ? c : white)
+        box(X + sin(j * 78) * 8, Y + cos(j * 123) * 9, 2, 2, c)
+        if (j % 13 === 0) star(X, Y, 2, white)
+      }
+    }
+    for (let i = 0; i < 36; i++) {
+      const u = i * 2.4 - a,
+        r = 45 + ((i * 17) % 43)
+      const X = r * cos(u),
+        Y = r * 0.5 * sin(u) - X * 0.22
+      if (i % 7 === 0) {
+        glow(X, Y, 13, i % 2 ? '#38faffba' : '#ff68ffca')
+        star(X, Y, 5 + round(2 * sin(a * 3 + i)), white)
+      } else star(X, Y, 1, i % 3 ? '#a8ffff' : '#f9cbff')
+    }
+  }))
+  blit(disk, x - 98 * s, y - 61 * s, s)
 }
 const quasarAtlas = new Map()
 function starDisk(x, y, s, t, style) {
@@ -10614,6 +11125,158 @@ function drawGalaxies(q, t) {
     ring(x, y, (0.08 + r) * d, '#cd94ff', 1, 3)
     ring(x, y, (0.1 + r) * d, '#90fffe', 1, 2)
     starDisk(x, y, 1.5 + r, t, 2)
+    ctx.restore()
+  }
+}
+
+// One white pixel separates his limbs from the moving black aura.
+function shadeBody(f, run, blink) {
+  return sprite(
+    'shade' + [f, run, blink],
+    68,
+    70,
+    () => {
+      const phase = (f * TAU) / 8
+      for (const side of [-1, 1]) {
+        const dx = run ? round(4 * sin(phase) * side) : 0,
+          x = 8 * side + dx
+        const lift = run ? min(0, round(5 * cos(phase) * side)) : 0
+        box(x - 5, -16, 10, 13 + lift, '#000000')
+        oval(x + 1, -4 + lift, 6, 3, '#000000')
+      }
+      oval(0, -21, 15, 13, '#ffffff')
+      oval(0, -21, 15, 12, '#000000')
+      oval(0, -38, 18, 16, '#ffffff')
+      oval(0, -39, 18, 16, '#000000')
+      for (const s of [-1, 1]) {
+        ctx.save()
+        ctx.translate(1, -36)
+        ctx.scale(s, 1)
+        if (blink) box(3, 0, 9, 1, '#bbbbbb')
+        else {
+          poly('#ffffff', 3, -1, 13, -5, 10, 1, 5, 2)
+          box(7, -2, 2, 4, '#ffffff')
+        }
+        ctx.restore()
+      }
+    },
+    '#ffffff',
+  )
+}
+const smokeFrames = []
+function shadeAura(x, y, s, t) {
+  const f = floor(t * 18) % 48
+  const image = (smokeFrames[f] ??= make(194, 124, () => {
+    const a = (f * TAU) / 48
+    ctx.translate(97, 95)
+    glow(0, -25, 62, '#000000de')
+    for (const side of [-1, 1]) {
+      ctx.save()
+      ctx.scale(side, 1)
+      for (let j = 0; j < 6; j++) {
+        const lift = sin(a * 2 + j + 0.4 * side) * 6
+        const len = 76 - 4 * j + 7 * cos(a + j)
+        const tip = -76 + j * 13 + lift
+        const root = -33 + j * 5
+        poly(
+          '#00000066',
+          7,
+          root - 5,
+          46,
+          root - 8,
+          len + 11,
+          tip - 6,
+          len - 8,
+          tip + 18,
+          30,
+          root + 14,
+          7,
+          root + 12,
+        )
+        poly(
+          '#000000ee',
+          8,
+          root - 5,
+          37,
+          root - 10,
+          len - 9,
+          tip + 11,
+          len,
+          tip,
+          len - 4,
+          tip + 15,
+          35,
+          root + 7,
+          16,
+          root + 9,
+        )
+        line(25, root, 40, root - 6, '#232323')
+      }
+      for (let j = 0; j < 21; j++) {
+        const k = (f / 48 + j * 0.326 + side + 1) % 1
+        const xx = 17 + abs(cos(2.8 * j + a)) * (34 + k * 31),
+          yy = 3 - 88 * k
+        const r = 1 + (j % 3)
+        box(xx, yy, r, r * 2, '#000000')
+        if (j % 5 === 0) line(xx, yy, xx + 6, yy - 9, '#000000', 2)
+      }
+      ctx.restore()
+    }
+    oval(0, 0, 44, 8, '#000000a6')
+    ring(0, 0, 49 + 5 * sin(a * 3), '#000000', 0.2, 2)
+    ring(0, 0, 57 + 4 * sin(a * 2), '#00000099', 0.2)
+  }))
+  blit(image, x - 97 * s, y - 95 * s, s)
+}
+/* SIM START */
+function shadePulse(d) {
+  p.pulse = 0.68
+  p.trail = []
+  for (let i = 0; i < 3; i++) {
+    let target
+    for (const z of G.zs) {
+      if (z.hp <= 0 || p.trail.some((q) => near(z, q, 78))) continue
+      if (!target || z.hp > target.hp) target = z
+    }
+    if (!target) break
+    const hit = { x: round(target.x), y: round(target.y) }
+    p.trail.push(hit)
+    for (const z of G.zs)
+      if (z.hp > 0 && near(z, hit, z.r + 57)) {
+        z.slow = max(z.slow || 0, 1.25)
+        damage(z, 102 * d)
+      }
+    heal(2, p)
+  }
+}
+/* SIM END */
+function shadeStrike(q, t) {
+  const a = (t % 0.68) / 0.68
+  for (const hit of q.trail || []) {
+    const x = hit.x,
+      y = hit.y
+    ctx.save()
+    ctx.globalAlpha *= 1 - a * a
+    oval(x, y, 56, 14, '#00000088')
+    ring(x, y, 28 + 32 * a, '#000000', 0.36, 2)
+    if (!reducedFX) {
+      const side = hit.x > q.x ? 1 : -1
+      stamp(shadeBody(1, false, false), x - 17 * side, y - 26 * a, 0.95, side)
+      for (let j = 0; j < 3; j++) {
+        const dx = j * 13 - 14
+        poly(
+          '#000000',
+          x + dx - 26,
+          y - 55 - a * 21,
+          x + dx - 21,
+          y - 31,
+          x + dx + 27,
+          y + 10,
+          x + dx - 9,
+          y - 13,
+        )
+      }
+    }
     ctx.restore()
   }
 }
@@ -10871,6 +11534,7 @@ function beginSpiritPower() {
   }
 }
 function spiritPulse(d) {
+  if (sel === 22) return shadePulse(d)
   if (sel === 21) return galaxyPulse(d)
   const a = p.powerAge
   const key = p.slot
@@ -10945,6 +11609,7 @@ function heavenLight(x, y, l) {
   pinions(x, y - 15, 0.53, 4 * l)
 }
 function spiritTalent(q, t) {
+  if (q.id === 22) return shadeStrike(q, t)
   if (q.id === 21) return drawGalaxies(q, t)
   if (q.id === 18) {
     const x = iceFront(t),
@@ -11007,6 +11672,17 @@ function elementalShot(s, x, y) {
   const n = hypot(s.vx, s.vy) || 1,
     u = s.vx / n,
     v = s.vy / n
+  if (s.element === 22) {
+    for (let i = 4; i >= 0; i--) {
+      const k = sin(time * 20 + i) * i
+      const xx = x - u * i * 5 - v * k,
+        yy = y - v * i * 5 + u * k
+      oval(xx, yy, 6 - i, 6 - i, '#000000')
+      if (i > 0) box(xx + i, yy - i * 2, 2, 2, '#000000')
+    }
+    ring(x, y, 6, '#434343')
+    return
+  }
   if (s.element === 21) {
     glow(x, y, 18, '#954affcc')
     for (let i = 0; i < 5; i++) {
@@ -11388,7 +12064,7 @@ function castSpecial() {
   p.energy = 0
   p.pulse = 0
   p.powerAge = 0
-  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8][sel]
+  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7][sel]
   // The charge meter stays empty for the entire lockout.
   p.nextPower = G.total + 15
   p.cx = p.x
@@ -12162,6 +12838,13 @@ function aimAngle() {
   return nearest ? angle(p, nearest) : atan2(pt.y - p.y + 10, pt.x - p.x)
 }
 /* SIM START */
+function flashPoint(unit, a, id) {
+  const c = cos(a),
+    v = sin(a)
+  if (id < 21) return { x: unit.x + c * 12, y: unit.y - 10 + v * 12 }
+  const dir = c < 0 ? -1 : 1
+  return { x: unit.x + dir * (2 + 17 * abs(v) + 5 * v) + 24 * c, y: unit.y - 14 + 24 * v - 5 * abs(c) }
+}
 function faceDir(unit, a) {
   unit.dir = cos(a) < 0 ? -1 : 1
   unit.face = atan2(sin(a), abs(cos(a)))
@@ -12198,8 +12881,7 @@ function shoot(a) {
   if (boost) p.gun *= 0.46
   chargeSpecial(p, w.cd * 2.7)
   p.shotNo = (p.shotNo || 0) + 1
-  let x = p.x + cos(a) * 12,
-    y = p.y - 10 + sin(a) * 12
+  let { x, y } = flashPoint(p, a, sel)
   G.bits.push({ type: 'flash', x, y, t: a, l: 0.08, c })
   fx(shotSound(p.tier, sel))
   function bolt(angle, mul = 1, offset = 0, through = 0) {
@@ -12445,7 +13127,7 @@ const helpText = [
   'Move 12% faster.',
   'Take 12% less damage per level.',
 ]
-const limits = [Infinity, Infinity, Infinity, Infinity, Infinity, 7, 5, 6]
+const limits = [Infinity, Infinity, Infinity, Infinity, Infinity, 14, 10, 12]
 function weapon(level = p.tier) {
   const tier = shotPattern(level)
   if (tier < 0) return specials[-tier]
@@ -12660,6 +13342,7 @@ function inside(b, o, r) {
 function hitBuild(b, d) {
   if (b.hp <= 0) return
   b.hp -= d
+  if (b.kind === 3 && b.mod === 8) b.gun = 2
   b.flash = 0.13
   burst(b.x, b.y - 5, '#ff9844', 5, 52)
   if (b.hp <= 0) {
@@ -12714,7 +13397,25 @@ function stepBuilds(dt) {
           textPop(o.x, o.y - 10, '+', '#66ffbc')
         }
     }
+    if (b.kind === 3 && b.mod === 8 && b.hp > 0 && b.hp < b.maxhp && (b.gun -= dt) <= 0) {
+      b.hp = min(b.maxhp, b.hp + ceil(0.12 * b.maxhp))
+      b.gun = 1
+      circleFX(b.x, b.y, 20, '#84ffba')
+    }
     if (b.kind !== 2 || b.hp <= 0) continue
+    if (b.mod === 8 && (b.guard = (b.guard || 0) - dt) <= 0) {
+      const shot = G.shots.find((o) => o.enemy && o.life > 0 && near(b, o, 92))
+      if (shot) {
+        shot.life = 0
+        b.guard = 0.65
+        ray(b, shot, '#b0ffdd')
+        circleFX(shot.x, shot.y, 17, '#74ffbc')
+        const q = [G.host || p, ...G.friends]
+          .filter((q) => q.hp > 0)
+          .sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]
+        if (q) heal(4, q)
+      }
+    }
     b.gun -= dt
     let z = closest(b, [], 173)
     if (z && b.gun <= 0) {
@@ -12835,10 +13536,10 @@ function shock(x, y, r, c) {
   }
 }
 /* SIM END */
-function gunSprite(level) {
+function gunSprite(level, bare = false) {
   if (!level) return caster(sel)
   const tier = shotPattern(level)
-  return sprite('gun' + level, 60, 23, () => {
+  return sprite((bare ? 'heldGun' : 'gun') + level, 60, 23, () => {
     let c = weapon(level).color,
       d = '#31344e',
       l = '#939bb8',
@@ -12925,6 +13626,7 @@ function gunSprite(level) {
         if (tier > 8) for (let k = 0; k < 1 + ((tier - 9) % 3); k++) box(18 + k * 3, -12, 2, 4, c)
       }
     }
+    if (bare) return
     box(-1, -2, 4, 3, '#fac181')
     box(8, -2, 3, 2, '#f3a777')
   })
@@ -12961,6 +13663,7 @@ const loadouts = [
     ['Chain trap', 165000, 'Zaps up to 10 zombies in a row.'],
     ['Nova disc', 720000, 'Three expanding blasts in a row.'],
     ['Flash pod', 44000, 'Stuns the crowd and charges your special.'],
+    ['Rift pad', 360000, 'Sends nearby zombies back to the edge. Bosses slow down instead.'],
   ],
   [
     ['Turret', 0, 'Fires at nearby zombies.'],
@@ -12971,6 +13674,7 @@ const loadouts = [
     ['Twin turret', 240000, 'Strikes two different targets at once.'],
     ['Meteor relay', 2000000, 'Calls down meteors on groups.'],
     ['Siphon', 475000, 'Drains an enemy to heal the team.'],
+    ['Halo beacon', 7200000, 'Stops enemy shots and heals the weakest teammate. Zaps nearby zombies too.'],
   ],
   [
     ['Barricade', 0, 'Blocks the way.'],
@@ -12981,6 +13685,7 @@ const loadouts = [
     ['Blast door', 145000, 'Explodes when destroyed.'],
     ['Kick gate', 320000, 'Pushes attackers back on impact.'],
     ['Storm fence', 4100000, 'Sparks leap between attackers.'],
+    ['Living wall', 2350000, 'Regrows 12% health each second after two seconds without a hit.'],
   ],
 ]
 const catalog = loadouts
@@ -13054,51 +13759,124 @@ function payConfirm(name, price, back, done) {
   $('noBuy').onclick = back
 }
 function trainingShop() {
-  const learning = [
-    ['Footwork', 'Move 4% faster', 'speed'],
-    ['Recharge', 'Gain 5% more special charge per kill', 'charge'],
-    ['Recovery', 'Heal 3 more HP after each wave', 'health'],
-    ['Construction', 'Give all defenses 8% more health', 'armor'],
-    ['Sprint', 'Recharge your dash 0.15 seconds sooner', 'dash'],
-  ]
-  const cards = learning
-    .map(
-      ([name, desc], i) =>
-        '<div class="storeRow"><i></i><div><em>' +
+  trainingPage(false, closeModal)
+}
+function trainingPage(stars, back) {
+  const levels = stars ? (saved.gear ??= [0, 0, 0]) : drills
+  const costs = stars ? [4, 8, 12, 16] : [2000, 11000, 56000]
+  const parts = stars
+    ? [
+        ['Damage', 5, '% more damage', 'damage'],
+        ['Max health', 5, ' more HP', 'health'],
+        ['Starting coins', 10, ' extra coins at the start of each run', 'coin'],
+      ]
+    : [
+        ['Footwork', 4, '% faster movement', 'speed'],
+        ['Recharge', 5, '% more special charge per kill', 'charge'],
+        ['Recovery', 3, ' extra HP after each wave', 'health'],
+        ['Construction', 8, '% more defense health', 'armor'],
+        ['Sprint', 0.15, 's off your dash cooldown', 'dash'],
+      ]
+  const balance = stars ? saved.stars || 0 : inventory.balance
+  const currency = stars ? 'star' : 'cup'
+  const iconSize = 3.35
+  const rows = parts
+    .map(([name, step, unit], i) => {
+      const lv = levels[i],
+        price = costs[lv],
+        maxed = lv >= costs.length
+      const attr = stars ? 'id="buy' + i + '"' : 'data-skill="' + i + '"'
+      const caption = maxed ? 'MAX' : icon(currency, iconSize) + fmt(price)
+      const amount = Math.round(100 * step * (maxed ? lv : lv + 1)) / 100
+      const detail = (maxed ? 'Total' : 'Next') + ' • ' + amount + unit
+      const levelsBar = costs.map((_, j) => '<b class="' + (j < lv ? 'lit' : '') + '"></b>').join('')
+      const canBuy = !maxed && (!stars || balance >= price)
+      return (
+        '<section class="storeRow lessonRow"><div class="skillArt"></div><div><em>' +
         name +
-        ' • ' +
-        drills[i] +
-        '/3</em><small>' +
-        desc +
-        ' per level</small></div><button data-skill="' +
-        i +
-        '" class="pixel" ' +
-        (drills[i] >= 3 ? 'disabled' : '') +
-        '>' +
-        (drills[i] >= 3 ? 'MAX' : '🏆 ' + fmt([2000, 11000, 56000][drills[i]])) +
-        '</button></div>',
-    )
+        ' <span>' +
+        lv +
+        ' / ' +
+        costs.length +
+        '</span></em><div class="skillLv">' +
+        levelsBar +
+        '</div><small>' +
+        detail +
+        '</small></div><button type="button" class="pixel ' +
+        (canBuy && price <= balance ? 'gold' : '') +
+        '" ' +
+        attr +
+        ' ' +
+        (canBuy ? '' : 'disabled') +
+        ' aria-label="' +
+        name +
+        (maxed ? ' fully upgraded' : ' upgrade for ' + fmt(price) + (stars ? ' stars' : ' trophies')) +
+        '">' +
+        caption +
+        '</button></section>'
+      )
+    })
     .join('')
   modal(
-    '<div class="storeHead"><h1>TRAINING</h1><span>' +
-      ticket() +
-      '<em id="stockBalance">' +
-      fmt(inventory.balance) +
-      '</em></span></div><p>Permanent skills for every character. Each one goes up to level 3.</p><div class="stack">' +
-      cards +
-      '</div><button class="pixel gold" id="trainDone">DONE</button>',
-    closeModal,
+    '<div id="trainingPanel"><div class="storeHead"><h1>TRAINING</h1><span>' +
+      icon(currency, 4) +
+      '<em id="' +
+      (stars ? 'starBalance' : 'stockBalance') +
+      '">' +
+      fmt(balance) +
+      '</em></span></div>' +
+      '<div class="row" id="skillTabs" role="group" aria-label="Upgrade type"><button class="pixel" type="button" id="learnSkills" aria-pressed="' +
+      !stars +
+      '">' +
+      ticket(3.3) +
+      'Skills</button><button class="pixel" type="button" id="learnStars" aria-pressed="' +
+      stars +
+      '">' +
+      icon('star', 3.3) +
+      'Star upgrades</button></div>' +
+      '<p>' +
+      (stars
+        ? 'Clear waves and finish quests to earn stars.'
+        : 'Spend trophies to train all your characters.') +
+      ' Upgrades last forever.</p><div class="stack">' +
+      rows +
+      '</div>' +
+      '<div class="row">' +
+      (stars ? '<button class="pixel" id="starQuests">View quests</button>' : '') +
+      '<button class="pixel gold" id="' +
+      (stars ? 'okGear' : 'trainDone') +
+      '">DONE</button></div></div>',
+    back,
     true,
   )
-  $('trainDone').onclick = closeModal
-  document.querySelectorAll('[data-skill]').forEach((btn, i) => {
-    btn.parentNode.firstChild.append(perkArt(learning[i][2]))
-    btn.onclick = () =>
-      payConfirm(learning[i][0], [2000, 11000, 56000][drills[i]], trainingShop, () => {
-        drills[i]++
+  $('learnSkills').onclick = () => trainingPage(false, back)
+  $('learnStars').onclick = () => trainingPage(true, back)
+  $(stars ? 'okGear' : 'trainDone').onclick = back
+  if (stars) $('starQuests').onclick = records
+  const refresh = () => trainingPage(stars, back)
+  document.querySelectorAll('#trainingPanel .lessonRow').forEach((row, i) => {
+    const symbol = parts[i][3]
+    row.querySelector('.skillArt').append(symbol === 'coin' ? drawIcon('coin') : perkArt(symbol))
+    const btn = row.querySelector('button'),
+      cost = costs[levels[i]]
+    btn.onclick = () => {
+      if (!btn.isConnected || btn.disabled || cost == null || cost !== costs[levels[i]]) return
+      const complete = () => {
+        levels[i]++
         save()
-        trainingShop()
-      })
+        publishTotals()
+        refresh()
+        $('trainingPanel')
+          .querySelectorAll('.lessonRow')
+          [i].animate?.([{ background: '#665983' }, { background: '#17142c' }], { duration: 340 })
+      }
+      if (!stars) return payConfirm(parts[i][0], cost, refresh, complete)
+      if ((saved.stars || 0) < cost) return
+      btn.disabled = true
+      saved.stars -= cost
+      fx('pick')
+      complete()
+    }
   })
 }
 function workshop(selected = null, scroll = 0) {
@@ -13280,6 +14058,23 @@ function modArt(b) {
       for (let x of [-15, 15]) box(x, -6, 3, 10, color)
     }
     ctx.translate(0, [-1, -6, -13, -3][i])
+    if (m === 8) {
+      if (i === 1) {
+        ring(0, 0, 8, '#e395ff', 0.53, 2)
+        ring(0, -1, 5, '#72efff', 0.45)
+        star(0, 0, 2, white)
+      } else if (i === 2) {
+        ring(0, -10, 10, '#ffe275', 0.36, 2)
+        box(-1, -5, 3, 11, '#79ffc2')
+        box(-5, -1, 11, 3, '#79ffc2')
+      } else {
+        for (let a = -21; a <= 21; a += 7) {
+          line(a, -4, a + 3, -12, '#188554', 2)
+          poly('#77ff9e', a - 1, -7, a - 6, -12, a, -10, a + 1, -6)
+          poly('#cfffad', a, -6, a + 4, -13, a + 6, -11)
+        }
+      }
+    }
     if (m === 3) {
       box(-5, -3, 11, 7, color)
       box(-3, -1, 7, 3, ink)
@@ -13373,6 +14168,21 @@ function wallHit(b, z) {
   if (b.mod === 7) arcBurst(b, z, 4, 14 + G.wave * 1.5)
 }
 function triggerTrap(b) {
+  if (b.mod === 8) {
+    shock(b.x, b.y, 108, '#c172ff')
+    for (const z of G.zs) {
+      if (z.hp <= 0 || !near(b, z, 108)) continue
+      z.slow = max(z.slow || 0, 3)
+      if (z.boss) continue
+      const dx = z.x - W / 2,
+        dy = z.y - H / 2
+      if (abs(dx) * H > abs(dy) * W) z.x = dx > 0 ? W - 3 : 3
+      else z.y = dy > 0 ? H - 4 : 44
+      z.freeze = 0.65
+      circleFX(z.x, z.y, 18, '#aa67ff')
+    }
+    return
+  }
   if (b.mod === 3) {
     for (let z of G.zs) if (near(z, b, 140)) z.slow = 6
     shock(b.x, b.y, 140, '#81ffbf')
@@ -13418,6 +14228,12 @@ function triggerTrap(b) {
 function specialTower(b, z) {
   faceDir(b, angle(b, z))
   const strength = 14 + G.wave * 1.2
+  if (b.mod === 8) {
+    b.gun = 0.55
+    ray(b, z, '#ffd366', 'bolt')
+    damage(z, strength * 1.65)
+    return
+  }
   if (b.mod === 3) {
     z.slow = 1.75
     ray(b, z, '#68e9ff')
@@ -13733,7 +14549,7 @@ function extraHorde(kind, count) {
     isBoss(kind) ||
     !Number.isInteger(count) ||
     count < 1 ||
-    count > 20
+    (count > 20 && count !== 50)
   )
     return 0
   const n = min(count, 145 - G.zs.length)
@@ -13746,6 +14562,7 @@ function extraHorde(kind, count) {
 }
 /* SIM END */
 function burst(x, y, c, count = 7, v = 50) {
+  if (reducedFX) count = min(2, floor(count / 5))
   for (let i = 0; i < count; i++) {
     let t = rand(TAU),
       s = v * rand(0.4, 1.2)
@@ -14183,6 +15000,7 @@ function stepItems(dt) {
         s.vy += (sin(a) * 428 - s.vy) * mix
       }
     }
+    if (s.life <= 0) continue
     s.life -= dt
     s.x += s.vx * dt
     s.y += s.vy * dt
@@ -14652,7 +15470,7 @@ function soundSettings(back = closeModal) {
     ['zombies', 'Zombie voices'],
   ]
   modal(
-    '<h1>SETTINGS</h1><div class="stack" id="mixer"><div class="stat">Game audio<button class="pixel mode" id="masterToggle"></button></div>' +
+    '<h1>SETTINGS</h1><div class="stack" id="mixer"><div class="stat">Reduce effects <button class="pixel mode" id="lowFX"></button></div><div class="stat">Game audio<button class="pixel mode" id="masterToggle"></button></div>' +
       rows
         .map(
           ([key, label]) =>
@@ -14683,6 +15501,7 @@ function soundSettings(back = closeModal) {
   if ($('accountBtn')) $('accountBtn').onclick = playerAccount
   function sync() {
     for (let [id, on] of [
+      ['lowFX', reducedFX],
       ['masterToggle', sound],
       ['groanToggle', mixer.voices],
     ]) {
@@ -14707,6 +15526,16 @@ function soundSettings(back = closeModal) {
       mixer[key] = +e.target.value
       sync()
     }
+  $('lowFX').onclick = () => {
+    reducedFX = !reducedFX
+    try {
+      localStorage.setItem('deadshiftLowFx', reducedFX ? '1' : '0')
+    } catch {}
+    document.body.classList.toggle('lowFX', reducedFX)
+    busyScreen = reducedFX
+    fitView()
+    sync()
+  }
   $('masterToggle').onclick = () => {
     sound = !sound
     prepareAudio()
@@ -14990,7 +15819,7 @@ function drawGhost(q, local) {
 }
 function render() {
   ctx.save()
-  if (G.shake > 0) {
+  if (!reducedFX && G.shake > 0) {
     const amount = isGuest() ? min(1.3, G.shake * 0.5) : G.shake
     ctx.translate(round(rand(-amount, amount)), round(rand(-amount, amount)))
   }
@@ -15077,7 +15906,7 @@ function render() {
       }
       if (main) {
         let x = clamp(p.x, 35, W - 35),
-          y = p.y - (sel === 21 ? 74 : p.hat || sel >= 18 ? 59 : 46)
+          y = p.y - (sel >= 21 ? 74 : p.hat || sel >= 18 ? 59 : 46)
         if (!party && y > 33 && G.intro < 0.1) label(crownName(p.name || saved.name), x, y, 11, '#fffbd8')
         poly(
           G.duel ? duelColors[p.slot] : party ? partyColors[p.slot] : sun,
@@ -15109,6 +15938,9 @@ function render() {
       oval(x, y, 5, 5, '#461531')
       oval(x, y, 4, 4, s.c)
       oval(x - 1, y - 1, 2, 2, '#fffadc')
+    } else if (reducedFX) {
+      box(x - 3, y - 3, 6, 6, s.c || sun)
+      box(x - 1, y - 1, 2, 2, white)
     } else if (s.tier < 0) {
       drawArcadeShot(s, x, y)
       if (s.element && heroes[s.element]) elementalShot(s, x, y)
@@ -15139,8 +15971,9 @@ function render() {
       star(x, y, sz, white)
     }
   }
-  let sparks = busyScreen ? 95 : 420
+  let sparks = reducedFX ? 12 : busyScreen ? 95 : 420
   for (let a of G.bits) {
+    if (reducedFX && ['finish', 'poof', 'streak', 'ghost', 'flash'].includes(a.type)) continue
     if ((a.type === 'spark' || a.type === 'streak') && --sparks < 0) continue
     if (
       mask &&
@@ -15193,7 +16026,7 @@ function partyLabels() {
       name = crownName(q.name || 'Player')
     const w = ctx.measureText(name).width / 2 + 4
     const x = clamp(q.x, w, W - w)
-    let y = q.y - (q.id === 21 ? 74 : q.hat || q.id >= 18 ? 59 : 46)
+    let y = q.y - (q.id >= 21 ? 74 : q.hat || q.id >= 18 ? 59 : 46)
     for (let k = 0; k < 4 && used.some((b) => abs(x - b.x) < w + b.w && abs(y - b.y) < 12); k++) y -= 13
     if (y < 16) y = q.y + 17 + q.slot * 11
     if (abs(y - q.y + 46) > 4) line(q.x, q.y - 40, x, y - 4, c)
@@ -15233,7 +16066,8 @@ function tickDrops(dt) {
 function drawLoot() {
   for (const o of G.drops) {
     // Draw extra coins from the existing seed, without adding network entities.
-    const count = G.drops.length > 38 ? 1 : busyScreen ? 2 : o.n >= 25 ? 7 : o.seed % 5 === 0 ? 5 : 3
+    const count =
+      reducedFX || G.drops.length > 38 ? 1 : busyScreen ? 2 : o.n >= 25 ? 7 : o.seed % 5 === 0 ? 5 : 3
     for (let i = 0; i < count; i++) {
       const a = o.seed * 2.33 + (i * TAU) / count,
         age = o.age,
@@ -15253,7 +16087,7 @@ function drawLoot() {
       ctx.drawImage(cashIcon, round(x - w / 2), round(y - 3), w, 7)
       if (age < 0.14 || cos(age * 25 + i) > 0.77) star(x - 3, y - 4, 2, white)
     }
-    if (o.age < 0.22 && G.drops.length < 24) {
+    if (!reducedFX && o.age < 0.22 && G.drops.length < 24) {
       const t = o.age / 0.22
       for (let j = 0; j < 7; j++) {
         const a = (TAU * j) / 7 + o.seed,
@@ -15587,45 +16421,7 @@ function records() {
   $('gear').onclick = gearDialog
 }
 function gearDialog() {
-  let lv = (saved.gear ??= [0, 0, 0])
-  modal(
-    '<h1>UPGRADES</h1><p>Permanent bonuses for all ' +
-      heroes.length +
-      ' characters.</p><div class="stack"><div class="row">' +
-      icon('star') +
-      '<em>' +
-      (saved.stars || 0) +
-      ' stars left</em></div>' +
-      ['+5% damage', '+5 max HP', '+10 starting coins']
-        .map(
-          (name, i) =>
-            '<div class="stat"><div>' +
-            name +
-            '<small>Level ' +
-            lv[i] +
-            ' / 4</small></div><button class="pixel" id="buy' +
-            i +
-            '">' +
-            (lv[i] === 4 ? 'MAX' : icon('star', 3) + (lv[i] + 1) * 4) +
-            '</button></div>',
-        )
-        .join('') +
-      '<p>Gain a star for every wave cleared. Complete quests to earn extra stars.</p><button id="okGear" class="pixel gold">DONE</button></div>',
-    records,
-  )
-  $('okGear').onclick = records
-  for (let i = 0; i < 3; i++) {
-    let btn = $('buy' + i),
-      cost = (lv[i] + 1) * 4
-    btn.disabled = (saved.stars || 0) < cost || lv[i] === 4
-    btn.onclick = () => {
-      saved.stars -= cost
-      lv[i]++
-      save()
-      fx('pick')
-      gearDialog()
-    }
-  }
+  trainingPage(true, records)
 }
 function questsNow() {
   let t = floor(Date.now() / 86400000),
@@ -15910,10 +16706,25 @@ function hud() {
   }
   for (let i = 0; i < 8; i++) {
     let b = $('item' + i)
-    b.onclick = () => {
+    const press = () => {
       buy(i)
       b.blur()
       if (b.matches(':hover') && !touch) showTip(i)
+    }
+    // Scrolling the touch shop must never buy an item. Mouse activation
+    // happens on press. Click still supports keyboard and assistive input.
+    let pressed = false
+    b.onpointerdown = (e) => {
+      pressed = false
+      if (e.pointerType === 'mouse' && e.button === 0 && !b.disabled) {
+        e.preventDefault()
+        pressed = true
+        press()
+      }
+    }
+    b.onclick = (e) => {
+      if (!e.detail || !pressed) press()
+      pressed = false
     }
     b.onpointerenter = (e) => {
       if (e.pointerType === 'mouse') showTip(i)
@@ -16027,7 +16838,7 @@ function updateHUD(force = false) {
   if (score.textContent !== total) {
     score.textContent = total
     $('tally').classList.toggle('big', G.score >= 100000)
-    if (G.score && $('tally').animate)
+    if (!reducedFX && G.score && $('tally').animate)
       $('tally').animate(
         [
           { color: '#fff', transform: 'scale(1.06)' },
@@ -16545,6 +17356,10 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (!$('veil').hidden && ($('ops') || $('liveList') || $('enemyStrip') || $('liveMap'))) {
+    if (e.code === 'Escape' && backAction) backAction()
+    return
+  }
+  if (!$('veil').hidden && $('letterForm')) {
     if (e.code === 'Escape' && backAction) backAction()
     return
   }
@@ -17264,6 +18079,10 @@ function serverBreak(f, enter) {
   if (scene === 'rest') rest(0)
 }
 function receiveHorde(event) {
+  if (event?.groups) {
+    for (const group of event.groups) receiveHorde(group)
+    return
+  }
   if (!event || !realMatch() || party || event.runKey !== G.runKey || event.wave !== G.wave) return
   if (extraHorde(event.kind, event.count)) fx('start')
 }
@@ -17811,7 +18630,7 @@ function applyGear(q, input) {
     q.hp += s[6] * 5
     q.maxhp += s[6] * 5
     q.damage += 0.05 * s[5]
-    q.starting = 10 * s[7]
+    q.starting += 10 * s[7]
   }
   if (!input.order || input.order[0] <= q.ack) return
   const [id, i, kind, mod, x, y, rot] = input.order
@@ -18271,6 +19090,7 @@ function networkLoop(squad, readySocket = null) {
     if (closed || squad !== party) return
     try {
       const data = JSON.parse(e.data)
+      if (data.restart) return restartBanner(data.restart)
       if (data.state || data.delta) squad.socketFrame = performance.now()
       partyResult(squad, data)
     } catch {
@@ -18745,14 +19565,19 @@ function tweenParty(dt) {
       t = shotPattern(p.tier),
       element = !party.duel && sel >= 18 ? sel : 0,
       c = party.duel ? duelColors[p.slot] : element ? heroes[sel].color : weapon().color
-    party.flashAt = time + (party.duel ? 0.24 : weapon().cd / (heroes[sel].base === 1 && t ? 1.12 : 1))
+    party.flashAt =
+      time +
+      (party.duel
+        ? p.burstTime > 0
+          ? 0.135
+          : 0.24
+        : weapon().cd / (heroes[sel].base === 1 && t ? 1.12 : 1))
     pending = null
     p.kick = 1
     G.bits.push({
       local: true,
       type: 'flash',
-      x: p.x + cos(a) * 12,
-      y: p.y - 10 + sin(a) * 12,
+      ...flashPoint(p, a, sel),
       t: a,
       l: 0.08,
       c,
@@ -18808,7 +19633,7 @@ function tweenParty(dt) {
 // Duel invitations use the same nearby-player card as party invitations.
 const duelCall = (action, fields) => callServer('duel', { action, ...fields })
 const duelColors = ['#ffda58', '#63efff']
-const duelRules = 'Win two rounds. Same health and energy shots for both players. Dash to dodge!'
+const duelRules = 'Win two rounds. Grab a shield or rapid fire. Watch for bouncing and split shots!'
 function duelNote(text) {
   modal(
     '<h1>1V1</h1><p id="duelNote">' +
@@ -18987,7 +19812,22 @@ function updateDuelHud() {
   dash.lastChild.style.width = 94 * max(0, 1 - p.dashWait / 2.45) + '%'
   const banner = $('duelBanner')
   banner.hidden = d.status === 'fight' || d.status === 'ended'
-  $('duelHint').hidden = d.status !== 'ready'
+  const hint = $('duelHint')
+  hint.hidden = d.status !== 'ready' && !(d.status === 'fight' && (d.pickup || p.burstTime > 0))
+  if (d.status === 'ready')
+    setLabel(
+      hint,
+      touch ? 'Drag FIRE to aim • Tap Dash to dodge' : 'WASD to move • Hold click to shoot • Space to dash',
+    )
+  else if (!hint.hidden)
+    setLabel(
+      hint,
+      p.burstTime > 0
+        ? 'Rapid fire • ' + ceil(p.burstTime) + 's'
+        : d.pickup?.kind === 'guard'
+          ? 'Grab the shield to block a hit'
+          : 'Grab the bolt for 4s of rapid fire',
+    )
   if (banner.hidden) return
   const ready = d.status === 'ready'
   const title = ready
@@ -18997,7 +19837,13 @@ function updateDuelHud() {
       : d.point === p.slot
         ? 'ROUND WON'
         : 'ROUND LOST'
-  const info = ready ? 'First to 2 • You’re ' + (p.slot ? 'blue' : 'gold') : d.score.join('  –  ')
+  const info = ready
+    ? d.modifier === 'split'
+      ? 'Every third shot splits into three'
+      : d.modifier === 'bounce'
+        ? 'Shots bounce off walls once'
+        : 'First to 2 • You’re ' + (p.slot ? 'blue' : 'gold')
+    : d.score.join('  –  ')
   if (banner.firstChild.textContent !== title) {
     setLabel(banner.firstChild, title)
     banner.firstChild.style.color = ready ? duelColors[p.slot] : d.point < 0 ? white : duelColors[d.point]
@@ -19107,7 +19953,35 @@ function duelCourt() {
     const a = time * 0.82 + (i * TAU) / 8
     star(x + cos(a) * 45, y + sin(a) * 45, 2, i % 2 ? duelColors[1] : duelColors[0])
   }
-  label('VS', x, y + 11, 36, '#fff2ad')
+  const boost = G.duel.pickup
+  if (!boost || boost.y > y + 40 || boost.y < y - 40) label('VS', x, y + 11, 36, '#fff2ad')
+  if (boost) {
+    const bx = boost.x,
+      by = boost.y - 10 + round(2 * sin(time * 5)),
+      guard = boost.kind === 'guard',
+      color = guard ? '#64ffe2' : '#ffcc43'
+    oval(bx, boost.y + 4, 11, 3, '#17132d88')
+    oval(bx, by, 15, 15, '#161832')
+    ring(bx, by, 14, color, 1, 2)
+    if (guard) {
+      for (let j = 0; j < 14; j++) {
+        const w = j < 8 ? 7 : 14 - j
+        box(bx - w, by - 7 + j, w * 2, 1, color)
+        box(bx, by - 7 + j, w, 1, '#24aebb')
+      }
+      box(bx - 4, by - 5, 2, 6, '#ebffff')
+    } else {
+      line(bx + 3, by - 9, bx - 4, by + 1, color, 4)
+      line(bx - 5, by + 1, bx + 5, by - 1, color, 4)
+      line(bx + 4, by - 1, bx - 3, by + 9, color, 4)
+    }
+    for (let k = 0; k < 4; k++)
+      star(bx + cos(2 * time + (k * TAU) / 4) * 19, by + sin(2 * time + (k * TAU) / 4) * 19, 2, color)
+  }
+  for (const q of [p, ...G.friends]) {
+    if (q.barrier) ring(q.x, q.y - 12, 25, '#64ffe2', 0.85, 2)
+    if (q.burstTime > 0) ring(q.x, q.y - 12, 23, '#ffcc43', 0.8, 2)
+  }
 }
 
 let blocked = false,
@@ -19173,14 +20047,20 @@ function adminPanel() {
     <div class="row"><button class="pixel" data-op="grantHelper">Add helper</button><button class="pixel" data-op="revokeHelper">Remove helper</button></div><div id="staffMembers" class="nameGrid"></div></section>`
     : ''
   const server = owner
-    ? `<section class="controlBlock"><strong>Server</strong><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><button class="pixel" id="liveNow">${realMatch() ? 'Watch matches' : 'Join / Watch'}</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
+    ? `<section class="controlBlock"><strong>Server</strong><button id="restartGames" class="pixel" type="button">Restart games</button><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><button class="pixel" id="liveNow">${realMatch() ? 'Watch matches' : 'Join / Watch'}</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
+    : ''
+  const liveTools = owner
+    ? `<section class="controlBlock"><strong>Match coins</strong><small>For this survival run only. Pick a player above.</small><div class="row"><input id="coinValue" type="number" value="500" min="1" max="1000000" placeholder="Coins" class="pixel entry" aria-label="Match coins"><button class="pixel" id="giveMatch">Give coins</button></div><div class="row" id="coinQuick">${[100, 500, 2500, 10000].map((n) => '<button class="pixel" data-grant="' + n + '">' + fmt(n) + '</button>').join('')}</div></section>`
+    : ''
+  const tabs = owner
+    ? `<div id="opsTabs" class="row">${['Match', 'Trophies', 'Moderation', 'Helpers'].map((x) => '<button class="pixel" type="button">' + x + '</button>').join('')}</div>`
     : ''
   const state =
     saveStorage === 'device'
       ? 'Browser saves only · Rankings and roles reset on restart.'
       : 'Shared saves connected'
   modal(
-    `<h1>${banner}</h1><div id="ops"><small id="opsInfo">${party?.playing ? 'Your match is still live.' : owner ? state : 'Find a player by name.'}</small>${player}<em id="adminResult" role="status">Select a player to get started</em><div id="opsGrid">${tools}${moderation}${roles}${server}</div></div>`,
+    `<h1>${banner}</h1><div id="ops"><small id="opsInfo">${party?.playing ? 'Your match is still live.' : owner ? state : 'Find a player by name.'}</small>${player}<div class="nameGrid" id="squadPicks" hidden></div><em id="adminResult" role="status">Select a player to get started</em>${tabs}<div id="opsGrid">${liveTools}${server}${tools}${moderation}${roles}</div></div>`,
     closeControls,
     owner,
   )
@@ -19258,7 +20138,10 @@ function adminPanel() {
       if (['pay', 'remove', 'set'].includes(action)) publishTotals()
       if (turn !== seq) return
       const target = body.target
-      if (action === 'inspect') {
+      if (action === 'matchCoins') {
+        output.textContent =
+          target + ' · ' + fmt(res.coins) + ' match coins ' + (res.queued ? 'queued' : 'added')
+      } else if (action === 'inspect') {
         output.textContent =
           target +
           ' · ' +
@@ -19323,6 +20206,54 @@ function adminPanel() {
       run(action, { target, amount: +value?.value || 0, text: $('reason')?.value || '' })
     }
   if (owner) {
+    const tabs = [...$('opsTabs').children]
+    function switchTools(i) {
+      tabs.forEach((t, j) => t.setAttribute('aria-pressed', i === j))
+      Array.from($('opsGrid').children).forEach((item, k) => (item.hidden = (k < 2 ? 0 : k - 1) !== i))
+      $('opsGrid').classList.toggle('single', i > 0)
+    }
+    tabs.forEach((t, i) => (t.onclick = () => switchTools(i)))
+    switchTools(0)
+    if (realMatch() && !party?.duel) {
+      const picks = [...new Set([saved.onlineName, ...G.friends.map((q) => q.name)].filter(isTag))]
+      names($('squadPicks'), picks, '')
+    }
+    for (const b of $('coinQuick').children) b.onclick = () => ($('coinValue').value = b.dataset.grant)
+    $('giveMatch').onclick = async () => {
+      const target = field.value.trim(),
+        amount = Number($('coinValue').value)
+      if (!isTag(target)) {
+        field.focus()
+        output.textContent = 'Pick a player first.'
+        return
+      }
+      const b = $('giveMatch')
+      b.disabled = true
+      try {
+        await run('matchCoins', { target, amount })
+        if (target === saved.onlineName) publishTotals()
+      } finally {
+        b.disabled = false
+      }
+    }
+    $('restartGames').onclick = () => {
+      modal(
+        '<h1>RESTART GAMES?</h1><p>All players will see “Server restarting” for 10 seconds. Runs and parties will end.</p><small>Accounts, trophies and messages stay saved.</small><div class="row"><button class="pixel" id="cancelRestart">Cancel</button><button class="pixel" id="confirmRestart">Restart everyone</button></div><small role="alert" id="restartError"></small>',
+        adminPanel,
+      )
+      $('cancelRestart').onclick = adminPanel
+      $('confirmRestart').onclick = async () => {
+        const b = $('confirmRestart')
+        b.disabled = true
+        try {
+          await adminCall('restart', { confirm: true })
+          if (b.isConnected) closeControls()
+        } catch (e) {
+          b.disabled = false
+          if ($('restartError')) $('restartError').textContent = e.message
+        }
+      }
+    }
     $('sendAll').onclick = () => run('broadcast', { text: $('newsText').value })
     $('liveNow').onclick = spectateMenu
     $('sendHorde').onclick = spawnMenu
@@ -19358,7 +20289,7 @@ async function spawnMenu() {
   }
 }
 function chooseHorde(q) {
-  const group = [1, 5, 10, 20, 50, 100]
+  const group = [1, 5, 10, 20, 50]
   modal(
     '<h1>SPAWN ZOMBIES</h1><p>' +
       tag(q.name) +
@@ -19368,7 +20299,7 @@ function chooseHorde(q) {
       q.wave +
       '</p><div id="enemyStrip" class="row"><button id="prevEnemy" class="pixel" aria-label="Previous zombie">‹</button><div id="foePreview"></div><button id="nextEnemy" class="pixel" aria-label="Next zombie">›</button></div><div class="row" id="packSize">' +
       group.map((n) => '<button class="pixel">' + n + '</button>').join('') +
-      '</div><small>They enter from the edges and count toward the wave.</small><em id="sentPack" role="status"></em><button id="spawnNow" class="pixel gold">Spawn</button>',
+      '</div><small>They enter from the edges and count toward the wave.</small><em id="sentPack" role="status"></em><div class="row"><button id="spawnNow" class="pixel gold">Spawn</button><button id="refreshWave" class="pixel">Refresh wave</button></div>',
     spawnMenu,
   )
   const types = kinds.map((_, i) => i).filter((i) => !isBoss(i))
@@ -19376,6 +20307,27 @@ function chooseHorde(q) {
     count = 5
   const btn = $('spawnNow'),
     status = $('sentPack')
+  $('refreshWave').onclick = async () => {
+    const el = $('refreshWave')
+    el.disabled = true
+    try {
+      const data = await adminCall('list')
+      if (!el.isConnected || $('veil').hidden) return
+      const current = data.live.find((v) => v.name === q.name && v.runKey)
+      if (!current) {
+        spawnMenu()
+        return
+      }
+      q = current
+      $('modal').querySelector('p').textContent =
+        q.name + ' · ' + (q.party ? 'Whole party' : 'Solo') + ' · Wave ' + q.wave
+      status.textContent = 'Wave updated.'
+    } catch (e) {
+      status.textContent = e.message
+    } finally {
+      el.disabled = false
+    }
+  }
   function show() {
     const id = types[index]
     const picture = make(64, 58, () => {
@@ -19421,7 +20373,7 @@ function chooseHorde(q) {
         (result.count === 1 ? '' : 's') +
         ' • ' +
         q.name
-      const until = performance.now() + 5000
+      const until = performance.now() + 1000
       function countdown() {
         if (!btn.isConnected) return
         const seconds = ceil((until - performance.now()) / 1000)
@@ -19595,7 +20547,7 @@ function watchGame(name) {
             hero(i, x, y, 1, time, d === 1 ? 1 : -1, true, a, 0, 0, skin)
             if (hat) drawHat(hat, x, y, 1, time, i)
             if (pet) paintPet(pet, x - 18, y + 3, 0.8, time)
-            label(crownName(String(n).slice(0, 14)), x, y - (i === 21 ? 68 : 49), 11, sun)
+            label(crownName(String(n).slice(0, 14)), x, y - (i >= 21 ? 68 : 49), 11, sun)
           }
           for (const [x, y, e] of f.shots.slice(0, 110)) star(x, y - 10, 3, e ? '#ff696f' : sun)
         } finally {
@@ -19733,16 +20685,54 @@ function resumeSolo() {
   publishTotals()
 }
 
+let restartingGames = false
+function restartBanner(event) {
+  if (restartingGames || !event?.id || sessionStorage.getItem('lastRestart') === event.id) return
+  restartingGames = true
+  sessionStorage.setItem('lastRestart', event.id)
+  const bar = document.createElement('div')
+  bar.className = 'pixel'
+  bar.id = 'restartBanner'
+  bar.setAttribute('role', 'alert')
+  document.body.append(bar)
+  const end = performance.now() + clamp(event.ms, 0, 10000)
+  const display = () => {
+    bar.textContent = 'Server restarting · ' + ceil(max(0, end - performance.now()) / 1000) + 's'
+  }
+  display()
+  const t = setInterval(display, 200)
+  publishTotals()
+  setTimeout(
+    async () => {
+      clearInterval(t)
+      bar.textContent = 'Server restarting · Saving your progress…'
+      resetInput()
+      if (realMatch() && !party?.duel && !party?.visitor) {
+        bankTrophies()
+        saved.waveBest = max(saved.waveBest || 0, G.wave)
+        saved.kills = (saved.kills || 0) + max(0, G.kills - (G.lastKills || 0))
+        G.lastKills = G.kills
+        save()
+      }
+      if (accountReady) await Promise.resolve(publishTotals()).catch(() => {})
+      setTimeout(() => location.reload(), max(120, end - performance.now() + 350))
+    },
+    max(0, event.ms - 450),
+  )
+}
+
 // Both areas use the same center point. The open rooftop extends past the market on each side.
 const locations = [
   { x: 58, title: 'INVENTORY', col: '#ffce71', shade: '#a75035', open: () => indexDialog() },
   { x: 300, title: 'SHOP', col: '#5fffee', shade: '#2479a8', open: () => setTab('shop') },
-  { x: 542, title: 'CRATES', col: '#e4b2ff', shade: '#824acc', open: () => vault() },
+  { x: 542, title: 'PARTIES', col: '#e4b2ff', shade: '#824acc', open: () => partyMenu() },
 ]
 const counters = [
-  { x: 116, title: 'CRATES', col: '#ff99ec', shade: '#a33c91', open: () => vault() },
+  { x: 68, title: 'CHARACTERS', col: '#a4d4ff', shade: '#5345c6', open: () => survivorShop() },
+  { x: 184, title: 'CRATES', col: '#ff99ec', shade: '#a33c91', open: () => vault() },
   { x: 300, title: 'DEFENSES', col: '#60ffee', shade: '#247e9e', open: () => workshop() },
-  { x: 484, title: 'TRAINING', col: '#ffcb59', shade: '#cc4c38', open: trainingShop },
+  { x: 416, title: 'TRAINING', col: '#ffcb59', shade: '#cc4c38', open: trainingShop },
+  { x: 532, title: 'INVENTORY', col: '#9dffb3', shade: '#198273', open: () => indexDialog() },
 ]
 const stands = () => (town.zone === 'shop' ? counters : locations)
 function buildStreet(shop, width) {
@@ -20063,6 +21053,7 @@ function buildStreet(shop, width) {
       const { x, col: c, shade: d } = s
       ctx.save()
       ctx.translate(x, 0)
+      if (shop) ctx.scale(0.73, 1)
       oval(0, 193, 82, 11, '#19152c99')
       if (!shop && i === 1) {
         box(-62, 104, 124, 89, ink)
@@ -20158,7 +21149,7 @@ function drawStreet(shop) {
           box(8, 47, 134, 1, '#ffce7a')
           box(24, 58, 102, 8, ink)
           box(26, 60, 98, 3, s.col)
-          if (!shop && i === 0) {
+          if (s.title === 'INVENTORY') {
             for (let a of [12, 108]) {
               box(a, 23, 29, 24, ink)
               box(a + 2, 25, 25, 18, '#355071')
@@ -20172,17 +21163,26 @@ function drawStreet(shop) {
               return s.col
             }
           } else if (!shop && i === 2) {
-            blit(crate(4), 10, 24, 0.71)
-            blit(crate(6), 107, 24, 0.71)
-          } else if (i === 0) {
+            for (const u of [15, 120]) {
+              box(u, 24, 17, 15, '#6337a2')
+              box(u + 2, 26, 13, 11, '#cd9bff')
+              box(u + 7, 27, 3, 9, white)
+              box(u + 4, 30, 9, 3, white)
+            }
+          } else if (s.title === 'CHARACTERS') {
+            for (const u of [25, 125]) {
+              star(u, 36, 8, s.col)
+              star(u, 36, 5, white)
+            }
+          } else if (s.title === 'CRATES') {
             blit(town.chest, 11, 23, 0.76)
             blit(crate(5), 105, 26, 0.69)
           }
-          if (i === 1) {
+          if (s.title === 'DEFENSES') {
             drawBuild({ x: 26, y: 46, kind: 2, mod: 1, hp: 1, maxhp: 1, dir: 1 })
             drawBuild({ x: 124, y: 46, kind: 1, mod: 6, hp: 1, maxhp: 1 })
           }
-          if (shop && i === 2) {
+          if (s.title === 'TRAINING') {
             for (let x of [24, 121]) {
               box(x - 12, 37, 25, 4, '#ccd6fa')
               for (let u of [-10, 7]) {
@@ -20250,17 +21250,26 @@ function drawStreet(shop) {
   for (const [i, s] of stands().entries()) {
     let { x, col: c } = s
     if (shop) {
-      hero([11, 8, 4][i], x, 183, 1.06, time + i, 1, false, 0.15, 0, 0, 0)
-      blit(town.signs[i], x - 75, 124)
+      hero([2, 11, 8, 4, 15][i], x, 183, 1.06, time + i, 1, false, 0.15, 0, 0, 0)
+      ctx.drawImage(town.signs[i], x - 54, 124, 108, 75)
     } else if (i !== 1) {
       if (i === 0) {
         hero(15, x, 179, 1, time, 1, false, 0.14, 0, 0, 0)
       } else {
-        const y = 145 + sin(time * 3) * 3
-        glow(x, y + 8, 32, '#ae71ffbd')
-        blit(town.chest, x - 23, y - 10, 1.05)
-        for (let j = 0; j < 6; j++)
-          star(x + sin(time * 2 + j) * 29, y + 7 + cos(time * 2 + j) * 13, 2, chroma(7, j))
+        for (const side of [-1, 1])
+          hero(
+            side < 0 ? 1 : 0,
+            x + side * 20,
+            174 + sin(time * 3 + side) * 1.4,
+            0.88,
+            time + side,
+            -side,
+            false,
+            0.1,
+            0,
+            0,
+            0,
+          )
       }
       blit(town.signs[i], x - 75, 124)
     } else {
@@ -20272,11 +21281,12 @@ function drawStreet(shop) {
       }
       if (k > 0) glow(x, 181, 33, c + '77')
     }
-    label(s.title, x, 100, s.title === 'INVENTORY' ? 17 : shop ? 19 : 21, c)
+    label(s.title, x, 100, shop ? (s.title.length > 8 ? 13 : 15) : s.title === 'INVENTORY' ? 17 : 21, c)
     glow(x, 198, 39, c + '45')
     ring(x, 207, 26 + sin(time * 3 + i) * 2, c, 0.26)
     for (let u of [-1, 1]) line(x + u * 5, 207 + sin(time * 4) * 2, x, 203 + sin(time * 4) * 2, c, 2)
   }
+  if (reducedFX) return
   for (let i = 0; i < (shop ? 31 : 50); i++) {
     const u = ((time * 11 + i * 221) % (shop ? 600 : 1040)) - (shop ? 0 : 220),
       v = (shop ? 300 : 390) - ((time * 13 + i * 319) % (shop ? 240 : 320))
@@ -20340,6 +21350,8 @@ function initTown() {
   html('exitMarket', icon('close', 2.75))
   $('exitMarket').onclick = exitTownScreen
   initDaily()
+  html('starShortcut', icon('star', 4.1))
+  $('starShortcut').onclick = () => trainingPage(true, closeModal)
   $('mapsTab').onclick = () => mapDialog()
   $('squadTab').onclick = partyMenu
   $('run').onclick = () => chooseMode(() => playFromLobby())
@@ -20435,7 +21447,7 @@ function setTab(mode, fromHome = false, restore = false) {
   syncChat()
   $('bag').hidden = mode !== 'inventory'
   $('exitMarket').hidden = mode !== 'shop'
-  $('dailyBtn').hidden = mode !== 'lobby'
+  $('rewardTools').hidden = mode !== 'lobby'
   if (mode === 'lobby') refreshDaily()
   if (mode === 'inventory') refreshBag()
   $('townTab').setAttribute('aria-pressed', mode === 'lobby')
@@ -20611,7 +21623,7 @@ function guestAt(m) {
   return winner
 }
 function boothAt(m) {
-  return stands().find((q) => abs(m.x - q.x) < 73 && m.y >= 78 && m.y <= 216)
+  return stands().find((q) => abs(m.x - q.x) < (town.zone === 'shop' ? 57 : 73) && m.y >= 78 && m.y <= 216)
 }
 cv.addEventListener('pointerdown', (e) => {
   if (!walking() || e.button !== 0) return
@@ -20811,7 +21823,7 @@ function drawTown(dt) {
       }
       ctx.restore()
     }
-    if (q.run) {
+    if (q.run && !reducedFX) {
       for (let i = 0; i < 3; i++) {
         const a = (time * 3 + i * 0.33) % 1
         box(x - q.dir * (12 + a * 12), y - 9 * a, 3, 2, '#efbf8c99')
@@ -20823,7 +21835,7 @@ function drawTown(dt) {
   }
   const labels = []
   for (const q of players) {
-    let y = q.y - (q.hero === 21 ? 85 : q.hat || q.hero >= 18 ? 68 : 51),
+    let y = q.y - (q.hero >= 21 ? 85 : q.hat || q.hero >= 18 ? 68 : 51),
       n = 0
     while (
       n++ < 5 &&
@@ -20889,6 +21901,7 @@ function liveTown() {
     if (ws !== town.stream || !inTown() || party) return
     town.lastSignal = performance.now()
     const packet = JSON.parse(e.data)
+    if (packet.restart) return restartBanner(packet.restart)
     if (packet.pong != null) {
       town.ping = performance.now() - packet.pong
       return
@@ -21002,7 +22015,9 @@ async function sendPose() {
       const standing = u.crowd.filter((q) => abs(q.toY - u.y) < 36)
       if (standing.some((q) => abs(q.toX - u.x) < 47 && (u.arriving || q.name < u.name))) {
         const { left, right } = townBounds()
-        const free = [-65, 65, -130, 130, -195, 195, -260, 260, -325, 325, -390, 390, -455, 455].filter(
+        const free = [
+          -105, 105, -210, 210, -315, 315, -420, 420, -53, 53, -158, 158, -263, 263, -368, 368, -473, 473,
+        ].filter(
           (dx) =>
             300 + dx >= left && 300 + dx <= right && !standing.some((q) => abs(q.toX - 300 - dx) < 49),
         )
@@ -21010,9 +22025,11 @@ async function sendPose() {
           u.x = 300 + free[0]
           u.dir = u.x > 300 ? -1 : 1
           u.streamAt = 0
+          u.next = 0
+          u.wasMoving = null
         }
       }
-      if (u.arriving) u.landed = time + 1.3
+      if (u.arriving) u.landed = time + 3.5
       u.arriving = false
     }
     incoming(data.invite)
@@ -21625,6 +22642,153 @@ async function claimDaily() {
   }
 }
 
+// A thread is always tied to the signed-in account and one other player.
+const mailCall = (action, target = '', fields = {}) => callServer('mail', { action, target, ...fields })
+function inboxPage(back = leaderboard) {
+  modal(
+    '<h1>MESSAGES</h1><small>Pick a player on the leaderboard to start a chat.</small><div id="mailThreads" class="stack">Loading…</div><button class="pixel" id="backToRank">Leaderboard</button>',
+    back,
+  )
+  $('backToRank').onclick = back
+  const root = $('mailThreads')
+  mailCall('inbox')
+    .then((data) => {
+      if (!root.isConnected) return
+      root.replaceChildren()
+      const names = [...new Set([...data.threads.map((q) => q.name), ...data.blocked])]
+      if (!names.length) root.textContent = 'Your inbox is empty.'
+      for (const name of names) {
+        const r = data.threads.find((row) => row.name === name)
+        const b = document.createElement('button')
+        b.className = 'pixel threadLink'
+        b.textContent = crownName(name)
+        const note = document.createElement('em')
+        note.textContent = data.blocked.includes(name)
+          ? 'Blocked'
+          : r?.unread
+            ? r.unread + ' new'
+            : 'Open ›'
+        b.append(note)
+        b.onclick = () => openLetter(name, () => inboxPage(back))
+        root.append(b)
+      }
+    })
+    .catch((e) => (root.textContent = e.message))
+}
+function openLetter(name, back = leaderboard) {
+  modal(
+    '<h1>PRIVATE CHAT</h1><div class="row mailTitle"><em id="letterName"></em><button class="pixel" id="blockLetter">Block</button></div><div id="letterLog" role="log"><button id="olderMail" class="pixel" hidden>Earlier messages</button><div id="letterBody"></div></div><form id="letterForm" class="row" autocomplete="off"><input class="pixel entry" type="text" id="letterInput" maxlength="240" placeholder="Write a message…" aria-label="Private message"><button class="pixel" id="letterSend">Send</button></form><small id="letterStatus" role="status"></small><button class="pixel" id="mailBack">Back</button>',
+    back,
+  )
+  $('mailBack').onclick = back
+  $('letterName').textContent = crownName(name)
+  const root = $('letterBody'),
+    log = $('letterLog'),
+    input = $('letterInput'),
+    send = $('letterSend'),
+    block = $('blockLetter'),
+    status = $('letterStatus'),
+    older = $('olderMail')
+  let first = 0,
+    latest = 0,
+    blockedByMe = false,
+    busy = false,
+    locked = false
+  const here = () => root.isConnected && $('veil').hidden === false && accountReady
+  const hint =
+    saveStorage === 'device'
+      ? 'Temporary server • History clears on restart.'
+      : 'Messages are saved. Keep personal details private.'
+  function draw(data, prior, force) {
+    const nearEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 45,
+      h = log.scrollHeight
+    const frag = document.createDocumentFragment()
+    for (const q of data.lines) {
+      if (q.seq >= first && q.seq <= latest) continue
+      const row = document.createElement('div'),
+        text = document.createElement('span'),
+        time = document.createElement('time')
+      row.className = 'letter ' + (q.mine ? 'mine' : '')
+      text.textContent = q.body
+      time.textContent = new Date(q.sent).toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+      row.append(text, time)
+      frag.append(row)
+    }
+    if (!latest || prior) older.hidden = !data.more
+    if (prior) root.prepend(frag)
+    else root.append(frag)
+    if (data.lines.length) {
+      first = min(first || Infinity, data.lines[0].seq)
+      latest = max(latest, data.lines.at(-1).seq)
+      if (prior) log.scrollTop += log.scrollHeight - h
+      else if (nearEnd || force) log.scrollTop = log.scrollHeight
+    }
+    blockedByMe = data.blocked
+    locked = data.locked
+    block.textContent = blockedByMe ? 'Unblock' : 'Block'
+    input.disabled = send.disabled = locked
+    status.textContent = locked
+      ? blockedByMe
+        ? 'You blocked this player.'
+        : 'Messaging unavailable.'
+      : hint
+  }
+  async function read(prior = false) {
+    if (!here()) return
+    if (!busy && (!document.hidden || prior)) {
+      try {
+        const data = await mailCall('read', name, prior ? { before: first } : { after: latest })
+        if (here() && !busy) draw(data, prior, false)
+      } catch (e) {
+        status.textContent = e.message
+      }
+    }
+    if (!prior && here()) setTimeout(() => read(), 2400)
+  }
+  older.onclick = () => read(true)
+  block.onclick = async () => {
+    if (busy) return
+    busy = true
+    block.disabled = true
+    try {
+      await mailCall(blockedByMe ? 'unblock' : 'block', name)
+      const data = await mailCall('read', name, { after: latest })
+      if (here()) draw(data, false, false)
+    } catch (e) {
+      status.textContent = e.message
+    } finally {
+      busy = false
+      block.disabled = false
+    }
+  }
+  $('letterForm').onsubmit = async (e) => {
+    e.preventDefault()
+    const text = input.value.trim()
+    if (!text || busy || locked) return
+    busy = true
+    send.disabled = true
+    try {
+      const data = await mailCall('send', name, { text, after: latest })
+      if (!here()) return
+      if (input.value.trim() === text) input.value = ''
+      draw(data, false, true)
+      input.focus()
+    } catch (e) {
+      status.textContent = e.message
+    } finally {
+      busy = false
+      send.disabled = locked
+    }
+  }
+  status.textContent = 'Loading…'
+  read()
+}
+
 // One permanent player name, with a different session key on each device.
 const networkURL = './api/game'
 let online = false,
@@ -21659,6 +22823,7 @@ async function callServer(op, data = {}) {
   if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json'))
     throw Error('Server unavailable. Try again in a moment.')
   let info = await response.json()
+  if (info.restart) restartBanner(info.restart)
   if (info.until) banScreen(info)
   if (info.error) throw Object.assign(Error(info.error), { code: info.code })
   online = true
@@ -21716,6 +22881,13 @@ function saveNotice(e) {
   if (browserSaveFailed) {
     modal(
       '<h1>STORAGE FULL</h1><p>Allow site storage or free up space on this device so Deadshift can keep your progress.</p><small>Keep this site’s data.</small><button class="pixel gold" id="retryAccount">TRY AGAIN</button>',
+    )
+    $('retryAccount').onclick = () => location.reload()
+    return
+  }
+  if (e?.message === 'Shared save unavailable.') {
+    modal(
+      '<h1>SAVE PROTECTED</h1><p>This server cannot find your shared account. Your copy is still on this device. Ask the owner to reconnect the same database.</p><button class="pixel" id="retryAccount">Try again</button>',
     )
     $('retryAccount').onclick = () => location.reload()
     return
@@ -21952,6 +23124,7 @@ function identify(next, mode = 'create', loggedOut = false) {
 }
 function keepTicket(data) {
   saveStorage = data.storage
+  if (data.storage !== 'device') saved.sharedSave = true
   needsPin = !!data.needsPin
   if (data.ticket) saved.deviceTicket = data.ticket
   else delete saved.deviceTicket
@@ -21961,6 +23134,8 @@ function keepTicket(data) {
 async function resumeOrRestore() {
   const name = deviceName()
   let data = await callServer('resume', { name, ticket: saved.deviceTicket })
+  if (saved.sharedSave && (data.storage === 'device' || data.automatic))
+    throw Error('Shared save unavailable.')
   if (data.relinked) {
     data = await callServer('resume', { name })
     data.useServer = true
@@ -22028,6 +23203,7 @@ async function resumeAccount(next = enterTown, fresh = false) {
         localLock: saved.localLock,
         deviceTicket: data.ticket,
         lastDaily: saved.lastDaily,
+        sharedSave: data.storage !== 'device',
         onlineName: data.name,
         name: data.name,
         revision: data.revision,
@@ -22176,6 +23352,7 @@ function publishTotals() {
         const sent = {
           ...r,
           roster: true,
+          inbox: !playing,
           zone:
             G?.practice && scene !== 'home'
               ? 'training'
@@ -22196,6 +23373,8 @@ function publishTotals() {
         const data = await callServer('sync', sent)
         if (blocked) return
         if (data.conflict) {
+          delete saved.revision
+          save()
           accountReady = false
           modal(
             '<h1>NEWER SAVE</h1><p>Your player was updated on another device. Load that save to continue.</p><button class="pixel gold" id="freshSave">LOAD SAVE</button>',
@@ -22214,6 +23393,7 @@ function publishTotals() {
         savePending = false
         saveStorage = data.storage || saveStorage
         refreshPeople(data.roster)
+        if (typeof data.mail === 'boolean') $('board').classList.toggle('unread', data.mail)
         showSaveState()
         // An older sync can finish after the claim response. Never undo the payment.
         if (data.daily && !acceptDaily(data.daily)) continue
@@ -22240,6 +23420,15 @@ function publishTotals() {
           saved.newsAt = data.news.stamp
           save()
           announce(data.news.body)
+        }
+        if (data.credit && realMatch() && G.runKey === data.credit.runKey && (!party || party.visitHost)) {
+          const extra = data.credit.total - (G.liveCredit || 0)
+          if (extra > 0) {
+            G.coins += extra
+            G.liveCredit = data.credit.total
+            notice('+' + fmt(extra) + ' match coins from jasem')
+            updateHUD(true)
+          }
         }
         if (data.spawn) receiveHorde(data.spawn)
         if (data.visit) welcomeOwner(data.visit)
@@ -22311,7 +23500,7 @@ function leaderboard(sort = 'wave', page = 0) {
     balance: 'Trophies you have right now',
   }
   modal(
-    '<h1>LEADERBOARD</h1><div id="rankTabs" class="modes">' +
+    '<h1>LEADERBOARD</h1><button class="pixel" id="mailBox" hidden>Messages</button><div id="rankTabs" class="modes">' +
       Object.entries(tabs)
         .map(
           ([k, v]) =>
@@ -22332,6 +23521,11 @@ function leaderboard(sort = 'wave', page = 0) {
     closeModal,
   )
   $('personal').onclick = records
+  if (accountReady && !localGame) {
+    $('mailBox').hidden = false
+    $('mailBox').textContent = $('board').classList.contains('unread') ? 'Messages • New' : 'Messages'
+    $('mailBox').onclick = () => inboxPage(() => leaderboard(sort, page))
+  }
   document.querySelectorAll('[data-rank]').forEach((e) => (e.onclick = () => leaderboard(e.dataset.rank)))
   const list = $('leaders')
   Promise.resolve(publishTotals())
@@ -22357,6 +23551,23 @@ function leaderboard(sort = 'wave', page = 0) {
               .join('')
           : '<small>Play to set the first record!</small>',
       )
+      if (accountReady && !localGame) {
+        Array.from(list.querySelectorAll('.stat')).forEach((row, i) => {
+          const name = rows[i].name
+          if (name === saved.onlineName) return
+          const b = document.createElement('button')
+          b.className = 'rankChat'
+          b.setAttribute('aria-label', 'Message ' + name)
+          b.title = 'Private chat with ' + name
+          b.replaceChildren(...row.childNodes)
+          const chat = document.createElement('span')
+          chat.className = 'letterIcon'
+          chat.textContent = 'Chat'
+          b.append(chat)
+          b.onclick = () => openLetter(name, () => leaderboard(sort, page))
+          row.replaceChildren(b)
+        })
+      }
       if (page || more) {
         html(
           'paging',
@@ -22444,7 +23655,8 @@ function initHome() {
     if (accountReady) publishTotals()
     else
       callServer('news')
-        .then(({ news }) => {
+        .then(({ news, restart }) => {
+          if (restart) restartBanner(restart)
           if (news && news.stamp !== saved.newsAt) {
             saved.newsAt = news.stamp
             save()
@@ -22485,9 +23697,24 @@ function peopleToggle() {
   $('peopleList').hidden = next
   $('peopleHead').setAttribute('aria-expanded', String(!next))
 }
-$('peopleHead').onclick = peopleToggle
+// Align chat to the actual width of the online header, even with a folded list.
+const measurePeople = () => {
+  const width = $('peopleTools').offsetWidth
+  if (width) document.body.style.setProperty('--rosterHead', width + 'px')
+}
+new ResizeObserver(measurePeople).observe($('peopleTools'))
+$('peopleHead').onclick = () => {
+  peopleToggle()
+  try {
+    localStorage.peopleExpanded = $('peopleList').hidden ? '0' : '1'
+  } catch {}
+}
 $('matchAdmin').onclick = adminPanel
-if (matchMedia('(max-width: 680px), (max-height: 470px)').matches) peopleToggle()
+try {
+  if (localStorage.peopleExpanded !== '1') peopleToggle()
+} catch {
+  peopleToggle()
+}
 setInterval(() => {
   const missing = performance.now() - presenceTime > 13000
   if (missing && lastPeople) {
@@ -22521,7 +23748,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v8.4 · ' +
+    'v8.5.0 · ' +
     (inRoom && party.dedicated ? 'Server match · ' : '') +
     transport +
     ping +
@@ -22550,6 +23777,7 @@ function frame(ts) {
       fitView()
     }
     if (fps > 49) busyScreen = false
+    if (reducedFX) busyScreen = true
     frames = 0
     measuredAt = ts
     if ($('netStatus') && !$('veil').hidden) $('netStatus').textContent = netStatus()

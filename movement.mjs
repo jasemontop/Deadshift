@@ -46,7 +46,7 @@ export function createMovement() {
       }
       a.alive = hp > 0
       a.ghost = !a.alive && ghost === 1
-      a.limit = a.ghost ? 115 : clamp(speed, 0, 510)
+      a.limit = a.ghost ? 115 : clamp(speed, 0, 680)
       a.cooldown = clamp(cooldown, 1900, 2450)
     }
     for (const slot of actors.keys()) if (!live.has(slot)) actors.delete(slot)

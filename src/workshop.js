@@ -23,6 +23,23 @@ function modArt(b) {
       for (let x of [-15, 15]) box(x, -6, 3, 10, color)
     }
     ctx.translate(0, [-1, -6, -13, -3][i])
+    if (m === 8) {
+      if (i === 1) {
+        ring(0, 0, 8, '#e395ff', 0.53, 2)
+        ring(0, -1, 5, '#72efff', 0.45)
+        star(0, 0, 2, white)
+      } else if (i === 2) {
+        ring(0, -10, 10, '#ffe275', 0.36, 2)
+        box(-1, -5, 3, 11, '#79ffc2')
+        box(-5, -1, 11, 3, '#79ffc2')
+      } else {
+        for (let a = -21; a <= 21; a += 7) {
+          line(a, -4, a + 3, -12, '#188554', 2)
+          poly('#77ff9e', a - 1, -7, a - 6, -12, a, -10, a + 1, -6)
+          poly('#cfffad', a, -6, a + 4, -13, a + 6, -11)
+        }
+      }
+    }
     if (m === 3) {
       box(-5, -3, 11, 7, color)
       box(-3, -1, 7, 3, ink)
@@ -116,6 +133,21 @@ function wallHit(b, z) {
   if (b.mod === 7) arcBurst(b, z, 4, 14 + G.wave * 1.5)
 }
 function triggerTrap(b) {
+  if (b.mod === 8) {
+    shock(b.x, b.y, 108, '#c172ff')
+    for (const z of G.zs) {
+      if (z.hp <= 0 || !near(b, z, 108)) continue
+      z.slow = max(z.slow || 0, 3)
+      if (z.boss) continue
+      const dx = z.x - W / 2,
+        dy = z.y - H / 2
+      if (abs(dx) * H > abs(dy) * W) z.x = dx > 0 ? W - 3 : 3
+      else z.y = dy > 0 ? H - 4 : 44
+      z.freeze = 0.65
+      circleFX(z.x, z.y, 18, '#aa67ff')
+    }
+    return
+  }
   if (b.mod === 3) {
     for (let z of G.zs) if (near(z, b, 140)) z.slow = 6
     shock(b.x, b.y, 140, '#81ffbf')
@@ -161,6 +193,12 @@ function triggerTrap(b) {
 function specialTower(b, z) {
   faceDir(b, angle(b, z))
   const strength = 14 + G.wave * 1.2
+  if (b.mod === 8) {
+    b.gun = 0.55
+    ray(b, z, '#ffd366', 'bolt')
+    damage(z, strength * 1.65)
+    return
+  }
   if (b.mod === 3) {
     z.slow = 1.75
     ray(b, z, '#68e9ff')

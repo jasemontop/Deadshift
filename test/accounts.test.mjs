@@ -131,6 +131,8 @@ test('Helper permissions are limited at the server and revocation applies to an 
     'grantHelper',
     'revokeHelper',
     'staff',
+    'matchCoins',
+    'restart',
     'spawn',
     'broadcast',
     'visit',
@@ -171,4 +173,50 @@ test('Global roster publishes only names and game locations, with no stale rows'
   assert.deepEqual((await send(b, 'sync', { playing: true, duel: true, roster: true })).roster, [
     ['Sky', '1v1'],
   ])
+})
+test('Direct messages stay between two accounts and respect blocks across devices', async () => {
+  const { send } = server()
+  const [a, b, c, d] = [token(), token(), token(), token()]
+  const pin = '1818'
+  for (const [key, name] of [
+    [a, 'Aqua'],
+    [b, 'Lilac'],
+    [c, 'Rose'],
+  ])
+    await send(key, 'claim', { name, pin })
+  const m = (key, action, target, text = 'Hey!') => send(key, 'mail', { action, target, text })
+  assert((await m(a, 'send', 'Aqua')).error)
+  assert.equal((await m(a, 'send', 'LILAC')).lines[0].mine, true)
+  assert.equal((await m(b, 'inbox')).threads[0].unread, 1)
+  assert.deepEqual((await m(c, 'read', 'Lilac')).lines, [])
+  assert.deepEqual((await m(c, 'read', 'Aqua')).lines, [])
+  await send(d, 'claim', { mode: 'login', name: 'lilac', pin })
+  const [line] = (await m(d, 'read', 'Aqua')).lines
+  assert.equal(line.body, 'Hey!')
+  assert.equal(line.mine, false)
+  assert.equal((await m(b, 'inbox')).threads[0].unread, 0)
+  assert((await m(b, 'block', 'Aqua')).blocked)
+  assert((await m(d, 'send', 'Aqua')).error)
+  assert((await m(a, 'read', 'Lilac')).locked)
+  assert.equal((await m(d, 'unblock', 'Aqua')).blocked, false)
+  assert.equal((await m(b, 'send', 'Aqua', 'Hi!')).lines.length, 2)
+})
+test('Conflicting or unaffordable saves cannot replace a valid inventory and balance', async () => {
+  const { send } = server(),
+    a = token(),
+    b = token(),
+    name = 'Kay',
+    pin = '9998'
+  await send(a, 'claim', { name, pin })
+  await send(b, 'claim', { name, pin, mode: 'login' })
+  const good = { progress: { sel: 21 }, revision: 0, earned: 10000, spent: 5000, kills: 20, wave: 5 }
+  assert.equal((await send(a, 'sync', good)).balance, 5000)
+  assert((await send(b, 'sync', { ...good, progress: { sel: 1 }, spent: 9900 })).conflict)
+  assert((await send(b, 'sync', { ...good, revision: 1, spent: 13000, progress: { sel: 2 } })).conflict)
+  assert((await send(b, 'sync', { revision: 0, earned: 10000, spent: 6000 })).conflict)
+  const actual = await send(b, 'resume')
+  assert.equal(actual.stats.balance, 5000)
+  assert.equal(actual.progress.sel, 21)
+  assert.equal(actual.stats.wave, 5)
+  assert.equal(actual.stats.kills, 20)
 })

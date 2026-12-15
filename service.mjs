@@ -57,7 +57,8 @@ async function profileRequest(db, b, id, now, sq, all) {
   const lookup = () =>
     b.op === 'sync'
       ? first(
-          'SELECT s.*,a.revision AS currentrev FROM survivors s JOIN accounts75 a ON a.id=s.id WHERE s.id=?',
+          'SELECT s.*,a.revision AS currentrev FROM survivors s JOIN accounts75 a ON a.id=s.id WHERE s.id=?' +
+            (db.scores && b.progress ? ' FOR UPDATE OF s,a' : ''),
           id,
         )
       : first('SELECT * FROM survivors WHERE id=?', id)
@@ -240,6 +241,7 @@ async function profileRequest(db, b, id, now, sq, all) {
         ? await first('SELECT id FROM survivors WHERE handle=?', b.name.toLowerCase())
         : null
       return {
+        storage: db.storage || 'hosted',
         bind: !!u && !(await first('SELECT id FROM accounts75 WHERE id=?', id)),
         name: u?.name,
         exists: !!(existing || u),
@@ -264,6 +266,111 @@ async function profileRequest(db, b, id, now, sq, all) {
     }
   }
   if (!u) return fail('Choose your username first.')
+  // Never expose profile keys. Authorize each conversation from the session.
+  if (b.op === 'mail') {
+    if (b.action === 'inbox') {
+      const rows = await query(
+        `SELECT s.name, max(m.seq) AS latest,
+        SUM(CASE WHEN m.recipient=? AND m.seen=0 THEN 1 ELSE 0 END) AS unread
+        FROM letters85 m JOIN survivors s ON s.id=CASE WHEN m.sender=? THEN m.recipient ELSE m.sender END
+        WHERE (m.sender=? OR m.recipient=?) GROUP BY s.name ORDER BY latest DESC`,
+        id,
+        id,
+        id,
+        id,
+      )
+      const blocked = await query(
+        'SELECT s.name FROM blocks85 b JOIN survivors s ON b.blocked=s.id WHERE b.player=?',
+        id,
+      )
+      return {
+        threads: rows.map((r) => ({ name: r.name, unread: Number(r.unread) })),
+        blocked: blocked.map((r) => r.name),
+      }
+    }
+    if (!validTag(b.target)) return fail('Choose a player on the leaderboard.')
+    const person = await first('SELECT id,name FROM survivors WHERE handle=?', b.target.toLowerCase())
+    if (!person || person.id === id) return fail('Choose another player.')
+    const peer = person.id
+    if (b.action === 'block') {
+      await write('INSERT INTO blocks85(player,blocked) VALUES(?,?) ON CONFLICT DO NOTHING', id, peer)
+      await write('UPDATE letters85 SET seen=1 WHERE recipient=? AND sender=? AND seen=0', id, peer)
+      return { blocked: true }
+    }
+    if (b.action === 'unblock') {
+      await write('DELETE FROM blocks85 WHERE player=? AND blocked=?', id, peer)
+      return { blocked: false }
+    }
+    const locks = await query(
+      'SELECT player FROM blocks85 WHERE (player=? AND blocked=?) OR (player=? AND blocked=?)',
+      id,
+      peer,
+      peer,
+      id,
+    )
+    if (b.action === 'send') {
+      if (locks.length) return fail('Messaging is unavailable for this conversation.')
+      const muted = await sq('SELECT stamp FROM news6 WHERE k=?', 'mute/' + id).first()
+      if (muted?.stamp > now)
+        return fail('Chat muted for ' + Math.ceil((muted.stamp - now) / 60000) + ' more min.')
+      const text = String(b.text || '')
+        .replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g, ' ')
+        .trim()
+        .slice(0, 240)
+      if (!text) return fail('Type a message.')
+      const last = await first('SELECT sent FROM letters85 WHERE sender=? ORDER BY seq DESC LIMIT 1', id)
+      if (last && now - Number(last.sent) < 900) return fail('Wait a second before sending again.')
+      const made = await first(
+        `INSERT INTO letters85(sender,recipient,body,sent)
+        SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM blocks85 WHERE (player=? AND blocked=?) OR (player=? AND blocked=?)) RETURNING seq`,
+        id,
+        peer,
+        text,
+        now,
+        id,
+        peer,
+        peer,
+        id,
+      )
+      if (!made) return fail('Messaging is unavailable for this conversation.')
+    } else if (b.action !== 'read') return fail('Unknown action.')
+    const before = bound(b.before, 0, Number.MAX_SAFE_INTEGER),
+      after = bound(b.after, 0, Number.MAX_SAFE_INTEGER)
+    const rows = await query(
+      `SELECT seq,sender,body,sent FROM letters85 WHERE
+         ((sender=? AND recipient=?) OR (sender=? AND recipient=?))
+         AND seq>? AND seq<? ORDER BY seq ` +
+        (after ? 'ASC' : 'DESC') +
+        ' LIMIT 41',
+      id,
+      peer,
+      peer,
+      id,
+      after,
+      before || Number.MAX_SAFE_INTEGER,
+    )
+    const page = rows.slice(0, 40)
+    if (!after) page.reverse()
+    if (page.length && !before && page.some((r) => r.sender === peer))
+      await write(
+        'UPDATE letters85 SET seen=1 WHERE recipient=? AND sender=? AND seen=0 AND seq<=?',
+        id,
+        peer,
+        page.at(-1).seq,
+      )
+    return {
+      name: person.name,
+      blocked: locks.some((r) => r.player === id),
+      locked: !!locks.length,
+      more: rows.length > 40,
+      lines: page.map((r) => ({
+        seq: Number(r.seq),
+        mine: r.sender === id,
+        body: r.body,
+        sent: Number(r.sent),
+      })),
+    }
+  }
   if (b.op === 'firstPin') {
     if (!b.session || typeof b.pin !== 'string' || !/^\d{4}$/.test(b.pin)) return fail('Enter four digits.')
     const salt = crypto.randomUUID(),
@@ -339,6 +446,10 @@ async function profileRequest(db, b, id, now, sq, all) {
         .slice(0, 140)
     const target = String(b.target || '').toLowerCase()
     const n = Number(b.amount)
+    if (b.action === 'restart') {
+      if (b.confirm !== true) return fail('Confirm the restart first.')
+      return db.relay?.scheduleRestart?.(now) || fail('Use your Render server to restart games.')
+    }
     if (b.action === 'broadcast') {
       const msg = clean(b.text)
       if (!msg) return fail('Enter a message.')
@@ -377,7 +488,7 @@ async function profileRequest(db, b, id, now, sq, all) {
       const player = {
         name: u.name,
         slot: 4,
-        hero: bound(b.hero, 0, 21),
+        hero: bound(b.hero, 0, 22),
         skin: bound(b.skin, 0, 23),
         hat: bound(b.hat, 0, 13),
         aura: bound(b.aura, 0, 20),
@@ -386,6 +497,15 @@ async function profileRequest(db, b, id, now, sq, all) {
       }
       const joined = await db.relay.visit(row, b.runKey, id, player, now)
       return { ...joined, realtime: !!db.realtime }
+    }
+    if (b.action === 'matchCoins') {
+      if (!db.relay?.coins) return fail('Open the Render game for live matches.')
+      const row = await sq(
+        'SELECT id FROM live6 WHERE lower(name)=? AND playing=1 AND ts>?',
+        target,
+        now - 12000,
+      ).first()
+      return row ? db.relay.coins(row.id, n, now) : fail('Choose a player in a live survival run.')
     }
     if (b.action === 'spawn') {
       if (!db.relay) return fail('Open the Node game server to send zombies.')
@@ -508,6 +628,14 @@ async function profileRequest(db, b, id, now, sq, all) {
     return fail('Unknown action.')
   }
   if (b.op === 'sync') {
+    // Reject stale spends before committing inventory. Keep lifetime earnings,
+    // daily grants and owner balance edits independent.
+    if (b.progress && b.earned != null && b.spent != null) {
+      const earn = bound(b.earned, 0, 999999999),
+        spent = bound(b.spent, 0, 999999999)
+      const next = u.balance + (earn - u.earned) - (spent - u.spent)
+      if (earn < u.earned || spent < u.spent || next < 0 || next > 999999999) return { conflict: true }
+    }
     let revision
     if (!b.progress && Number.isInteger(b.revision) && b.revision !== u.currentrev)
       return { conflict: true }
@@ -583,6 +711,10 @@ async function profileRequest(db, b, id, now, sq, all) {
       revision,
       ...(await staffInfo(u)),
       storage: db.storage || 'hosted',
+      mail:
+        b.inbox === true
+          ? !!(await first('SELECT 1 FROM letters85 WHERE recipient=? AND seen=0 LIMIT 1', id))
+          : undefined,
       roster:
         b.roster === true
           ? (await all('SELECT name,place FROM live6 WHERE ts>? ORDER BY lower(name)', now - 12500)).map(
@@ -597,6 +729,8 @@ async function profileRequest(db, b, id, now, sq, all) {
       kills: u.kills,
       news,
       spawn: db.relay?.status(id, b, now),
+      restart: db.relay?.restarting?.(now),
+      credit: db.relay?.credit?.(id),
       visit: db.relay?.visitRequest(id, now),
       watching: !!playing && live.watch > now,
     }
@@ -616,6 +750,7 @@ export async function handle(db, b, link = null) {
   const all = async (...args) => (await sq(...args).all()).results
   if (b.op === 'news')
     return {
+      restart: db.relay?.restarting?.(now),
       news: await sq("SELECT stamp,body FROM news6 WHERE k='world' AND stamp>? ", now - 45000).first(),
     }
   if (!/^[a-f0-9]{48}$/.test(String(b.key))) return fail('Profile not found.')
@@ -714,7 +849,7 @@ export async function handle(db, b, link = null) {
       bound(b.y * 100, 20700, bottom * 100) / 100,
       b.dir === -1 ? -1 : 1,
       b.run ? 1 : 0,
-      bound(b.hero, 0, 21),
+      bound(b.hero, 0, 22),
       bound(b.skin, 0, 23),
       bound(b.hat, 0, 13),
       bound(b.pet, 0, 23),
@@ -797,7 +932,7 @@ export async function handle(db, b, link = null) {
     name = result.verified
   }
   let room = String(b.room || '').toUpperCase(),
-    hero = bound(b.hero, 0, 21),
+    hero = bound(b.hero, 0, 22),
     skin = bound(b.skin, 0, 23),
     pet = bound(b.pet, 0, 23)
   skin += 100 * bound(b.hat, 0, 13) + 10000 * bound(b.aura, 0, 20)
@@ -911,7 +1046,7 @@ export async function handle(db, b, link = null) {
         bound(seq, 1, 1e6),
         bound(slot, 0, 7),
         bound(kind, 1, 3),
-        bound(mod, 0, 7),
+        bound(mod, 0, 8),
         bound(x, 0, 3600),
         bound(y, 0, 1100),
         !!rot,

@@ -102,6 +102,10 @@ function serverBreak(f, enter) {
   if (scene === 'rest') rest(0)
 }
 function receiveHorde(event) {
+  if (event?.groups) {
+    for (const group of event.groups) receiveHorde(group)
+    return
+  }
   if (!event || !realMatch() || party || event.runKey !== G.runKey || event.wave !== G.wave) return
   if (extraHorde(event.kind, event.count)) fx('start')
 }
