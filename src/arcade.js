@@ -57,10 +57,49 @@ const specials = [
     sound: 'loom',
     desc: 'Three stars trap and burn a crowd in a spinning triangle.',
   },
+  null, // -7 is already used by Bloom's petals.
+  {
+    name: 'Crescent',
+    cost: 425,
+    cd: 0.32,
+    power: 93,
+    color: '#5af5db',
+    sound: 'crescent',
+    desc: 'A wide moon blade cuts straight through a crowd.',
+  },
+  {
+    name: 'Echo Chamber',
+    cost: 1200,
+    cd: 0.38,
+    power: 140,
+    color: '#fd8dfa',
+    sound: 'echoGun',
+    desc: 'The first hit sends out two shock waves that slow nearby zombies.',
+  },
+  {
+    name: 'Crossfire',
+    cost: 5500,
+    cd: 0.39,
+    power: 785,
+    color: '#ffda57',
+    sound: 'crossfire',
+    desc: 'Four spinning beams sweep through the spot you hit.',
+  },
+  {
+    name: 'Meteor Shower',
+    cost: 25200,
+    cd: 0.55,
+    power: 2360,
+    color: '#ff643f',
+    sound: 'meteor',
+    desc: 'Mark a group for a direct strike and four falling comets.',
+  },
 ]
-const upgradePath = [0, 1, -1, 2, -2, 3, 4, -3, 5, 6, -4, 7, 8, -5, 9, 10, 11, 12, 13, 14, 15, -6]
+const upgradePath = [
+  0, 1, -1, 2, -2, 3, -8, 4, -3, 5, -9, 6, -4, 7, 8, -5, 9, -10, 10, 11, 12, 13, 14, 15, -6, -11,
+]
 function shotPattern(level) {
-  return upgradePath[level] ?? level - (specials.length - 1)
+  return upgradePath[level] ?? 16 + level - upgradePath.length
 }
 function shotSound(level, id) {
   const t = shotPattern(level)
@@ -68,7 +107,9 @@ function shotSound(level, id) {
   return t ? 'tier' + (t > 8 ? [3, 5, 7][(t - 9) % 3] : t) : 'shot' + heroes[id].base
 }
 function launchArcade(t, a, bolt, c, n, element) {
-  if (t === -3) {
+  if (t === -8) {
+    bolt(a, 1, 0, 9)
+  } else if (t === -3) {
     for (const sign of [-1, 1]) {
       bolt(a, 1, 0, 5)
       const s = G.shots.at(-1)
@@ -78,7 +119,7 @@ function launchArcade(t, a, bolt, c, n, element) {
     }
   } else if (t === -5) {
     field(t, p.x, p.y, a, c, n, p.effect, element)
-  } else if (t === -6) {
+  } else if (t === -6 || t === -10 || t === -11) {
     // Choose the first crowd on the aimed line. A miss still casts ahead.
     let distance = Infinity
     const dx = cos(a),
@@ -97,7 +138,7 @@ function launchArcade(t, a, bolt, c, n, element) {
   } else {
     bolt(a)
     const s = G.shots.at(-1)
-    if (t === -1 || t === -2 || t === -4) s.pierce = 0
+    if (t === -1 || t === -2 || t === -4 || t === -9) s.pierce = 0
   }
 }
 function weave(s, dt) {
@@ -139,8 +180,8 @@ function arcadeImpact(z, s) {
       })
     }
     circleFX(z.x, z.y - 9, 25, c, 0.19)
-  } else if (s.tier === -4) {
-    field(-4, z.x, z.y, atan2(s.vy, s.vx), c, n, effect, element)
+  } else if (s.tier === -4 || s.tier === -9) {
+    field(s.tier, z.x, z.y, atan2(s.vy, s.vx), c, n, effect, element)
   }
 }
 // Persistent effects are simulated only by the host. Each holds just one
@@ -157,7 +198,7 @@ function field(t, x, y, a, c, n, effect, element) {
     element,
     age: 0,
     pulses: 0,
-    life: t === -5 ? 0.68 : t === -4 ? 0.82 : 0.76,
+    life: t === -11 ? 1.02 : t === -10 ? 0.65 : t === -9 ? 0.61 : t === -5 ? 0.68 : t === -4 ? 0.82 : 0.76,
   }
   ;(G.fields ??= []).push(f)
 }
@@ -172,10 +213,61 @@ function inStars(x, y, angle, r) {
   }
   return true
 }
+// Each pattern uses just one short-lived field, including all five comets.
+// Both the reticle and the impact use these exact coordinates.
+function cometSite(f, k) {
+  const a = f.a + (k * TAU) / 4,
+    r = k ? 52 : 0
+  return { x: clamp(f.x + r * cos(a), 5, W - 5), y: clamp(f.y + r * sin(a), 30, H - 5) }
+}
+function stepStorm(f) {
+  const echo = f.t === -9,
+    cross = f.t === -10
+  const limit = echo ? 2 : cross ? 8 : 5
+  G.hitEffect = f.effect
+  while (
+    f.pulses < limit &&
+    f.age >= (echo ? 0.13 + 0.24 * f.pulses : cross ? 0.07 * f.pulses : 0.19 + 0.143 * f.pulses)
+  ) {
+    const k = f.pulses++,
+      pos = echo || cross ? f : cometSite(f, k)
+    const a = f.a + k * 0.07 * 3.6,
+      u = cos(a),
+      v = sin(a)
+    if (!cross) burst(pos.x, pos.y - 7, f.c, busyScreen ? 4 : 11, 108)
+    for (const z of G.zs) {
+      if (z.hp <= 0) continue
+      const dx = z.x - pos.x,
+        dy = z.y - pos.y
+      if (cross) {
+        const along = abs(dx * u + dy * v),
+          across = abs(dy * u - dx * v)
+        if (max(along, across) > 101 + z.r || min(along, across) > 10 + z.r) continue
+        // Give distant targets the full first hit, cap the center at 100%.
+        const struck = (f.struck ??= new WeakSet())
+        damage(z, f.n * (struck.has(z) ? 0.09 : 0.37))
+        struck.add(z)
+      } else if (echo) {
+        if (hypot(dx, dy) > (k ? 73 : 46) + z.r) continue
+        z.slow = max(z.slow || 0, 0.95)
+        damage(z, f.n * 0.23)
+      } else {
+        if (hypot(dx, dy) > (k ? 44 : 50) + z.r) continue
+        damage(z, f.n * (k ? 0.38 : 1))
+      }
+      if (f.element === 18) z.slow = max(z.slow || 0, 0.7)
+    }
+  }
+  G.hitEffect = undefined
+}
 function stepFields(dt) {
   if (!G.fields?.length) return
   for (const f of G.fields) {
     f.age += dt
+    if (f.t <= -9) {
+      stepStorm(f)
+      continue
+    }
     const fault = f.t === -5,
       stars = f.t === -6
     const period = fault ? 0.069 : stars ? 0.152 : 0.18
@@ -223,6 +315,40 @@ function stepFields(dt) {
 function arcadeSprite(t, c) {
   const deep = '#32234d',
     gold = '#ffb43c'
+  if (t === -8) {
+    poly(c, 8, -7, 13, -14, 24, -15, 17, -9, 16, -4, 24, 2, 12, 1)
+    poly(deep, 8, -7, 14, -11, 19, -13, 14, -7, 17, -1, 10, -3)
+    star(20, -6, 4, white)
+  }
+  if (t === -9) {
+    for (let j = 0; j < 3; j++) {
+      const x = 10 + 5 * j
+      box(x, -9 - j, 5, 9 + j, deep)
+      box(x + 1, -9 - j, 2, 8 + j, c)
+      box(x + 1, -7 - j, 2, 2, white)
+    }
+    box(6, -6, 19, 2, '#874cfc')
+    star(24, -6, 3, white)
+  }
+  if (t === -10) {
+    box(8, -7, 13, 5, deep)
+    for (let y of [-12, -3]) {
+      box(11, y, 15, 5, gold)
+      box(14, y + 1, 11, 2, white)
+    }
+    star(18, -5, 7, c)
+    star(18, -5, 3, white)
+  }
+  if (t === -11) {
+    for (let j = 2; j >= 0; j--) {
+      const x = 7 + j * 6
+      poly(c, x, 0, x + 3, -14 - j, x + 8, -16, x + 6, -1)
+      line(x + 4, -11, x + 6, -14, white, 2)
+    }
+    box(6, -6, 19, 6, deep)
+    box(7, -5, 17, 2, gold)
+    star(21, -4, 4, white)
+  }
   if (t === -1) {
     box(8, -8, 15, 8, '#9a336c')
     box(9, -8, 10, 5, c)
@@ -294,7 +420,20 @@ function arcadeSprite(t, c) {
 function drawArcadeShot(s, x, y) {
   const c = s.skin && !s.element ? chroma(s.skin) : s.c,
     t = s.tier
-  if (t === -1) {
+  if (t === -8) {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(atan2(s.vy, s.vx))
+    poly(c + '78', -20, -24, 1, -14, 9, 0, 1, 14, -20, 24, -5, 0)
+    poly(c, -15, -23, 4, -13, 10, 0, 4, 13, -15, 23, -1, 11, 2, 0, -1, -11)
+    line(8, 0, 2, -14, white, 2)
+    line(8, 0, 2, 14, white, 2)
+    star(7, 0, 4, white)
+    ctx.restore()
+  } else if (t === -9) {
+    for (let j = 0; j < 3; j++) ring(x - j * s.vx * 0.018, y - j * s.vy * 0.018, 7 - j, c, 1, 2)
+    star(x, y, 5, white)
+  } else if (t === -1) {
     oval(x, y, 7, 7, c + '62')
     ring(x, y, 6, c, 1, 2)
     box(x - 3, y - 4, 3, 2, white)
@@ -336,7 +475,54 @@ function drawField(b) {
     age = b.life - b.l
   ctx.save()
   ctx.globalAlpha *= clamp(b.l * 7, 0, 1)
-  if (kind === -4) {
+  if (kind === -9) {
+    for (let j = 0; j < 2; j++) {
+      const k = (age - j * 0.24) / 0.35
+      if (k < 0 || k >= 1) continue
+      const r = (j ? 73 : 46) * min(1, k * 2.6)
+      largeRing(x, y, r, c, 4)
+      largeRing(x, y, r * 0.85, white)
+      if (!reducedFX)
+        for (let i = 0; i < 8; i++) star(x + r * cos((i * TAU) / 8), y + r * sin((i * TAU) / 8), 3, white)
+    }
+  } else if (kind === -10) {
+    ctx.translate(x, y)
+    ctx.rotate(a + age * 3.6)
+    for (let j = 0; j < 4; j++) {
+      ctx.rotate(TAU / 4)
+      box(0, -9, 101, 18, c + '54')
+      box(0, -3, 101, 6, c)
+      box(0, -1, 101, 2, white)
+      star(96, 0, 6, white)
+    }
+    ring(0, 0, 15, white, 1, 2)
+    star(0, 0, 9, sun)
+  } else if (kind === -11) {
+    for (let k = 0; k < 5; k++) {
+      const pos = cometSite(b, k),
+        u = pos.x,
+        v = pos.y,
+        t = age - 0.143 * k
+      if (t < 0 || t > 0.44) continue
+      if (t < 0.19) {
+        const h = (1 - t / 0.19) * 142
+        largeRing(u, v, 20 + h * 0.14, c, 2, 0.53)
+        if (!reducedFX)
+          poly(c + 'aa', u - 10 - h * 0.26, v - h, u - 27 - h * 0.26, v - h - 74, u + 11 - h * 0.26, v - h)
+        oval(u - h * 0.26, v - h, 10, 10, c)
+        star(u - h * 0.26, v - h, 9, white)
+      } else {
+        const h = (t - 0.19) / 0.25
+        largeRing(u, v, (k ? 44 : 50) * h, c, 4 - h * 3)
+        star(u, v, 14 * (1 - h), white)
+        if (!reducedFX)
+          for (let j = 0; j < 6; j++) {
+            const a = (j * TAU) / 6
+            star(u + 32 * h * cos(a), v + 32 * h * sin(a), 4 - h * 3, sun)
+          }
+      }
+    }
+  } else if (kind === -4) {
     const u = -sin(a),
       v = cos(a)
     for (let sign of [-1, 1]) {

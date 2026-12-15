@@ -3447,12 +3447,22 @@ body.guest #view {
       -72rem 76%;
   }
 }
+#runner {
+  position: relative;
+  height: min(39rem, 49svh, 43vw);
+  margin-bottom: min(4rem, 4vh);
+  isolation: isolate;
+}
 #runner:after {
   content: '';
   display: block;
-  width: 18rem;
   height: 1.4rem;
-  margin: -2.6rem auto 2.2rem;
+  position: absolute;
+  bottom: 13%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(18rem, 32vw);
+  z-index: -1;
   background: #1a0e32;
   box-shadow: 0 0.35rem #994a80;
   border-radius: 50%;
@@ -3473,7 +3483,18 @@ body.guest #view {
   width: min(56rem, 90vw);
 }
 #runner canvas {
-  height: 20rem;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 122%;
+  width: auto;
+  max-width: none;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+#route {
+  position: relative;
 }
 #line {
   height: 1.3rem;
@@ -5937,6 +5958,42 @@ body:not(.narrow):has(#peopleTray:not([hidden])) #chain {
   top: 22rem;
   right: 1.5rem;
 }
+@media (min-aspect-ratio: 11/10) and (min-height: 560px) {
+  #modal:has(#trainingPanel) {
+    padding: 3.2rem 4.6rem;
+  }
+  #trainingPanel .stack {
+    gap: 0.65rem;
+  }
+  #trainingPanel .lessonRow {
+    grid-template-columns: 6.8rem minmax(0, 1fr) auto;
+    padding: 0.6rem 1.2rem;
+  }
+  #trainingPanel .lessonRow em {
+    font-size: 3rem;
+  }
+  #trainingPanel .skillArt canvas {
+    width: 5.7rem;
+    height: 5.7rem;
+  }
+  #trainingPanel .lessonRow button {
+    height: 6.2rem;
+    min-width: 19rem;
+  }
+  #trainingPanel .skillLv {
+    margin: 0.25rem 0 0.32rem;
+  }
+  #trainingPanel .skillLv b {
+    height: max(3px, 0.48rem);
+  }
+  #trainingPanel .lessonRow small {
+    font-size: 2.38rem;
+  }
+  #trainingPanel .row:last-child button {
+    height: 6.4rem;
+    margin-top: 1.1rem;
+  }
+}
 
 </style></head><body>
 <canvas id="view"></canvas>
@@ -6899,7 +6956,7 @@ function hero(
     if (!reducedFX) quasarAura(x, yy - 27 * s, s, time)
   } else if (id >= 18 && !reducedFX) spiritGlow(id, x, yy, s, time)
   stamp(person(id, f, run, blink), x, yy, s, dir)
-  if (id >= 21) return quasarPose(x, yy, s, dir, angle, kick, tier, skin, id)
+  if (id >= 18 && id !== 20) return quasarPose(x, yy, s, dir, angle, kick, tier, skin, id)
   if (skin && sets[skin - 1]) {
     const u = x + dir * 14 * s * cos(angle),
       v = yy + s * (14 * sin(angle) - 10)
@@ -7834,9 +7891,9 @@ const premium = [
     10000000,
   ],
   [
-    'Pyre',
+    'Pyro',
     'Firestorm',
-    'Twin fire dragons spiral out from you. Their burning trails hit groups and they explode at the end.',
+    'Twin dragons scorch a wide spiral, then explode. Their fire trails burn groups along the way.',
     '#ff4938',
     '#b30836',
     '#ffce60',
@@ -7845,7 +7902,7 @@ const premium = [
   [
     'Seraph',
     'Ascension',
-    'Raise fallen teammates and heal your squad. Pillars of light strike the strongest zombies for 8 seconds.',
+    'Revive and heal your squad. Light strikes the strongest zombies for 8 seconds, then hits the whole map.',
     '#ffe870',
     '#ca7eff',
     '#fffcef',
@@ -7854,7 +7911,7 @@ const premium = [
   [
     'Solar',
     'Galaxy Collision',
-    'Two galaxies spin across the map. Their beam slows and damages zombies. When the galaxies collide, they hit every zombie and clear enemy shots.',
+    'Two galaxies pull zombies into their beam. The collision hits every zombie and clears enemy shots.',
     '#9c87ff',
     '#482491',
     '#66ffff',
@@ -7863,7 +7920,7 @@ const premium = [
   [
     'Shade',
     'Shadow Hunt',
-    'Three shadows hunt the strongest groups for 7 seconds. Each strike slows the horde and heals you.',
+    'An eclipse slows the entire horde. Three shadows hunt groups for 7 seconds and heal you with each strike.',
     '#101010',
     '#000000',
     '#555555',
@@ -7954,24 +8011,13 @@ function chooseHero(i) {
 function portrait(id, scale = 1) {
   if (id >= 18) {
     const wide = scale > 1
-    const frame =
-      id >= 21 ? surface(wide ? 219 : 163, wide ? 136 : 100) : surface(wide ? 112 : 68, wide ? 70 : 58)
+    const frame = id >= 21 ? surface(214, 148) : surface(124, 96)
     frame.style.width = scale * (wide ? (id >= 21 ? 28 : 19) : 13) + 'rem'
     function paint() {
       const old = ctx
       target(frame)
       ctx.clearRect(0, 0, frame.width, frame.height)
-      hero(
-        id,
-        frame.width / 2,
-        frame.height - (id >= 21 ? (wide ? 34 : 25) : 6),
-        id >= 21 ? (wide ? 1.2 : 0.87) : wide ? 1.1 : 0.94,
-        time + id,
-        1,
-        false,
-        0.12,
-        0,
-      )
+      hero(id, frame.width / 2, id >= 21 ? 102 : 73, 1, time + id, 1, false, 0.12, 0)
       ctx = old
       if (wide)
         requestAnimationFrame(() => {
@@ -8847,6 +8893,7 @@ function drawAura(id, x, y, s, t) {
 
 // Pixel accessories use the same origin as the character's feet.
 function drawHat(i, x, y, s, t, wearer = sel) {
+  if (wearer === 18 || wearer === 19) y -= 7 * s
   if (wearer >= 21) {
     y -= 9 * s
     s *= 1.2
@@ -10877,7 +10924,7 @@ function galaxyPulse(d) {
     if (!p.nova) {
       p.nova = true
       for (const s of G.shots) if (s.enemy) s.life = 0
-      explode(x, y, hypot(W, H) * 0.55, 320 * d, '#a977ff')
+      explode(x, y, hypot(W, H) * 0.55, 390 * d, '#a977ff')
       shock(x, y, 130, '#77fcff')
       G.shake = 4
       fx('boom')
@@ -10891,8 +10938,14 @@ function galaxyPulse(d) {
     const dx = z.x - x,
       dy = z.y - y
     const k = clamp((dx * v.x + dy * v.y) / length, -1, 1)
-    const core = min(hypot(dx - v.x, dy - v.y), hypot(dx + v.x, dy + v.y)) < z.r + 52
-    if (!core && hypot(dx - v.x * k, dy - v.y * k) > z.r + 15) continue
+    // A gentle pull toward the beam, with stronger gravity just before collision.
+    if (!z.boss) {
+      const pull = t > 4.45 ? 0.069 : 0.038
+      z.x += clamp((v.x * k - dx) * pull, -6, 6)
+      z.y += clamp((v.y * k - dy) * pull, -6, 6)
+    }
+    const core = min(hypot(dx - v.x, dy - v.y), hypot(dx + v.x, dy + v.y)) < z.r + 65
+    if (!core && hypot(dx - v.x * k, dy - v.y * k) > z.r + 21) continue
     z.slow = max(z.slow || 0, 0.8)
     damage(z, (core ? 79 : 46) * d)
   }
@@ -10958,8 +11011,9 @@ function quasarPose(x, y, s, dir, angle, kick, tier, skin, id) {
   const k = tier ? 1.08 : 1.16,
     ox = 2 + abs(v) * 17 - kick * c,
     oy = -14 - kick * v
-  const trim = shadow ? '#ffffff' : '#a68afe',
-    fill = shadow ? '#000000' : '#2f236d'
+  const element = id === 18 || id === 19
+  const trim = element ? heroes[id].light : shadow ? '#ffffff' : '#a68afe',
+    fill = element ? heroes[id].dark : shadow ? '#000000' : '#2f236d'
   ctx.save()
   ctx.translate(screenPixel(x), screenPixel(y))
   ctx.scale(s * dir, s)
@@ -10991,16 +11045,16 @@ function quasarPose(x, y, s, dir, angle, kick, tier, skin, id) {
   ctx.restore()
   for (const [u, w, side] of hands) {
     oval(u, w, 3.4, 3, trim)
-    oval(u, w, 2.4, 2, shadow ? '#000000' : '#7553e1')
-    if (!shadow) box(u - 1, w - 1, 3, 1, side === 1 ? '#85ffff' : '#ffb1fa')
+    oval(u, w, 2.4, 2, element ? heroes[id].color : shadow ? '#000000' : '#7553e1')
+    if (!shadow) box(u - 1, w - 1, 3, 1, element ? white : side === 1 ? '#85ffff' : '#ffb1fa')
   }
   ctx.restore()
 }
 const nebulaFrames = []
 function quasarAura(x, y, s, t) {
   const f = floor(t * 24) % 96
-  const disk = (nebulaFrames[f] ??= make(196, 122, () => {
-    ctx.translate(98, 61)
+  const disk = (nebulaFrames[f] ??= make(212, 136, () => {
+    ctx.translate(106, 68)
     const a = (f * TAU) / 96
     glow(0, 0, 61, '#6839ffca')
     for (let arm = 0; arm < 3; arm++) {
@@ -11028,7 +11082,7 @@ function quasarAura(x, y, s, t) {
       } else star(X, Y, 1, i % 3 ? '#a8ffff' : '#f9cbff')
     }
   }))
-  blit(disk, x - 98 * s, y - 61 * s, s)
+  blit(disk, x - 106 * s, y - 68 * s, s)
 }
 const quasarAtlas = new Map()
 function starDisk(x, y, s, t, style) {
@@ -11100,7 +11154,7 @@ function drawGalaxies(q, t) {
     for (let i = 0; i < 14; i++)
       star(r * (2 * ((i / 14 + t * 0.75) % 1) - 1), sin(i + t * 6) * 10, 2, white)
     ctx.restore()
-    const s = min(1, t * 3) * (1 + 0.09 * sin(t * 6))
+    const s = min(reducedFX ? 1 : 1.3, t * 3) * (1 + 0.09 * sin(t * 6))
     starDisk(x + v.x, y + v.y, s, t, 1)
     starDisk(x - v.x, y - v.y, s, t, 2)
   } else {
@@ -11166,9 +11220,9 @@ function shadeBody(f, run, blink) {
 const smokeFrames = []
 function shadeAura(x, y, s, t) {
   const f = floor(t * 18) % 48
-  const image = (smokeFrames[f] ??= make(194, 124, () => {
+  const image = (smokeFrames[f] ??= make(206, 146, () => {
     const a = (f * TAU) / 48
-    ctx.translate(97, 95)
+    ctx.translate(103, 101)
     glow(0, -25, 62, '#000000de')
     for (const side of [-1, 1]) {
       ctx.save()
@@ -11226,12 +11280,13 @@ function shadeAura(x, y, s, t) {
     ring(0, 0, 49 + 5 * sin(a * 3), '#000000', 0.2, 2)
     ring(0, 0, 57 + 4 * sin(a * 2), '#00000099', 0.2)
   }))
-  blit(image, x - 97 * s, y - 95 * s, s)
+  blit(image, x - 103 * s, y - 101 * s, s)
 }
 /* SIM START */
 function shadePulse(d) {
   p.pulse = 0.68
   p.trail = []
+  for (const z of G.zs) if (z.hp > 0) z.slow = max(z.slow || 0, 0.78)
   for (let i = 0; i < 3; i++) {
     let target
     for (const z of G.zs) {
@@ -11242,9 +11297,9 @@ function shadePulse(d) {
     const hit = { x: round(target.x), y: round(target.y) }
     p.trail.push(hit)
     for (const z of G.zs)
-      if (z.hp > 0 && near(z, hit, z.r + 57)) {
+      if (z.hp > 0 && near(z, hit, z.r + 73)) {
         z.slow = max(z.slow || 0, 1.25)
-        damage(z, 102 * d)
+        damage(z, 125 * d)
       }
     heal(2, p)
   }
@@ -11258,7 +11313,7 @@ function shadeStrike(q, t) {
     ctx.save()
     ctx.globalAlpha *= 1 - a * a
     oval(x, y, 56, 14, '#00000088')
-    ring(x, y, 28 + 32 * a, '#000000', 0.36, 2)
+    ring(x, y, 28 + 46 * a, '#000000', 0.36, 2)
     if (!reducedFX) {
       const side = hit.x > q.x ? 1 : -1
       stamp(shadeBody(1, false, false), x - 17 * side, y - 26 * a, 0.95, side)
@@ -11281,8 +11336,7 @@ function shadeStrike(q, t) {
   }
 }
 
-// Elemental spirits are floating crystals and living fire. The sprite cache
-// holds eight poses and a blink for each one. Cosmetic hats use y = -34.
+// Animated elementals share the same hand anchors as Solar and Shade.
 function shard(x, y, h, w, lean = 0) {
   const tip = x + lean
   poly('#173ec7', x - w, y - h * 0.19, tip, y - h, x + w, y - h * 0.28, x + w * 0.55, y, x - w * 0.65, y)
@@ -11378,43 +11432,84 @@ function pinions(x, y, scale, t, frost = false) {
     ctx.restore()
   }
 }
+function elementalBody(id, f, run, blink) {
+  return sprite('element' + [id, f, +run, +blink], 60, 62, () => {
+    const ice = id === 18,
+      phase = (f * TAU) / 8
+    const [rim, light, mid, base, low, dark] = ice
+      ? ['#e5ffff', '#83fcff', '#31c6ff', '#167bff', '#153ec7', '#101e75']
+      : ['#fff9af', '#ffca34', '#ff6422', '#f1261e', '#b30834', '#650829']
+    for (const side of [-1, 1]) {
+      const stride = run ? round(sin(phase) * side * 4) : 0
+      const lift = run ? max(0, round(cos(phase) * side * 4)) : 0
+      const x = 5 * side + stride
+      line(5 * side - 3, -14, x - 3, -8 - lift, low, 7)
+      box(x - 3, -10 - lift, 6, 8, base)
+      box(x - 2, -8 - lift, 3, 5, mid)
+      box(x - 3, -5 - lift, 9, 4, low)
+      box(x - 2, -5 - lift, 7, 2, base)
+      box(x, -5 - lift, 4, 1, light)
+    }
+    poly(low, -11, -20, 0, -25, 11, -20, 7, -9, 0, -7, -7, -9)
+    poly(mid, -10, -19, 0, -23, 10, -19, 5, -11, -3, -11)
+    poly(base, -10, -18, -1, -14, 9, -19, 4, -10, -5, -10)
+    for (const d of [-1, 1]) {
+      line(9 * d, -19, 0, -12, light, 2)
+      line(7 * d, -19, 0, -14, rim)
+    }
+    if (!ice) {
+      for (let j = -2; j <= 2; j++) {
+        const h = 11 + round(sin(phase + 2 * j) * 4) + (2 - abs(j)) * 3
+        flame(j * 5, -34, h, 5, phase + j)
+      }
+    } else {
+      for (const d of [-1, 1]) shard(10 * d, -34, 14, 4, d * 5)
+      shard(-2, -36, 15, 5, 2)
+    }
+    // A single faceted head with a deep inset face and luminous eyes.
+    poly(low, -14, -27, -13, -37, -6, -43, 6, -43, 14, -36, 14, -26, 9, -20, 0, -18, -8, -20)
+    poly(mid, -14, -29, -12, -37, -6, -43, 6, -43, 14, -36, 12, -27, 7, -21, -6, -21)
+    poly(light, -13, -35, -6, -43, 5, -43, 12, -37, 2, -34)
+    poly(base, -12, -33, -5, -39, 3, -34, 8, -38, 14, -34, 11, -26, 5, -21, -5, -22)
+    poly(low, -11, -33, -6, -35, 1, -31, 9, -35, 13, -32, 11, -25, 4, -21, -5, -22, -11, -27)
+    poly(dark, -9, -31, -3, -31, 1, -29, 8, -32, 12, -31, 10, -25, 4, -22, -4, -23, -9, -26)
+    line(-12, -36, -6, -42, rim, 2)
+    line(6, -42, 11, -37, rim)
+    line(-8, -24, -3, -21, light)
+    line(6, -22, 10, -25, mid)
+    for (const d of [-1, 1]) {
+      ctx.save()
+      ctx.translate(1, -28)
+      ctx.scale(d, 1)
+      if (blink) line(2, 1, 9, -1, light)
+      else {
+        poly(mid, 1, -1, 11, -5, 9, 1, 5, 4, 2, 3)
+        poly(light, 1, 0, 10, -4, 8, 1, 5, 3, 2, 2)
+        poly(rim, 2, 0, 9, -3, 7, 1, 4, 2)
+        box(5, -1, 2, 3, white)
+        line(1, -2, 9, -6, light)
+      }
+      ctx.restore()
+    }
+    if (ice) {
+      poly(rim, -2, -38, 1, -41, 4, -38, 1, -32)
+      line(0, -37, 1, -34, mid)
+      star(-8, -39, 2, white)
+    } else {
+      poly(low, -4, -42, 2, -38, 7, -41, 5, -37, 1, -32)
+      line(1, -41, -1, -38, rim)
+      line(-1, -38, 2, -37, light)
+      line(2, -37, 1, -34, rim)
+      line(-13, -32, -11, -28, light)
+    }
+  })
+}
 function spiritBody(id, f, run, blink) {
+  if (id !== 20) return elementalBody(id, f, run, blink)
   return sprite('spirit' + [id, f, +run, +blink], 56, 58, () => {
     const t = (f * TAU) / 8,
       b = round(sin(t) * 2)
-    if (id === 18) {
-      for (const side of [-1, 1]) {
-        shard(side * 14, -10 + b, 16, 4, side * 4)
-        shard(side * 10, -3 - b, 8, 3, side * 3)
-      }
-      poly('#142980', -13, -18, -12, -29, -5, -36, 5, -36, 13, -28, 13, -16, 8, -8, 1, -1, -8, -7)
-      poly('#4073fa', -12, -18, -11, -28, -5, -35, 5, -35, 12, -28, 12, -16, 7, -9, 1, -3, -7, -9)
-      poly('#8ceeff', -11, -28, -5, -35, 6, -35, 12, -28, 2, -24)
-      poly('#2fc5ff', -11, -28, 1, -25, 1, -4, -7, -9, -12, -18)
-      poly('#1686fa', -11, -27, 1, -15, 1, -4, -7, -9)
-      poly('#3146c5', 12, -25, 1, -14, 1, -4, 8, -11)
-      poly('#7ff8ff', -7, -10, 1, -4, 5, -13, 1, -10)
-      poly('#102e80', -10, -23, -5, -26, 9, -25, 11, -22, 9, -16, 4, -14, -6, -15, -10, -18)
-      line(-11, -27, -5, -34, white, 2)
-      line(6, -34, 11, -28, '#edffff')
-      line(-9, -13, -2, -8, '#b7ffff')
-      star(-6, -31, 3, white)
-      star(5, -12, 2, '#8ffcff')
-    } else if (id === 19) {
-      for (let k = -2; k <= 2; k++) {
-        const h = round(20 + 5 * cos(t + k * 2) + 11 * (1 - abs(k) / 2))
-        flame(5 * k, -10, h, 5, t + k * 1.6)
-      }
-      oval(0, -18, 13, 12, '#b30636')
-      oval(0, -19, 13, 11, '#ef172e')
-      oval(-2, -20, 11, 10, '#ff4b24')
-      poly('#ffb236', -11, -21, -7, -30, -6, -25, 0, -31, 4, -25, 9, -28, 10, -20, -6, -16)
-      poly('#8b0927', -10, -21, -5, -26, 0, -23, 6, -27, 11, -23, 10, -16, 7, -13, -5, -13, -10, -16)
-      poly('#ff4a19', -9, -11, 2, -9, 11, -13, 8, -8, 2, -2, 0, -6, -6, -4)
-      line(-9, -13, -4, -10, '#ffca3a', 2)
-      for (let side of [-1, 1]) flame(side * 15, -7, 10 + side * b, 3, t + side)
-      star(6, -28, 2, '#fff398')
-    } else {
+    {
       // Seraph wears a pearl robe with a split gold hem.
       poly('#7761ac', -6, -16, 6, -16, 11, -4, 6, -4, 4, 0, 0, -2, -5, 0, -11, -4)
       poly('#fff1bf', -5, -15, 5, -15, 9, -5, 3, -2, 0, -5, -4, -2, -9, -4)
@@ -11468,8 +11563,8 @@ function spiritGlow(id, x, y, s, t) {
   if (!spiritFrames.has(key)) {
     spiritFrames.set(
       key,
-      make(108, 80, () => {
-        ctx.translate(54, 63)
+      make(124, 94, () => {
+        ctx.translate(62, 72)
         const a = (f * TAU) / 32,
           c = heroes[id].color
         glow(0, -18, id === 20 ? 44 : 33, c + '8f')
@@ -11485,26 +11580,61 @@ function spiritGlow(id, x, y, s, t) {
           ring(0, -41 + 2 * sin(a), 13, '#fffbb2', 0.24, 2)
           star(10, -41 + 2 * sin(a), 3, white)
         } else if (id === 18) {
-          ring(0, -5, 19, '#73faffbb', 0.25)
+          glow(0, -24, 47, '#218fffbb')
+          ring(0, -23, 32, '#73faff9c')
+          ring(0, -3, 32, '#cafaffc5', 0.23)
+          // Splayed crystal fans and a rotating six-point snowflake.
+          for (let j = 0; j < 6; j++) {
+            ctx.save()
+            ctx.translate(0, -23)
+            ctx.rotate((j * TAU) / 6 + a)
+            line(0, -17, 0, -39, '#c5feff', 2)
+            for (const d of [-1, 1]) line(0, -26, d * 5, -31, '#99faff', 2)
+            star(0, -39, 3, white)
+            ctx.restore()
+          }
+          for (const d of [-1, 1]) {
+            for (let j = 0; j < 3; j++) {
+              const y = -17 + 8 * j + 2 * sin(a * 2 + j)
+              shard(d * (16 + 3 * j), y, 34 - 10 * j, 6, d * (12 + 4 * j))
+              star(d * (27 + 7 * j), y - 33 + 10 * j, 3, white)
+            }
+          }
           for (let j = 0; j < 5; j++) {
-            let k = a + (TAU * j) / 5
-            shard(19 * cos(k), -15 + sin(k) * 11, 8, 3, cos(k) * 2)
+            const k = a + (j * TAU) / 5
+            shard(32 * cos(k), -16 + sin(k) * 14, 9, 3, cos(k) * 4)
           }
         } else {
-          for (let j = -2; j <= 2; j++) flame(j * 7, -3, 18 + 7 * sin(a * 3 + j), 6, a * 2 + j)
+          glow(0, -24, 45, '#ff4000ca')
+          ring(0, -4, 30, '#ffbc56', 0.24, 2)
+          for (const d of [-1, 1]) {
+            for (let j = 0; j < 4; j++) {
+              const h = 31 - 4 * j + 6 * sin(a * 3 + j + d)
+              flame(d * (13 + j * 5), -17 + j * 5, h, 8 - j, a * 2 + j)
+            }
+            for (let j = 0; j < 27; j++) {
+              const k = a * 2 + j * 0.06 + (d === 1 ? 0 : Math.PI)
+              const x = 36 * cos(k),
+                y = -25 + 29 * sin(k) - x * 0.25
+              const r = 1 + floor(j / 7)
+              box(x - r, y - r, 2 * r, 2 * r, j < 19 ? '#ff4527' : '#ffb32d')
+              if (j >= 10) box(x - 1, y - 1, 2, 2, '#ffeb7d')
+              if (j === 26) star(x, y, 5, white)
+            }
+          }
         }
         for (let j = 0; j < 16; j++) {
           let k = a + j * 13.4,
             z = (j * 0.654 + f / 32) % 1
-          const u = (id === 20 ? 45 : 24) * sin(k),
-            v = 2 - z * 49
+          const u = (id === 20 ? 45 : 41) * sin(k),
+            v = 2 - z * 60
           if (j % 3 === 0) star(u, v, 1 + round(sin(a * 3 + j) * 0.6), white)
           else box(u, v, 2, 2, j % 2 ? c : heroes[id].light)
         }
       }),
     )
   }
-  blit(spiritFrames.get(key), x - 54 * s, y - 63 * s, s)
+  blit(spiritFrames.get(key), x - 62 * s, y - 72 * s, s)
 }
 // Ability geometry is derived from synchronized power age, so a full
 // arena of effects adds no particle lists to the network snapshots.
@@ -11515,7 +11645,7 @@ function iceFront(age) {
 }
 function dragon(q, side, t) {
   const a = side * Math.PI + q.powerDir * t * 3.45
-  const r = 28 + min(1, t * 0.92) * (96 + 37 * sin(t * 2.15 - 1.4))
+  const r = 28 + min(1, t * 0.92) * (126 + 46 * sin(t * 2.15 - 1.4))
   return { x: q.x + r * cos(a), y: q.y + r * sin(a) * 0.89 }
 }
 function beginSpiritPower() {
@@ -11543,7 +11673,7 @@ function spiritPulse(d) {
     const phase = a < 2.8 ? 1 : 2,
       x = iceFront(a)
     for (const z of G.zs) {
-      if (z.hp <= 0 || abs(z.x - x) > z.r + max(20, W * 0.018)) continue
+      if (z.hp <= 0 || abs(z.x - x) > z.r + max(30, W * 0.03)) continue
       z.iceHit ??= {}
       const stamp = 2 * p.iceCast + phase
       if (z.iceHit[key] === stamp) continue
@@ -11569,11 +11699,11 @@ function spiritPulse(d) {
         dragon(p, side, max(0, a - 0.28)),
         dragon(p, side, max(0, a - 0.42)),
       ]
-      for (const z of G.zs) if (z.hp > 0 && body.some((b) => near(z, b, z.r + 22))) damage(z, 46 * d)
+      for (const z of G.zs) if (z.hp > 0 && body.some((b) => near(z, b, z.r + 29))) damage(z, 53 * d)
       if (a > 6.05 && !p.nova) {
         for (let j = 0; j < 2; j++) {
           const m = dragon(p, j, a)
-          explode(m.x, m.y, 113, 190 * d, '#ff3925')
+          explode(m.x, m.y, 144, 225 * d, '#ff3925')
           shock(m.x, m.y, 76, '#ff742e')
         }
         G.shake = 3
@@ -11583,6 +11713,12 @@ function spiritPulse(d) {
     }
   } else {
     p.pulse = 0.49
+    if (a >= 6.93 && !p.nova) {
+      p.nova = true
+      for (const z of G.zs) if (z.hp > 0) damage(z, 168 * d)
+      for (const unit of new Set([G.host || p, ...G.friends])) heal(ceil(unit.maxhp * 0.13), unit)
+      fx('boom')
+    }
     const targets = []
     for (let i = 0; i < 3; i++) {
       let best = null
@@ -11615,23 +11751,23 @@ function spiritTalent(q, t) {
     const x = iceFront(t),
       side = t < 2.8 ? 1 : -1
     box(x - (side > 0 ? 65 : 0), 0, 65, H, '#418aff40')
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < (reducedFX ? 1 : busyScreen ? 2 : 4); k++) {
       const u = x - side * k * 22
       line(u, 0, u, H, k ? '#5cdeff99' : '#d6ffffac', 2)
       for (let y = 24; y <= H + 24; y += busyScreen ? 48 : 30) {
         let v = y + 11 * k,
           xx = u + sin(y * 0.62 + k + t * 4) * 9
-        const size = (k === 0 ? 41 : 25) + sin(t * 5 + y) * 11
+        const size = (k === 0 ? 60 : 33) + sin(t * 5 + y) * 11
         shard(xx, v, size, 10, side * 12)
         star(xx + side * 9, v - size + 2, 3, white)
       }
     }
   } else if (q.id === 19) {
     for (let side = 0; side < 2; side++) {
-      const n = busyScreen ? 13 : 22
+      const n = reducedFX ? 7 : busyScreen ? 13 : 22
       for (let j = n; j >= 0; j--) {
         const b = dragon(q, side, max(0, t - (0.52 * j) / n)),
-          r = 13 - (10 * j) / n
+          r = 17 - (13 * j) / n
         oval(b.x, b.y, r + 4, r + 4, '#c4173788')
         oval(b.x, b.y, r, r, '#ff4422')
         oval(b.x, b.y, r * 0.6, r * 0.6, '#ffb731')
@@ -11640,6 +11776,7 @@ function spiritTalent(q, t) {
           glow(b.x, b.y, 38, '#ff712aab')
           ctx.save()
           ctx.translate(round(b.x), round(b.y))
+          ctx.scale(1.3, 1.3)
           ctx.rotate(side * Math.PI + q.powerDir * (t * 3.45 + Math.PI / 2))
           for (const s of [-1, 1]) {
             ctx.save()
@@ -11663,7 +11800,7 @@ function spiritTalent(q, t) {
       const a = t * 1.25 + (i * TAU) / 12
       star(q.x + r * cos(a), q.y + 0.55 * r * sin(a), 3, sun)
     }
-    pinions(q.x, q.y - 26, 2.15, t * 4)
+    if (!reducedFX) pinions(q.x, q.y - 26, 2.15, t * 4)
     ring(q.x, q.y - 69 + sin(t * 3) * 4, 44, '#ffc744', 0.27, 3)
     ring(q.x, q.y - 70 + sin(t * 3) * 4, 41, '#fffee2', 0.27, 2)
   }
@@ -11828,12 +11965,306 @@ function spiritAura(id, a) {
     }
     for (let j = 0; j < 4; j++) ring(0, -19, 32 + j * 2, j % 2 ? '#ffc632ac' : '#ff2a1ac8', 0.86)
   } else {
-    for (let k = 0; k < 3; k++) pinions(0, -31 + k * 13, 1.32 - k * 0.19, a * 2 + k)
+    for (let k = 0; k < 4; k++) pinions(0, -31 + k * 13, 1.32 - k * 0.19, a * 2 + k)
     for (let r of [21, 32]) ring(0, -55 + sin(a * 3) * 2, r, '#ffdf6d', 0.24, 2)
     star(0, -57, 7, sun)
     star(0, -57, 4, white)
   }
   for (let j = 0; j < 12; j++) star(38 * cos(a + j * 4), -19 + 30 * sin(a * 2 + j), j % 3 ? 1 : 3, white)
+}
+
+// Cosmetic layers run from the same power clock as damage. The client draws
+// these locally, with a single backdrop even when four specials overlap.
+const powerPlates = new Map()
+function powerPlate(id) {
+  if (!powerPlates.has(id))
+    powerPlates.set(
+      id,
+      make(256, 256, () => {
+        ctx.translate(128, 128)
+        if (id === 20) {
+          // Stained glass and gold arcs behind the moving wings.
+          glow(0, -8, 112, '#ffe674cb')
+          for (let i = 0; i < 32; i++) {
+            const a = (i * TAU) / 32
+            ctx.save()
+            ctx.rotate(a)
+            poly(i % 2 ? '#ffec9859' : '#fffdeca0', -2, -28, 0, -136, 4, -29)
+            poly('#fd9c4270', 0, -39, 4, -47, 0, -55, -4, -47)
+            star(0, -53, i % 2 ? 1 : 2, white)
+            ctx.restore()
+          }
+          for (const r of [24, 30, 39, 41, 55, 67]) ring(0, 0, r, r % 2 ? '#fff8d6' : '#ef9237')
+          for (let side of [-1, 1]) {
+            for (let j = 0; j < 8; j++) {
+              const x = side * (15 + 16 * j),
+                y = -12 - j * 6
+              poly('#fff4a37a', x - 8, y, x + 1, y - 10, x + 10, y, x + 5, 85, x - 5, 85)
+              line(x, y, x, 63, '#fffae2a0', 1)
+            }
+          }
+        } else if (id === 22) {
+          glow(0, -4, 102, '#080519fe')
+          ring(0, -8, 48, '#ffffffae', 1, 2)
+          oval(0, -8, 47, 47, '#030206')
+          // The eyes of the eclipse and serrated silhouette.
+          for (const d of [-1, 1]) {
+            ctx.save()
+            ctx.scale(d, 1)
+            poly('#000000', 8, -22, 42, -46, 60, -72, 51, -35, 36, -12, 19, 2)
+            poly('#272335', 19, -28, 50, -54, 36, -28, 9, -20)
+            poly('#ffffff', 4, -14, 33, -28, 26, -14, 16, -8, 9, -9)
+            poly('#000000', 15, -18, 19, -19, 17, -11)
+            line(8, -16, 31, -29, '#ffffff')
+            for (let j = 0; j < 9; j++) {
+              const y = j * 16 - 68
+              const x = 87 + round(sin(j * 4) * 15)
+              poly('#000000da', 128, y - 20, x, y, 39 + j * 3, y - 9, x + 8, y + 9, 128, y + 16)
+              line(127, y - 11, x, y, '#635f71')
+            }
+            ctx.restore()
+          }
+        } else if (id === 21) {
+          // Rotate this square of star dust as a texture.
+          for (let j = 0; j < 5; j++) {
+            const c = ['#7244ff', '#ff56f6', '#22ddff', '#ab71ff', '#86fffb'][j]
+            for (let k = 0; k < 121; k++) {
+              const r = 6 + k * 0.94,
+                a = (j * TAU) / 5 + k * 0.039
+              const x = r * cos(a),
+                y = r * sin(a)
+              box(x - 4, y - 4, 9, 9, c + '2a')
+              box(x - 2, y - 2, 5, 4, c + '67')
+              box(x + 5 * cos(k * 29), y + 7 * sin(k * 19), 2, 2, c)
+              if (k % 7 === 0) star(x, y, k % 3 ? 1 : 2, '#fff4ff')
+            }
+          }
+          glow(0, 0, 53, '#874dffea')
+          ring(0, 0, 21, '#8ceaff', 1, 2)
+          ring(0, 0, 26, '#ff7dff')
+        } else if (id === 18) {
+          for (let j = 0; j < 12; j++) {
+            ctx.save()
+            ctx.rotate((j * TAU) / 12)
+            line(0, 0, 0, -83, '#ccffff', 2)
+            for (const d of [-1, 1]) {
+              line(0, -47, d * 14, -61, '#c7ffff', 2)
+              line(0, -33, d * 8, -41, '#c7ffff', 2)
+            }
+            shard(0, -52, 27, 7)
+            ctx.restore()
+          }
+          for (const r of [22, 31, 63]) ring(0, 0, r, '#8af9ff')
+        } else {
+          // Flame wreath.
+          for (let i = 0; i < 36; i++) {
+            ctx.save()
+            ctx.rotate((i * TAU) / 36)
+            flame(0, -49, 18 + (i % 3) * 6, 7, i * 7)
+            ctx.restore()
+          }
+          ring(0, 0, 48, '#ffd257', 1, 3)
+          ring(0, 0, 44, '#ff431a')
+        }
+      }),
+    )
+  return powerPlates.get(id)
+}
+function largeRing(x, y, r, c, weight = 2, aspect = 1) {
+  if (!(r > 1)) return
+  ctx.beginPath()
+  ctx.ellipse(round(x), round(y), r, r * aspect, 0, 0, TAU)
+  ctx.lineWidth = weight
+  ctx.strokeStyle = c
+  ctx.stroke()
+}
+function horizon(q) {
+  if (!q || reducedFX) return
+  const t = q.visualAge ?? q.powerAge ?? 0,
+    id = q.id,
+    enter = 1 - (1 - clamp(t * 1.6, 0, 1)) ** 3,
+    alpha = enter * clamp(q.powerT * 1.65, 0, 1),
+    x = W / 2,
+    y = H / 2,
+    d = hypot(x, y),
+    plate = powerPlate(id)
+  if (!alpha) return
+  ctx.save()
+  ctx.globalAlpha *= alpha
+  const c = ['#1453a957', '#94221459', '#ffae3b4f', '#150a4fae', '#0a061380'][id - 18]
+  box(0, 0, W, H, c)
+  ctx.save()
+  ctx.translate(x, y)
+  if (id === 21) {
+    const collapse = clamp((6.25 - t) / 1.85, 0, 1)
+    const k = t < 6.25 ? 0.4 + collapse * 0.6 : 0.4 + (t - 6.25) * 1.6
+    ctx.scale((W / 146) * k, (H / 132) * k)
+    ctx.rotate((q.powerDir || 1) * (t * 0.39 + t * t * 0.065))
+    ctx.globalAlpha *= 0.73
+  } else if (id === 20 || id === 22) {
+    ctx.scale(W / 254, H / 157)
+    ctx.globalAlpha *= id === 20 ? 0.62 : 0.68
+  } else {
+    ctx.scale(max(W, H) / 152, max(W, H) / 152)
+    ctx.rotate(id === 18 ? -t * 0.18 : t * 0.54)
+    ctx.globalAlpha *= 0.33
+  }
+  blit(plate, -128, -128)
+  ctx.restore()
+  if (id === 20) {
+    ctx.save()
+    ctx.globalAlpha *= 0.62
+    ctx.translate(x, y * 1.15)
+    ctx.scale((W / 90) * enter, H / 78)
+    pinions(0, 0, 1, t * 2.7)
+    ctx.restore()
+    largeRing(x, y * 0.49, W * 0.25, '#ffea67', 5, 0.15)
+    largeRing(x, y * 0.49 - 2, W * 0.25, '#fff9ec', 2, 0.15)
+    // Last second of Ascension is a full-map strike and heal.
+    if (t > 6.45) {
+      const r = clamp((t - 6.45) / 0.62, 0, 1)
+      largeRing(x, y, d * r, '#fffead', 5)
+      glow(x, y, d * r + 1, '#fff3be95')
+    }
+  } else if (id === 22) {
+    for (const side of [-1, 1])
+      for (let j = 0; j < 4; j++) {
+        const s = j * 0.71,
+          k = (0.5 + 0.5 * sin(t * 4 + s)) ** 2,
+          a = (0.16 + 0.21 * j) * H
+        ctx.save()
+        ctx.translate(side < 0 ? 0 : W, a)
+        ctx.scale(-side, 1)
+        const l = W * (0.12 + 0.13 * k)
+        ctx.fillStyle = '#000000af'
+        ctx.beginPath()
+        ctx.moveTo(0, -20)
+        ctx.quadraticCurveTo(l * 0.5, 28, l, -25)
+        ctx.quadraticCurveTo(l * 0.5, 49, 0, 19)
+        ctx.fill()
+        ctx.restore()
+      }
+    for (const hit of q.trail || []) {
+      const phase = (t % 0.68) / 0.68
+      ctx.save()
+      ctx.globalAlpha *= 1 - phase
+      ctx.translate(hit.x, hit.y)
+      ctx.rotate(hit.x > x ? -0.62 : 0.62)
+      for (let j = -1; j <= 1; j++) {
+        box(j * 17 - 5, -H, 10, H + 32, '#000000bc')
+        box(j * 17 - 5, -H, 1, H + 32, white)
+      }
+      ctx.restore()
+    }
+  } else if (id === 21) {
+    const g = clamp((t - 4.45) / 1.8, 0, 1)
+    const l = (1 - g) * d * 0.72
+    for (let i = 0; i < 3 && t < 6.25; i++) {
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(t * 0.42 + (i * TAU) / 3)
+      largeRing(0, 0, l, ['#ff6eeaa1', '#73faffa8', '#d3a4ffbb'][i], 2, 0.42)
+      const a = i * 2 + t * 2.5
+      star(l * cos(a), 0.42 * l * sin(a), 6, white)
+      ctx.restore()
+    }
+    if (t >= 6.25) {
+      const k = (t - 6.25) / 1.75
+      for (let i = 0; i < 3; i++)
+        largeRing(x, y, d * (k * 1.65 - 0.14 * i), i % 2 ? '#ff86f1' : '#53faff', 6 - i)
+    }
+  }
+  if (!busyScreen)
+    for (let i = 0; i < 45; i++) {
+      const k = (t * 0.49 + i * 0.618) % 1,
+        a = i * 3.81 + t * 0.28
+      if (id === 21) {
+        const r = (t > 6.25 ? k : 1 - k) * d
+        star(x + cos(a) * r, y + sin(a) * r, 1 + (i % 4), i % 2 ? white : '#6ffaff')
+      } else {
+        const u = (i * 73.2 + cos(a + t) * 19 + W) % W
+        const v = H * (id === 18 || id === 20 ? k : 1 - k)
+        if (id === 20) box(u, v, 2, i % 2 ? 17 : 8, '#ffefa0ba')
+        if (id === 22) box(u, v, 3, 8, '#000000cc')
+        else star(u, v, 1 + (i % 3), id === 19 ? '#ffd559' : white)
+      }
+    }
+  ctx.restore()
+}
+function castLight(q, t, c) {
+  const x = q.cx ?? q.x,
+    y = q.cy ?? q.y
+  ctx.save()
+  if (t < 0.72) {
+    const u = t / 0.72,
+      r = 92 * (1 - (1 - u) ** 3)
+    ctx.globalAlpha *= 1 - u * u
+    largeRing(x, y, r, c, 5)
+    largeRing(x, y, r * 0.91, white)
+    if (!reducedFX)
+      for (let j = 0; j < 16; j++) {
+        const a = (TAU * j) / 16 + t * 0.6
+        const u = x + cos(a) * r,
+          v = y + sin(a) * r
+        star(u, v, 5, j % 2 ? white : c)
+        box(u - 1, v - 13, 2, 11, c)
+      }
+  }
+  ctx.restore()
+  if (q.id >= 18 || reducedFX || busyScreen) return
+  ctx.save()
+  ctx.globalAlpha *= min(1, q.powerT * 2)
+  // Give the starter powers different silhouettes even before any upgrades.
+  if (q.id === 0) {
+    for (let j = 0; j < 18; j++) {
+      const a = (j * TAU) / 18 + t * 0.81,
+        x = q.x + cos(a) * 99,
+        y = q.y + sin(a) * 99
+      const h = 12 + 8 * sin(t * 6 + j)
+      shard(x, y, h, 4, cos(a) * 6)
+      star(x + cos(a) * 6, y - h, 2, white)
+    }
+  } else if (q.id === 1 || q.id === 3) {
+    for (let j = 0; j < 5; j++) {
+      const f = (t * 2.8 + j * 0.2) % 1,
+        x = q.x - q.dir * 90 * f
+      const y = q.y - 17 + sin(t * 5 + j) * 19
+      ctx.globalAlpha = 0.8 * (1 - f)
+      for (let d of [-1, 1]) {
+        line(x, y, x - 14 * q.dir, y + 10 * d, c, 3)
+        line(x, y, x - 14 * q.dir, y + 10 * d, white)
+      }
+    }
+    ctx.globalAlpha = 1
+  } else if (q.id === 2) {
+    const k = (t % 0.47) / 0.47
+    ctx.globalAlpha = 0.9 * (1 - k)
+    for (const d of [-1, 1]) {
+      let x = q.x,
+        y = q.y - 14
+      for (let j = 1; j <= 6; j++) {
+        const u = q.x + d * (7 * j + sin(t * 10 + j * 4) * 14),
+          v = y - 18
+        line(x - 1, y - 1, u - 1, v - 1, c, 4)
+        line(x, y, u, v, white, 2)
+        x = u
+        y = v
+      }
+      star(x, y, 8, white)
+    }
+    ctx.globalAlpha = 1
+  }
+  const r = 31 + 3 * sin(t * 5)
+  largeRing(q.x, q.y, r, c, 2, 0.41)
+  for (let j = 0; j < 8; j++) {
+    const a = (j * TAU) / 8 + t * 1.86,
+      u = q.x + r * cos(a),
+      v = q.y + 0.41 * r * sin(a)
+    const h = 6 + 6 * sin(t * 6 + j)
+    box(u - 1, v - h, 2, h, c + 'ab')
+    star(u, v - h, j % 2 ? 2 : 3, white)
+  }
+  ctx.restore()
 }
 
 // All enemy sources share one wave budget, including splitters and reinforcements.
@@ -12090,9 +12521,16 @@ function castSpecial() {
   if (sel === 7 || sel === 0)
     for (const z of G.zs) {
       z.freeze = p.powerT
-      if (sel === 0) damage(z, 26 * p.damage + G.wave * 3)
+      if (sel === 0) damage(z, (26 * p.damage + G.wave * 3) * (1 + 0.08 * (p.skills?.[8] || 0)))
     }
   if (sel === 8) heal(p.maxhp)
+  p.inv = max(0, p.inv || 0) + (p.skills?.[9] || 0) * 0.5
+  if (p.skills?.[10]) heal(6 * p.skills[10])
+  // Give support powers an offensive opening as well. One hit per cast.
+  const force = (1 + 0.08 * (p.skills?.[8] || 0)) * p.damage
+  for (const z of G.zs) {
+    if (z.hp > 0 && near(p, z, z.r + 92)) damage(z, (28 + 2 * G.wave) * force)
+  }
   if (sel === 12)
     for (let i = 0; i < 3; i++) {
       const a = (i * TAU) / 3
@@ -12125,7 +12563,7 @@ function pulseSpecial(dt) {
   p.powerT -= dt
   p.pulse -= dt
   let c = heroes[sel].color,
-    d = p.damage * (1 + 0.055 * G.wave)
+    d = p.damage * (1 + 0.055 * G.wave) * (1 + 0.08 * (p.skills?.[8] || 0))
   if (sel === 5) {
     for (let z of G.zs)
       if (!z.boss) {
@@ -12312,8 +12750,9 @@ function starBurst(b, c) {
 /* SIM END */
 function drawTalent(q) {
   if (!(q.powerT > 0)) return
-  let t = q.powerAge || 0,
+  let t = q.visualAge ?? q.powerAge ?? 0,
     c = heroes[q.id].color
+  castLight(q, t, c)
   if (q.id >= 18) return spiritTalent(q, t)
   if (q.id === 15) {
     for (let b of G.builds)
@@ -12470,10 +12909,49 @@ const specials = [
     sound: 'loom',
     desc: 'Three stars trap and burn a crowd in a spinning triangle.',
   },
+  null, // -7 is already used by Bloom's petals.
+  {
+    name: 'Crescent',
+    cost: 425,
+    cd: 0.32,
+    power: 93,
+    color: '#5af5db',
+    sound: 'crescent',
+    desc: 'A wide moon blade cuts straight through a crowd.',
+  },
+  {
+    name: 'Echo Chamber',
+    cost: 1200,
+    cd: 0.38,
+    power: 140,
+    color: '#fd8dfa',
+    sound: 'echoGun',
+    desc: 'The first hit sends out two shock waves that slow nearby zombies.',
+  },
+  {
+    name: 'Crossfire',
+    cost: 5500,
+    cd: 0.39,
+    power: 785,
+    color: '#ffda57',
+    sound: 'crossfire',
+    desc: 'Four spinning beams sweep through the spot you hit.',
+  },
+  {
+    name: 'Meteor Shower',
+    cost: 25200,
+    cd: 0.55,
+    power: 2360,
+    color: '#ff643f',
+    sound: 'meteor',
+    desc: 'Mark a group for a direct strike and four falling comets.',
+  },
 ]
-const upgradePath = [0, 1, -1, 2, -2, 3, 4, -3, 5, 6, -4, 7, 8, -5, 9, 10, 11, 12, 13, 14, 15, -6]
+const upgradePath = [
+  0, 1, -1, 2, -2, 3, -8, 4, -3, 5, -9, 6, -4, 7, 8, -5, 9, -10, 10, 11, 12, 13, 14, 15, -6, -11,
+]
 function shotPattern(level) {
-  return upgradePath[level] ?? level - (specials.length - 1)
+  return upgradePath[level] ?? 16 + level - upgradePath.length
 }
 function shotSound(level, id) {
   const t = shotPattern(level)
@@ -12481,7 +12959,9 @@ function shotSound(level, id) {
   return t ? 'tier' + (t > 8 ? [3, 5, 7][(t - 9) % 3] : t) : 'shot' + heroes[id].base
 }
 function launchArcade(t, a, bolt, c, n, element) {
-  if (t === -3) {
+  if (t === -8) {
+    bolt(a, 1, 0, 9)
+  } else if (t === -3) {
     for (const sign of [-1, 1]) {
       bolt(a, 1, 0, 5)
       const s = G.shots.at(-1)
@@ -12491,7 +12971,7 @@ function launchArcade(t, a, bolt, c, n, element) {
     }
   } else if (t === -5) {
     field(t, p.x, p.y, a, c, n, p.effect, element)
-  } else if (t === -6) {
+  } else if (t === -6 || t === -10 || t === -11) {
     // Choose the first crowd on the aimed line. A miss still casts ahead.
     let distance = Infinity
     const dx = cos(a),
@@ -12510,7 +12990,7 @@ function launchArcade(t, a, bolt, c, n, element) {
   } else {
     bolt(a)
     const s = G.shots.at(-1)
-    if (t === -1 || t === -2 || t === -4) s.pierce = 0
+    if (t === -1 || t === -2 || t === -4 || t === -9) s.pierce = 0
   }
 }
 function weave(s, dt) {
@@ -12552,8 +13032,8 @@ function arcadeImpact(z, s) {
       })
     }
     circleFX(z.x, z.y - 9, 25, c, 0.19)
-  } else if (s.tier === -4) {
-    field(-4, z.x, z.y, atan2(s.vy, s.vx), c, n, effect, element)
+  } else if (s.tier === -4 || s.tier === -9) {
+    field(s.tier, z.x, z.y, atan2(s.vy, s.vx), c, n, effect, element)
   }
 }
 // Persistent effects are simulated only by the host. Each holds just one
@@ -12570,7 +13050,7 @@ function field(t, x, y, a, c, n, effect, element) {
     element,
     age: 0,
     pulses: 0,
-    life: t === -5 ? 0.68 : t === -4 ? 0.82 : 0.76,
+    life: t === -11 ? 1.02 : t === -10 ? 0.65 : t === -9 ? 0.61 : t === -5 ? 0.68 : t === -4 ? 0.82 : 0.76,
   }
   ;(G.fields ??= []).push(f)
 }
@@ -12585,10 +13065,61 @@ function inStars(x, y, angle, r) {
   }
   return true
 }
+// Each pattern uses just one short-lived field, including all five comets.
+// Both the reticle and the impact use these exact coordinates.
+function cometSite(f, k) {
+  const a = f.a + (k * TAU) / 4,
+    r = k ? 52 : 0
+  return { x: clamp(f.x + r * cos(a), 5, W - 5), y: clamp(f.y + r * sin(a), 30, H - 5) }
+}
+function stepStorm(f) {
+  const echo = f.t === -9,
+    cross = f.t === -10
+  const limit = echo ? 2 : cross ? 8 : 5
+  G.hitEffect = f.effect
+  while (
+    f.pulses < limit &&
+    f.age >= (echo ? 0.13 + 0.24 * f.pulses : cross ? 0.07 * f.pulses : 0.19 + 0.143 * f.pulses)
+  ) {
+    const k = f.pulses++,
+      pos = echo || cross ? f : cometSite(f, k)
+    const a = f.a + k * 0.07 * 3.6,
+      u = cos(a),
+      v = sin(a)
+    if (!cross) burst(pos.x, pos.y - 7, f.c, busyScreen ? 4 : 11, 108)
+    for (const z of G.zs) {
+      if (z.hp <= 0) continue
+      const dx = z.x - pos.x,
+        dy = z.y - pos.y
+      if (cross) {
+        const along = abs(dx * u + dy * v),
+          across = abs(dy * u - dx * v)
+        if (max(along, across) > 101 + z.r || min(along, across) > 10 + z.r) continue
+        // Give distant targets the full first hit, cap the center at 100%.
+        const struck = (f.struck ??= new WeakSet())
+        damage(z, f.n * (struck.has(z) ? 0.09 : 0.37))
+        struck.add(z)
+      } else if (echo) {
+        if (hypot(dx, dy) > (k ? 73 : 46) + z.r) continue
+        z.slow = max(z.slow || 0, 0.95)
+        damage(z, f.n * 0.23)
+      } else {
+        if (hypot(dx, dy) > (k ? 44 : 50) + z.r) continue
+        damage(z, f.n * (k ? 0.38 : 1))
+      }
+      if (f.element === 18) z.slow = max(z.slow || 0, 0.7)
+    }
+  }
+  G.hitEffect = undefined
+}
 function stepFields(dt) {
   if (!G.fields?.length) return
   for (const f of G.fields) {
     f.age += dt
+    if (f.t <= -9) {
+      stepStorm(f)
+      continue
+    }
     const fault = f.t === -5,
       stars = f.t === -6
     const period = fault ? 0.069 : stars ? 0.152 : 0.18
@@ -12636,6 +13167,40 @@ function stepFields(dt) {
 function arcadeSprite(t, c) {
   const deep = '#32234d',
     gold = '#ffb43c'
+  if (t === -8) {
+    poly(c, 8, -7, 13, -14, 24, -15, 17, -9, 16, -4, 24, 2, 12, 1)
+    poly(deep, 8, -7, 14, -11, 19, -13, 14, -7, 17, -1, 10, -3)
+    star(20, -6, 4, white)
+  }
+  if (t === -9) {
+    for (let j = 0; j < 3; j++) {
+      const x = 10 + 5 * j
+      box(x, -9 - j, 5, 9 + j, deep)
+      box(x + 1, -9 - j, 2, 8 + j, c)
+      box(x + 1, -7 - j, 2, 2, white)
+    }
+    box(6, -6, 19, 2, '#874cfc')
+    star(24, -6, 3, white)
+  }
+  if (t === -10) {
+    box(8, -7, 13, 5, deep)
+    for (let y of [-12, -3]) {
+      box(11, y, 15, 5, gold)
+      box(14, y + 1, 11, 2, white)
+    }
+    star(18, -5, 7, c)
+    star(18, -5, 3, white)
+  }
+  if (t === -11) {
+    for (let j = 2; j >= 0; j--) {
+      const x = 7 + j * 6
+      poly(c, x, 0, x + 3, -14 - j, x + 8, -16, x + 6, -1)
+      line(x + 4, -11, x + 6, -14, white, 2)
+    }
+    box(6, -6, 19, 6, deep)
+    box(7, -5, 17, 2, gold)
+    star(21, -4, 4, white)
+  }
   if (t === -1) {
     box(8, -8, 15, 8, '#9a336c')
     box(9, -8, 10, 5, c)
@@ -12707,7 +13272,20 @@ function arcadeSprite(t, c) {
 function drawArcadeShot(s, x, y) {
   const c = s.skin && !s.element ? chroma(s.skin) : s.c,
     t = s.tier
-  if (t === -1) {
+  if (t === -8) {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(atan2(s.vy, s.vx))
+    poly(c + '78', -20, -24, 1, -14, 9, 0, 1, 14, -20, 24, -5, 0)
+    poly(c, -15, -23, 4, -13, 10, 0, 4, 13, -15, 23, -1, 11, 2, 0, -1, -11)
+    line(8, 0, 2, -14, white, 2)
+    line(8, 0, 2, 14, white, 2)
+    star(7, 0, 4, white)
+    ctx.restore()
+  } else if (t === -9) {
+    for (let j = 0; j < 3; j++) ring(x - j * s.vx * 0.018, y - j * s.vy * 0.018, 7 - j, c, 1, 2)
+    star(x, y, 5, white)
+  } else if (t === -1) {
     oval(x, y, 7, 7, c + '62')
     ring(x, y, 6, c, 1, 2)
     box(x - 3, y - 4, 3, 2, white)
@@ -12749,7 +13327,54 @@ function drawField(b) {
     age = b.life - b.l
   ctx.save()
   ctx.globalAlpha *= clamp(b.l * 7, 0, 1)
-  if (kind === -4) {
+  if (kind === -9) {
+    for (let j = 0; j < 2; j++) {
+      const k = (age - j * 0.24) / 0.35
+      if (k < 0 || k >= 1) continue
+      const r = (j ? 73 : 46) * min(1, k * 2.6)
+      largeRing(x, y, r, c, 4)
+      largeRing(x, y, r * 0.85, white)
+      if (!reducedFX)
+        for (let i = 0; i < 8; i++) star(x + r * cos((i * TAU) / 8), y + r * sin((i * TAU) / 8), 3, white)
+    }
+  } else if (kind === -10) {
+    ctx.translate(x, y)
+    ctx.rotate(a + age * 3.6)
+    for (let j = 0; j < 4; j++) {
+      ctx.rotate(TAU / 4)
+      box(0, -9, 101, 18, c + '54')
+      box(0, -3, 101, 6, c)
+      box(0, -1, 101, 2, white)
+      star(96, 0, 6, white)
+    }
+    ring(0, 0, 15, white, 1, 2)
+    star(0, 0, 9, sun)
+  } else if (kind === -11) {
+    for (let k = 0; k < 5; k++) {
+      const pos = cometSite(b, k),
+        u = pos.x,
+        v = pos.y,
+        t = age - 0.143 * k
+      if (t < 0 || t > 0.44) continue
+      if (t < 0.19) {
+        const h = (1 - t / 0.19) * 142
+        largeRing(u, v, 20 + h * 0.14, c, 2, 0.53)
+        if (!reducedFX)
+          poly(c + 'aa', u - 10 - h * 0.26, v - h, u - 27 - h * 0.26, v - h - 74, u + 11 - h * 0.26, v - h)
+        oval(u - h * 0.26, v - h, 10, 10, c)
+        star(u - h * 0.26, v - h, 9, white)
+      } else {
+        const h = (t - 0.19) / 0.25
+        largeRing(u, v, (k ? 44 : 50) * h, c, 4 - h * 3)
+        star(u, v, 14 * (1 - h), white)
+        if (!reducedFX)
+          for (let j = 0; j < 6; j++) {
+            const a = (j * TAU) / 6
+            star(u + 32 * h * cos(a), v + 32 * h * sin(a), 4 - h * 3, sun)
+          }
+      }
+    }
+  } else if (kind === -4) {
     const u = -sin(a),
       v = cos(a)
     for (let sign of [-1, 1]) {
@@ -12841,7 +13466,7 @@ function aimAngle() {
 function flashPoint(unit, a, id) {
   const c = cos(a),
     v = sin(a)
-  if (id < 21) return { x: unit.x + c * 12, y: unit.y - 10 + v * 12 }
+  if (id < 18 || id === 20) return { x: unit.x + c * 12, y: unit.y - 10 + v * 12 }
   const dir = c < 0 ? -1 : 1
   return { x: unit.x + dir * (2 + 17 * abs(v) + 5 * v) + 24 * c, y: unit.y - 14 + 24 * v - 5 * abs(c) }
 }
@@ -12873,7 +13498,7 @@ function shoot(a) {
   let w = weapon(),
     t = shotPattern(p.tier),
     c = element ? heroes[element].color : tint(p.skin) || w.color,
-    n = w.power * p.damage
+    n = w.power * p.damage * (p.powerT > 0 ? 1 + (p.skills?.[11] || 0) * 0.08 : 1)
   faceDir(p, a)
   p.kick = 1
   p.gun = w.cd / (heroes[sel].base === 1 && t ? 1.12 : 1)
@@ -13762,13 +14387,17 @@ function trainingShop() {
   trainingPage(false, closeModal)
 }
 function trainingPage(stars, back) {
-  const levels = stars ? (saved.gear ??= [0, 0, 0]) : drills
+  const levels = stars ? (saved.gear = starLevels()) : drills
   const costs = stars ? [4, 8, 12, 16] : [2000, 11000, 56000]
   const parts = stars
     ? [
         ['Damage', 5, '% more damage', 'damage'],
         ['Max health', 5, ' more HP', 'health'],
         ['Starting coins', 10, ' extra coins at the start of each run', 'coin'],
+        ['Power surge', 8, '% more special damage', 'blast'],
+        ['Guard', 0.5, 's of extra protection when you use a special', 'armor'],
+        ['Second wind', 6, ' HP restored when you use a special', 'vamp'],
+        ['Overcharge', 8, '% more gun damage during a special', 'orb'],
       ]
     : [
         ['Footwork', 4, '% faster movement', 'speed'],
@@ -13853,7 +14482,6 @@ function trainingPage(stars, back) {
   $('learnStars').onclick = () => trainingPage(true, back)
   $(stars ? 'okGear' : 'trainDone').onclick = back
   if (stars) $('starQuests').onclick = records
-  const refresh = () => trainingPage(stars, back)
   document.querySelectorAll('#trainingPanel .lessonRow').forEach((row, i) => {
     const symbol = parts[i][3]
     row.querySelector('.skillArt').append(symbol === 'coin' ? drawIcon('coin') : perkArt(symbol))
@@ -13861,6 +14489,11 @@ function trainingPage(stars, back) {
       cost = costs[levels[i]]
     btn.onclick = () => {
       if (!btn.isConnected || btn.disabled || cost == null || cost !== costs[levels[i]]) return
+      const top = $('modal').scrollTop
+      const refresh = () => {
+        trainingPage(stars, back)
+        $('modal').scrollTop = top
+      }
       const complete = () => {
         levels[i]++
         save()
@@ -14438,6 +15071,8 @@ function start(training = false, duration = 1000) {
   p.hp = p.maxhp
   p.speed += drills[0] * 4.2
   setupPlayers()
+  // Assign after setup so no teammate inherits the host's training.
+  if (!party?.duel) p.skills = runSkills()
   hud()
   if (party?.duel) {
     duelHud()
@@ -15025,7 +15660,7 @@ function stepItems(dt) {
       }
     } else
       for (let z of G.zs)
-        if (z.hp > 0 && near(z, s, z.r + 4) && !s.hit.includes(z)) {
+        if (z.hp > 0 && near(z, s, z.r + (s.tier === -8 ? 20 : 4)) && !s.hit.includes(z)) {
           G.hitEffect = s.effect
           impact(z, s)
           s.hit.push(z)
@@ -15346,6 +15981,10 @@ const shotSounds = {
   helix: [[384, 512, 350, 456, 252], 0.117, 'sine', 2260, 0.079],
   fence: [[212, 318, 424, 636, 318], 0.177, 'triangle', 2440, 0.085],
   fault: [[262, 165, 124, 98, 73, 48], 0.228, 'triangle', 1070, 0.189],
+  crescent: [[395, 592, 790, 528, 264], 0.16, 'triangle', 2400, 0.074],
+  echoGun: [[293, 146, 370, 185, 293, 146], 0.24, 'sine', 1990, 0.102],
+  crossfire: [[330, 440, 660, 220, 110], 0.18, 'triangle', 2540, 0.093],
+  meteor: [[557, 330, 174, 110, 55, 44], 0.27, 'triangle', 1310, 0.151],
   loom: [[392, 494, 587, 784, 988, 587], 0.227, 'sine', 3300, 0.064],
   tier1: [[390, 258, 198, 138], 0.105, 'triangle', 2170, 0.094],
   tier2: [[239, 154, 103, 77], 0.158, 'square', 1390, 0.22],
@@ -15829,6 +16468,8 @@ function render() {
   const lights = dark ? lamps() : null
   const mask = dark ? drawBlackout(lights) : null
   if (G.night === 'bloodmoon') drawBloodmoon()
+  const casters = [p, ...G.friends].filter((q) => q.id >= 18 && q.powerT > 0)
+  horizon(casters[0])
   for (let q of [p, ...G.friends]) drawTalent(q)
   for (let h of G.danger) {
     let { x, y, r, t } = h,
@@ -18674,6 +19315,13 @@ function applyGear(q, input) {
   circleFX(q.x, q.y, 35, sun)
 }
 /* SIM END */
+// The first three slots are unchanged for pre-8.6 accounts.
+function starLevels() {
+  return Array.from({ length: 7 }, (_, i) => clamp(floor(Number(saved.gear?.[i]) || 0), 0, 4))
+}
+function runSkills() {
+  return [...drills.slice(0, 5), ...starLevels()]
+}
 function setupPlayers() {
   Object.assign(p, {
     name: saved.name,
@@ -18771,7 +19419,7 @@ function stepFriends(dt) {
       q.lastDash = i.dash
       if (q.dashWait <= 0) {
         q.dash = 0.17
-        q.inv = 0.31
+        q.inv = max(q.inv, 0.31)
         q.dx = x || (!y ? q.dir : 0)
         q.dy = y
         q.dashWait = 2.45 - 0.15 * (q.skills?.[4] || 0)
@@ -18964,7 +19612,7 @@ function partyPacket(squad) {
   const input = {
     ...squad.input,
     order: squad.order,
-    skills: [...drills.slice(0, 5), ...(saved.gear || [0, 0, 0])],
+    skills: runSkills(),
   }
   if (squad.dedicated) {
     input.codec = 1
@@ -19399,6 +20047,12 @@ function applyFrame(f, arrived = performance.now()) {
   }
   for (let q of f.people) {
     let prev = q.slot === me.slot ? p : G.friends.find((r) => r.slot === q.slot)
+    // The renderer can advance an ability between network samples. Discard
+    // its previous clock on a new cast or when the authoritative effect ends.
+    q.visualAge =
+      q.powerT > 0 && prev?.powerT > 0 && prev.nextPower === q.nextPower
+        ? clamp(prev.visualAge ?? q.powerAge, q.powerAge - 0.05, q.powerAge + 0.07)
+        : q.powerAge
     if (q === me) {
       if (predict && q.hp > 0 === p.hp > 0) reconcileGuest(q)
     } else if (sameArena && prev && prev.hp > 0 === q.hp > 0 && (!party.duel || predict)) {
@@ -19610,6 +20264,10 @@ function tweenParty(dt) {
   }
   if (serverLeader() && scene === 'rest') rest(dt)
   if (scene === 'play') {
+    for (const q of [p, ...G.friends])
+      if (q.powerT > 0) {
+        q.visualAge = min(q.powerAge + 0.1, q.powerAge + q.powerT, (q.visualAge ?? q.powerAge) + dt)
+      }
     playHorde(G.zs, party.frameTiming, prev || performance.now(), dt)
     for (const drop of G.drops) drop.age += dt
   }
@@ -22155,7 +22813,7 @@ let ride = 0,
 function transit(text, duration = 750) {
   const id = ++ride,
     el = $('transit'),
-    runner = surface(64, 60)
+    runner = surface(272, 176)
   rideUntil = performance.now() + duration
   if (duration < 120) {
     el.hidden = true
@@ -22177,8 +22835,11 @@ function transit(text, duration = 750) {
     }
     const old = ctx
     target(runner)
-    ctx.clearRect(0, 0, 64, 60)
-    hero(sel, 32, 55, 1.2, performance.now() / 620, 1, true, 0.14)
+    ctx.clearRect(0, 0, runner.width, runner.height)
+    const outfit = account()
+    if (!reducedFX && outfit.aura) drawAura(outfit.aura, runner.width / 2, 124, 1.2, time)
+    hero(sel, runner.width / 2, 124, 1.2, performance.now() / 620, 1, true, 0.14)
+    if (outfit.hat) drawHat(outfit.hat, runner.width / 2, 123, 1.2, time, sel)
     ctx = old
     requestAnimationFrame(go)
   }
@@ -23748,7 +24409,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v8.5.0 · ' +
+    'v8.6.0 · ' +
     (inRoom && party.dedicated ? 'Server match · ' : '') +
     transport +
     ping +

@@ -1,4 +1,4 @@
-# Deadshift 8.5.0
+# Deadshift 8.6.0
 
 A pixel-art survival game for keyboard, mouse and touch. Pick one of 23 characters and fight through six maps. Explore the rooftop with friends, spend trophies on permanent upgrades and reach wave 50 to unlock the toughest mode.
 
@@ -7,6 +7,15 @@ A pixel-art survival game for keyboard, mouse and touch. Pick one of 23 characte
 - **Solo** — Extract the ZIP and open `index.html`. Pick a character, enter a nickname and choose **Enter Lobby**. Walk with WASD or the arrow keys, tap the ground, or drag on the screen. Press **Play** and choose a difficulty. Your first solo run starts with a short combat lesson. You can skip either tutorial or replay it from **?**.
 - **Parties** — Everyone opens the same online game address. In **Parties**, one person creates a named room. Friends find that name, join, and wait for the host to start. Each person uses their own device or browser profile. The downloaded HTML file and GitHub Pages support solo play. Use the running Node game for multiplayer.
 - **Rewards** — Visit **Characters** for new abilities. Walk up to **Inventory**, **Shop** or **Parties** on the rooftop. Press **E** near a door or counter, or tap a sign. Each stand has a different purpose. **Inventory** previews your outfit and lets you equip cosmetics. Trophies stay with you after a loss.
+
+## New in 8.6.0
+
+- The loading screen has room for full auras, hats and running animations. Rime has a crystal fan and a rotating snowflake. Pyro, previously called Pyre, has a living flame crown and a fire trail. Players who own either character keep the unlock.
+- Every special starts with a damaging pulse around you. Rime sweeps a wider ice wall across the map. Pyro sends out larger dragons. Seraph ends Ascension with a strike against the entire horde and heals the team. Shade slows every zombie during Shadow Hunt. Solar pulls enemies into the beam before the galaxies collide.
+- Open **Settings** and choose **Reduce effects** for lighter visuals. The damage stays the same. In a party, one full-screen background plays at a time so the attacks stay visible.
+- Tap the star in the lobby or visit **Training → Star upgrades**. Each new skill has four levels, costing 4, 8, 12 and 16 stars. **Power surge** increases special damage by 8% per level. **Guard** gives you half a second of protection per level when you cast. **Second wind** heals 6 HP per level when you cast. **Overcharge** increases gun damage by 8% per level during a special. These upgrades apply in solo and co-op survival.
+- Spend run coins on **Crescent** (425) to cut a wide path through a group, **Echo Chamber** (1,200) to slow enemies with two shock waves, **Crossfire** (5,500) to sweep a target with rotating beams and **Meteor Shower** (25,200) to call down five comets. The endless upgrade path continues after Meteor Shower.
+- Update the client and server files together. Keep the existing database connection. This release uses the same account records and requires no database migration.
 
 ## New in 8.5.0
 
@@ -69,7 +78,7 @@ Play on the same game address, in the same browser, outside private browsing. De
 | Fault Line | 4,000 | Seven crystal spikes erupt in a row along the ground. |
 | Star Loom | 24,000 | A spinning triangle of stars slows and damages the group inside. |
 
-These guns appear between existing upgrades. Twin Pulse is still the first purchase. Star Loom comes after Polar Star 1 and before Vortex 2.
+These guns appear between existing upgrades. Twin Pulse is still the first purchase. Star Loom and Meteor Shower come after Polar Star 1 and before Vortex 2.
 
 ## Special waves
 
@@ -83,7 +92,7 @@ Wave 4 brings either Blackout or Bloodmoon. They alternate every four to six wav
 Go to **Characters** in the lobby or look on page 7 of the character selector.
 
 - **Rime** costs 10,000,000 🏆. Blue shards slow zombies. Icefall freezes the horde on its way across the map and shatters frozen targets on the way back.
-- **Pyre** costs 10,000,000 🏆. Red shots leave trails of fire. Firestorm sends two fire dragons spiraling around you, then they explode.
+- **Pyro** costs 10,000,000 🏆. Red shots leave trails of fire. Firestorm sends two fire dragons spiraling around you, then they explode.
 - **Seraph** costs 25,000,000 🏆. Ascension revives downed teammates at half health, heals the squad and calls down pillars of light for eight seconds. The character's wings and golden aura stay visible even with other cosmetics equipped.
 
 All three themes add a skin, a kill effect, a pet, a hat and an aura to the regular collection. Any character can equip them. Unlocking a character and collecting its matching cosmetics are separate.
@@ -200,7 +209,7 @@ GitHub Pages only serves static files. The same repository can power a separate 
 
 ## Checking multiplayer performance
 
-- Everyone should open the same Render address and see **v8.5.0** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
+- Everyone should open the same Render address and see **v8.6.0** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
 - During a match, open **Pause → Settings**. **Live movement** means the separate connection for player positions is working. **Movement via HTTP** means the server is still checking movements using the backup connection. **Standard movement** can appear briefly while connecting or on the browser-only preview.
 - **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"dedicated":true`, `"version":"8.5.0"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
 - The Node server runs up to 60 simulation steps per second and targets 30 world updates per second during combat. Movement has its own connection. The server sends changes between regular full updates and skips stale frames if a connection is congested. Internet delays and heavy server load can still affect the timing of hits and movement. The private download page offers a browser preview using the older HTTP relay. Use the Render deployment for server matches.
@@ -231,7 +240,7 @@ Use the gear icon in the main lobby or **Pause → Settings** during a run. The 
 - Clear all zombies to finish a wave. Set up your defenses before pressing **Start wave**. Enable **Auto-start** to run a six-second countdown after each clear. The timer pauses while you place a defense. Every fifth clear also gives you a map choice. Use **Lobby** during a match to return.
 - Watch for optional challenges starting in wave 2. You can collect stars, power up a station, rescue a medic, dash through a gate, lure zombies or take down a marked target. They earn bonus coins and a short boost. Missing one does not cost you the wave.
 - **Special abilities** stay at 0% for 15 seconds after use. Kills, shots and bonuses only count again when the cooldown ends.
-- **Late upgrades** cycle through seven patterns, with Star Loom at the end of the first cycle. Afterimage sends discs back through a crowd, Fireflies curves toward enemies, Pinball bounces around the arena and Polar Star casts eight freezing rays.
+- **Late upgrades** cycle through seven patterns, with Star Loom and Meteor Shower at the end of the first cycle. Afterimage sends discs back through a crowd, Fireflies curves toward enemies, Pinball bounces around the arena and Polar Star casts eight freezing rays.
 - **Defenses** — Visit the Shop and open the Defenses stand. Drag any owned defense picture into one of your three slots. Or tap an item and then tap a slot. Already equipped items swap places. There are 24 options. Owning a blueprint unlocks it permanently. Spend run coins to place it in a match.
 - **Training** — Each skill has three levels. Each level adds 4% walking speed, 5% more special charge per kill, 3 more HP after a wave, 8% more defense HP or a 0.15 second shorter dash cooldown, depending on which skill you choose. Your training applies to you in solo and party matches.
 - **Crates** use your current trophy balance. Select a crate to see its cost and chances. Tap **Open** to spend that amount and unlock one new cosmetic. Tap **Done** to return to the same crate. You can open it again whenever you have enough trophies. Every crate draws from the same 102 items. Names and artwork stay hidden until you collect them.

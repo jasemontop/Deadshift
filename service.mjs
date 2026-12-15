@@ -1052,7 +1052,7 @@ export async function handle(db, b, link = null) {
         !!rot,
       ]
     }
-    if (Array.isArray(input.skills) && input.skills.length === 8)
+    if (Array.isArray(input.skills) && [8, 12].includes(input.skills.length))
       safe.skills = input.skills.map((v, i) => bound(v, 0, i < 5 ? 3 : 4))
     safe.seq = bound(input.seq, 0, Number.MAX_SAFE_INTEGER)
     safe.compact = input.codec === 1

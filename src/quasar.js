@@ -15,7 +15,7 @@ function galaxyPulse(d) {
     if (!p.nova) {
       p.nova = true
       for (const s of G.shots) if (s.enemy) s.life = 0
-      explode(x, y, hypot(W, H) * 0.55, 320 * d, '#a977ff')
+      explode(x, y, hypot(W, H) * 0.55, 390 * d, '#a977ff')
       shock(x, y, 130, '#77fcff')
       G.shake = 4
       fx('boom')
@@ -29,8 +29,14 @@ function galaxyPulse(d) {
     const dx = z.x - x,
       dy = z.y - y
     const k = clamp((dx * v.x + dy * v.y) / length, -1, 1)
-    const core = min(hypot(dx - v.x, dy - v.y), hypot(dx + v.x, dy + v.y)) < z.r + 52
-    if (!core && hypot(dx - v.x * k, dy - v.y * k) > z.r + 15) continue
+    // A gentle pull toward the beam, with stronger gravity just before collision.
+    if (!z.boss) {
+      const pull = t > 4.45 ? 0.069 : 0.038
+      z.x += clamp((v.x * k - dx) * pull, -6, 6)
+      z.y += clamp((v.y * k - dy) * pull, -6, 6)
+    }
+    const core = min(hypot(dx - v.x, dy - v.y), hypot(dx + v.x, dy + v.y)) < z.r + 65
+    if (!core && hypot(dx - v.x * k, dy - v.y * k) > z.r + 21) continue
     z.slow = max(z.slow || 0, 0.8)
     damage(z, (core ? 79 : 46) * d)
   }
@@ -96,8 +102,9 @@ function quasarPose(x, y, s, dir, angle, kick, tier, skin, id) {
   const k = tier ? 1.08 : 1.16,
     ox = 2 + abs(v) * 17 - kick * c,
     oy = -14 - kick * v
-  const trim = shadow ? '#ffffff' : '#a68afe',
-    fill = shadow ? '#000000' : '#2f236d'
+  const element = id === 18 || id === 19
+  const trim = element ? heroes[id].light : shadow ? '#ffffff' : '#a68afe',
+    fill = element ? heroes[id].dark : shadow ? '#000000' : '#2f236d'
   ctx.save()
   ctx.translate(screenPixel(x), screenPixel(y))
   ctx.scale(s * dir, s)
@@ -129,16 +136,16 @@ function quasarPose(x, y, s, dir, angle, kick, tier, skin, id) {
   ctx.restore()
   for (const [u, w, side] of hands) {
     oval(u, w, 3.4, 3, trim)
-    oval(u, w, 2.4, 2, shadow ? '#000000' : '#7553e1')
-    if (!shadow) box(u - 1, w - 1, 3, 1, side === 1 ? '#85ffff' : '#ffb1fa')
+    oval(u, w, 2.4, 2, element ? heroes[id].color : shadow ? '#000000' : '#7553e1')
+    if (!shadow) box(u - 1, w - 1, 3, 1, element ? white : side === 1 ? '#85ffff' : '#ffb1fa')
   }
   ctx.restore()
 }
 const nebulaFrames = []
 function quasarAura(x, y, s, t) {
   const f = floor(t * 24) % 96
-  const disk = (nebulaFrames[f] ??= make(196, 122, () => {
-    ctx.translate(98, 61)
+  const disk = (nebulaFrames[f] ??= make(212, 136, () => {
+    ctx.translate(106, 68)
     const a = (f * TAU) / 96
     glow(0, 0, 61, '#6839ffca')
     for (let arm = 0; arm < 3; arm++) {
@@ -166,7 +173,7 @@ function quasarAura(x, y, s, t) {
       } else star(X, Y, 1, i % 3 ? '#a8ffff' : '#f9cbff')
     }
   }))
-  blit(disk, x - 98 * s, y - 61 * s, s)
+  blit(disk, x - 106 * s, y - 68 * s, s)
 }
 const quasarAtlas = new Map()
 function starDisk(x, y, s, t, style) {
@@ -238,7 +245,7 @@ function drawGalaxies(q, t) {
     for (let i = 0; i < 14; i++)
       star(r * (2 * ((i / 14 + t * 0.75) % 1) - 1), sin(i + t * 6) * 10, 2, white)
     ctx.restore()
-    const s = min(1, t * 3) * (1 + 0.09 * sin(t * 6))
+    const s = min(reducedFX ? 1 : 1.3, t * 3) * (1 + 0.09 * sin(t * 6))
     starDisk(x + v.x, y + v.y, s, t, 1)
     starDisk(x - v.x, y - v.y, s, t, 2)
   } else {

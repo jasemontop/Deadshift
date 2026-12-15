@@ -1,5 +1,4 @@
-// Elemental spirits are floating crystals and living fire. The sprite cache
-// holds eight poses and a blink for each one. Cosmetic hats use y = -34.
+// Animated elementals share the same hand anchors as Solar and Shade.
 function shard(x, y, h, w, lean = 0) {
   const tip = x + lean
   poly('#173ec7', x - w, y - h * 0.19, tip, y - h, x + w, y - h * 0.28, x + w * 0.55, y, x - w * 0.65, y)
@@ -95,43 +94,84 @@ function pinions(x, y, scale, t, frost = false) {
     ctx.restore()
   }
 }
+function elementalBody(id, f, run, blink) {
+  return sprite('element' + [id, f, +run, +blink], 60, 62, () => {
+    const ice = id === 18,
+      phase = (f * TAU) / 8
+    const [rim, light, mid, base, low, dark] = ice
+      ? ['#e5ffff', '#83fcff', '#31c6ff', '#167bff', '#153ec7', '#101e75']
+      : ['#fff9af', '#ffca34', '#ff6422', '#f1261e', '#b30834', '#650829']
+    for (const side of [-1, 1]) {
+      const stride = run ? round(sin(phase) * side * 4) : 0
+      const lift = run ? max(0, round(cos(phase) * side * 4)) : 0
+      const x = 5 * side + stride
+      line(5 * side - 3, -14, x - 3, -8 - lift, low, 7)
+      box(x - 3, -10 - lift, 6, 8, base)
+      box(x - 2, -8 - lift, 3, 5, mid)
+      box(x - 3, -5 - lift, 9, 4, low)
+      box(x - 2, -5 - lift, 7, 2, base)
+      box(x, -5 - lift, 4, 1, light)
+    }
+    poly(low, -11, -20, 0, -25, 11, -20, 7, -9, 0, -7, -7, -9)
+    poly(mid, -10, -19, 0, -23, 10, -19, 5, -11, -3, -11)
+    poly(base, -10, -18, -1, -14, 9, -19, 4, -10, -5, -10)
+    for (const d of [-1, 1]) {
+      line(9 * d, -19, 0, -12, light, 2)
+      line(7 * d, -19, 0, -14, rim)
+    }
+    if (!ice) {
+      for (let j = -2; j <= 2; j++) {
+        const h = 11 + round(sin(phase + 2 * j) * 4) + (2 - abs(j)) * 3
+        flame(j * 5, -34, h, 5, phase + j)
+      }
+    } else {
+      for (const d of [-1, 1]) shard(10 * d, -34, 14, 4, d * 5)
+      shard(-2, -36, 15, 5, 2)
+    }
+    // A single faceted head with a deep inset face and luminous eyes.
+    poly(low, -14, -27, -13, -37, -6, -43, 6, -43, 14, -36, 14, -26, 9, -20, 0, -18, -8, -20)
+    poly(mid, -14, -29, -12, -37, -6, -43, 6, -43, 14, -36, 12, -27, 7, -21, -6, -21)
+    poly(light, -13, -35, -6, -43, 5, -43, 12, -37, 2, -34)
+    poly(base, -12, -33, -5, -39, 3, -34, 8, -38, 14, -34, 11, -26, 5, -21, -5, -22)
+    poly(low, -11, -33, -6, -35, 1, -31, 9, -35, 13, -32, 11, -25, 4, -21, -5, -22, -11, -27)
+    poly(dark, -9, -31, -3, -31, 1, -29, 8, -32, 12, -31, 10, -25, 4, -22, -4, -23, -9, -26)
+    line(-12, -36, -6, -42, rim, 2)
+    line(6, -42, 11, -37, rim)
+    line(-8, -24, -3, -21, light)
+    line(6, -22, 10, -25, mid)
+    for (const d of [-1, 1]) {
+      ctx.save()
+      ctx.translate(1, -28)
+      ctx.scale(d, 1)
+      if (blink) line(2, 1, 9, -1, light)
+      else {
+        poly(mid, 1, -1, 11, -5, 9, 1, 5, 4, 2, 3)
+        poly(light, 1, 0, 10, -4, 8, 1, 5, 3, 2, 2)
+        poly(rim, 2, 0, 9, -3, 7, 1, 4, 2)
+        box(5, -1, 2, 3, white)
+        line(1, -2, 9, -6, light)
+      }
+      ctx.restore()
+    }
+    if (ice) {
+      poly(rim, -2, -38, 1, -41, 4, -38, 1, -32)
+      line(0, -37, 1, -34, mid)
+      star(-8, -39, 2, white)
+    } else {
+      poly(low, -4, -42, 2, -38, 7, -41, 5, -37, 1, -32)
+      line(1, -41, -1, -38, rim)
+      line(-1, -38, 2, -37, light)
+      line(2, -37, 1, -34, rim)
+      line(-13, -32, -11, -28, light)
+    }
+  })
+}
 function spiritBody(id, f, run, blink) {
+  if (id !== 20) return elementalBody(id, f, run, blink)
   return sprite('spirit' + [id, f, +run, +blink], 56, 58, () => {
     const t = (f * TAU) / 8,
       b = round(sin(t) * 2)
-    if (id === 18) {
-      for (const side of [-1, 1]) {
-        shard(side * 14, -10 + b, 16, 4, side * 4)
-        shard(side * 10, -3 - b, 8, 3, side * 3)
-      }
-      poly('#142980', -13, -18, -12, -29, -5, -36, 5, -36, 13, -28, 13, -16, 8, -8, 1, -1, -8, -7)
-      poly('#4073fa', -12, -18, -11, -28, -5, -35, 5, -35, 12, -28, 12, -16, 7, -9, 1, -3, -7, -9)
-      poly('#8ceeff', -11, -28, -5, -35, 6, -35, 12, -28, 2, -24)
-      poly('#2fc5ff', -11, -28, 1, -25, 1, -4, -7, -9, -12, -18)
-      poly('#1686fa', -11, -27, 1, -15, 1, -4, -7, -9)
-      poly('#3146c5', 12, -25, 1, -14, 1, -4, 8, -11)
-      poly('#7ff8ff', -7, -10, 1, -4, 5, -13, 1, -10)
-      poly('#102e80', -10, -23, -5, -26, 9, -25, 11, -22, 9, -16, 4, -14, -6, -15, -10, -18)
-      line(-11, -27, -5, -34, white, 2)
-      line(6, -34, 11, -28, '#edffff')
-      line(-9, -13, -2, -8, '#b7ffff')
-      star(-6, -31, 3, white)
-      star(5, -12, 2, '#8ffcff')
-    } else if (id === 19) {
-      for (let k = -2; k <= 2; k++) {
-        const h = round(20 + 5 * cos(t + k * 2) + 11 * (1 - abs(k) / 2))
-        flame(5 * k, -10, h, 5, t + k * 1.6)
-      }
-      oval(0, -18, 13, 12, '#b30636')
-      oval(0, -19, 13, 11, '#ef172e')
-      oval(-2, -20, 11, 10, '#ff4b24')
-      poly('#ffb236', -11, -21, -7, -30, -6, -25, 0, -31, 4, -25, 9, -28, 10, -20, -6, -16)
-      poly('#8b0927', -10, -21, -5, -26, 0, -23, 6, -27, 11, -23, 10, -16, 7, -13, -5, -13, -10, -16)
-      poly('#ff4a19', -9, -11, 2, -9, 11, -13, 8, -8, 2, -2, 0, -6, -6, -4)
-      line(-9, -13, -4, -10, '#ffca3a', 2)
-      for (let side of [-1, 1]) flame(side * 15, -7, 10 + side * b, 3, t + side)
-      star(6, -28, 2, '#fff398')
-    } else {
+    {
       // Seraph wears a pearl robe with a split gold hem.
       poly('#7761ac', -6, -16, 6, -16, 11, -4, 6, -4, 4, 0, 0, -2, -5, 0, -11, -4)
       poly('#fff1bf', -5, -15, 5, -15, 9, -5, 3, -2, 0, -5, -4, -2, -9, -4)
@@ -185,8 +225,8 @@ function spiritGlow(id, x, y, s, t) {
   if (!spiritFrames.has(key)) {
     spiritFrames.set(
       key,
-      make(108, 80, () => {
-        ctx.translate(54, 63)
+      make(124, 94, () => {
+        ctx.translate(62, 72)
         const a = (f * TAU) / 32,
           c = heroes[id].color
         glow(0, -18, id === 20 ? 44 : 33, c + '8f')
@@ -202,26 +242,61 @@ function spiritGlow(id, x, y, s, t) {
           ring(0, -41 + 2 * sin(a), 13, '#fffbb2', 0.24, 2)
           star(10, -41 + 2 * sin(a), 3, white)
         } else if (id === 18) {
-          ring(0, -5, 19, '#73faffbb', 0.25)
+          glow(0, -24, 47, '#218fffbb')
+          ring(0, -23, 32, '#73faff9c')
+          ring(0, -3, 32, '#cafaffc5', 0.23)
+          // Splayed crystal fans and a rotating six-point snowflake.
+          for (let j = 0; j < 6; j++) {
+            ctx.save()
+            ctx.translate(0, -23)
+            ctx.rotate((j * TAU) / 6 + a)
+            line(0, -17, 0, -39, '#c5feff', 2)
+            for (const d of [-1, 1]) line(0, -26, d * 5, -31, '#99faff', 2)
+            star(0, -39, 3, white)
+            ctx.restore()
+          }
+          for (const d of [-1, 1]) {
+            for (let j = 0; j < 3; j++) {
+              const y = -17 + 8 * j + 2 * sin(a * 2 + j)
+              shard(d * (16 + 3 * j), y, 34 - 10 * j, 6, d * (12 + 4 * j))
+              star(d * (27 + 7 * j), y - 33 + 10 * j, 3, white)
+            }
+          }
           for (let j = 0; j < 5; j++) {
-            let k = a + (TAU * j) / 5
-            shard(19 * cos(k), -15 + sin(k) * 11, 8, 3, cos(k) * 2)
+            const k = a + (j * TAU) / 5
+            shard(32 * cos(k), -16 + sin(k) * 14, 9, 3, cos(k) * 4)
           }
         } else {
-          for (let j = -2; j <= 2; j++) flame(j * 7, -3, 18 + 7 * sin(a * 3 + j), 6, a * 2 + j)
+          glow(0, -24, 45, '#ff4000ca')
+          ring(0, -4, 30, '#ffbc56', 0.24, 2)
+          for (const d of [-1, 1]) {
+            for (let j = 0; j < 4; j++) {
+              const h = 31 - 4 * j + 6 * sin(a * 3 + j + d)
+              flame(d * (13 + j * 5), -17 + j * 5, h, 8 - j, a * 2 + j)
+            }
+            for (let j = 0; j < 27; j++) {
+              const k = a * 2 + j * 0.06 + (d === 1 ? 0 : Math.PI)
+              const x = 36 * cos(k),
+                y = -25 + 29 * sin(k) - x * 0.25
+              const r = 1 + floor(j / 7)
+              box(x - r, y - r, 2 * r, 2 * r, j < 19 ? '#ff4527' : '#ffb32d')
+              if (j >= 10) box(x - 1, y - 1, 2, 2, '#ffeb7d')
+              if (j === 26) star(x, y, 5, white)
+            }
+          }
         }
         for (let j = 0; j < 16; j++) {
           let k = a + j * 13.4,
             z = (j * 0.654 + f / 32) % 1
-          const u = (id === 20 ? 45 : 24) * sin(k),
-            v = 2 - z * 49
+          const u = (id === 20 ? 45 : 41) * sin(k),
+            v = 2 - z * 60
           if (j % 3 === 0) star(u, v, 1 + round(sin(a * 3 + j) * 0.6), white)
           else box(u, v, 2, 2, j % 2 ? c : heroes[id].light)
         }
       }),
     )
   }
-  blit(spiritFrames.get(key), x - 54 * s, y - 63 * s, s)
+  blit(spiritFrames.get(key), x - 62 * s, y - 72 * s, s)
 }
 // Ability geometry is derived from synchronized power age, so a full
 // arena of effects adds no particle lists to the network snapshots.
@@ -232,7 +307,7 @@ function iceFront(age) {
 }
 function dragon(q, side, t) {
   const a = side * Math.PI + q.powerDir * t * 3.45
-  const r = 28 + min(1, t * 0.92) * (96 + 37 * sin(t * 2.15 - 1.4))
+  const r = 28 + min(1, t * 0.92) * (126 + 46 * sin(t * 2.15 - 1.4))
   return { x: q.x + r * cos(a), y: q.y + r * sin(a) * 0.89 }
 }
 function beginSpiritPower() {
@@ -260,7 +335,7 @@ function spiritPulse(d) {
     const phase = a < 2.8 ? 1 : 2,
       x = iceFront(a)
     for (const z of G.zs) {
-      if (z.hp <= 0 || abs(z.x - x) > z.r + max(20, W * 0.018)) continue
+      if (z.hp <= 0 || abs(z.x - x) > z.r + max(30, W * 0.03)) continue
       z.iceHit ??= {}
       const stamp = 2 * p.iceCast + phase
       if (z.iceHit[key] === stamp) continue
@@ -286,11 +361,11 @@ function spiritPulse(d) {
         dragon(p, side, max(0, a - 0.28)),
         dragon(p, side, max(0, a - 0.42)),
       ]
-      for (const z of G.zs) if (z.hp > 0 && body.some((b) => near(z, b, z.r + 22))) damage(z, 46 * d)
+      for (const z of G.zs) if (z.hp > 0 && body.some((b) => near(z, b, z.r + 29))) damage(z, 53 * d)
       if (a > 6.05 && !p.nova) {
         for (let j = 0; j < 2; j++) {
           const m = dragon(p, j, a)
-          explode(m.x, m.y, 113, 190 * d, '#ff3925')
+          explode(m.x, m.y, 144, 225 * d, '#ff3925')
           shock(m.x, m.y, 76, '#ff742e')
         }
         G.shake = 3
@@ -300,6 +375,12 @@ function spiritPulse(d) {
     }
   } else {
     p.pulse = 0.49
+    if (a >= 6.93 && !p.nova) {
+      p.nova = true
+      for (const z of G.zs) if (z.hp > 0) damage(z, 168 * d)
+      for (const unit of new Set([G.host || p, ...G.friends])) heal(ceil(unit.maxhp * 0.13), unit)
+      fx('boom')
+    }
     const targets = []
     for (let i = 0; i < 3; i++) {
       let best = null
@@ -332,23 +413,23 @@ function spiritTalent(q, t) {
     const x = iceFront(t),
       side = t < 2.8 ? 1 : -1
     box(x - (side > 0 ? 65 : 0), 0, 65, H, '#418aff40')
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < (reducedFX ? 1 : busyScreen ? 2 : 4); k++) {
       const u = x - side * k * 22
       line(u, 0, u, H, k ? '#5cdeff99' : '#d6ffffac', 2)
       for (let y = 24; y <= H + 24; y += busyScreen ? 48 : 30) {
         let v = y + 11 * k,
           xx = u + sin(y * 0.62 + k + t * 4) * 9
-        const size = (k === 0 ? 41 : 25) + sin(t * 5 + y) * 11
+        const size = (k === 0 ? 60 : 33) + sin(t * 5 + y) * 11
         shard(xx, v, size, 10, side * 12)
         star(xx + side * 9, v - size + 2, 3, white)
       }
     }
   } else if (q.id === 19) {
     for (let side = 0; side < 2; side++) {
-      const n = busyScreen ? 13 : 22
+      const n = reducedFX ? 7 : busyScreen ? 13 : 22
       for (let j = n; j >= 0; j--) {
         const b = dragon(q, side, max(0, t - (0.52 * j) / n)),
-          r = 13 - (10 * j) / n
+          r = 17 - (13 * j) / n
         oval(b.x, b.y, r + 4, r + 4, '#c4173788')
         oval(b.x, b.y, r, r, '#ff4422')
         oval(b.x, b.y, r * 0.6, r * 0.6, '#ffb731')
@@ -357,6 +438,7 @@ function spiritTalent(q, t) {
           glow(b.x, b.y, 38, '#ff712aab')
           ctx.save()
           ctx.translate(round(b.x), round(b.y))
+          ctx.scale(1.3, 1.3)
           ctx.rotate(side * Math.PI + q.powerDir * (t * 3.45 + Math.PI / 2))
           for (const s of [-1, 1]) {
             ctx.save()
@@ -380,7 +462,7 @@ function spiritTalent(q, t) {
       const a = t * 1.25 + (i * TAU) / 12
       star(q.x + r * cos(a), q.y + 0.55 * r * sin(a), 3, sun)
     }
-    pinions(q.x, q.y - 26, 2.15, t * 4)
+    if (!reducedFX) pinions(q.x, q.y - 26, 2.15, t * 4)
     ring(q.x, q.y - 69 + sin(t * 3) * 4, 44, '#ffc744', 0.27, 3)
     ring(q.x, q.y - 70 + sin(t * 3) * 4, 41, '#fffee2', 0.27, 2)
   }
@@ -545,7 +627,7 @@ function spiritAura(id, a) {
     }
     for (let j = 0; j < 4; j++) ring(0, -19, 32 + j * 2, j % 2 ? '#ffc632ac' : '#ff2a1ac8', 0.86)
   } else {
-    for (let k = 0; k < 3; k++) pinions(0, -31 + k * 13, 1.32 - k * 0.19, a * 2 + k)
+    for (let k = 0; k < 4; k++) pinions(0, -31 + k * 13, 1.32 - k * 0.19, a * 2 + k)
     for (let r of [21, 32]) ring(0, -55 + sin(a * 3) * 2, r, '#ffdf6d', 0.24, 2)
     star(0, -57, 7, sun)
     star(0, -57, 4, white)

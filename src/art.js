@@ -931,7 +931,7 @@ function hero(
     if (!reducedFX) quasarAura(x, yy - 27 * s, s, time)
   } else if (id >= 18 && !reducedFX) spiritGlow(id, x, yy, s, time)
   stamp(person(id, f, run, blink), x, yy, s, dir)
-  if (id >= 21) return quasarPose(x, yy, s, dir, angle, kick, tier, skin, id)
+  if (id >= 18 && id !== 20) return quasarPose(x, yy, s, dir, angle, kick, tier, skin, id)
   if (skin && sets[skin - 1]) {
     const u = x + dir * 14 * s * cos(angle),
       v = yy + s * (14 * sin(angle) - 10)

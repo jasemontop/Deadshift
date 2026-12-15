@@ -110,13 +110,17 @@ function trainingShop() {
   trainingPage(false, closeModal)
 }
 function trainingPage(stars, back) {
-  const levels = stars ? (saved.gear ??= [0, 0, 0]) : drills
+  const levels = stars ? (saved.gear = starLevels()) : drills
   const costs = stars ? [4, 8, 12, 16] : [2000, 11000, 56000]
   const parts = stars
     ? [
         ['Damage', 5, '% more damage', 'damage'],
         ['Max health', 5, ' more HP', 'health'],
         ['Starting coins', 10, ' extra coins at the start of each run', 'coin'],
+        ['Power surge', 8, '% more special damage', 'blast'],
+        ['Guard', 0.5, 's of extra protection when you use a special', 'armor'],
+        ['Second wind', 6, ' HP restored when you use a special', 'vamp'],
+        ['Overcharge', 8, '% more gun damage during a special', 'orb'],
       ]
     : [
         ['Footwork', 4, '% faster movement', 'speed'],
@@ -201,7 +205,6 @@ function trainingPage(stars, back) {
   $('learnStars').onclick = () => trainingPage(true, back)
   $(stars ? 'okGear' : 'trainDone').onclick = back
   if (stars) $('starQuests').onclick = records
-  const refresh = () => trainingPage(stars, back)
   document.querySelectorAll('#trainingPanel .lessonRow').forEach((row, i) => {
     const symbol = parts[i][3]
     row.querySelector('.skillArt').append(symbol === 'coin' ? drawIcon('coin') : perkArt(symbol))
@@ -209,6 +212,11 @@ function trainingPage(stars, back) {
       cost = costs[levels[i]]
     btn.onclick = () => {
       if (!btn.isConnected || btn.disabled || cost == null || cost !== costs[levels[i]]) return
+      const top = $('modal').scrollTop
+      const refresh = () => {
+        trainingPage(stars, back)
+        $('modal').scrollTop = top
+      }
       const complete = () => {
         levels[i]++
         save()

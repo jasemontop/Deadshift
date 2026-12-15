@@ -153,6 +153,8 @@ function render() {
   const lights = dark ? lamps() : null
   const mask = dark ? drawBlackout(lights) : null
   if (G.night === 'bloodmoon') drawBloodmoon()
+  const casters = [p, ...G.friends].filter((q) => q.id >= 18 && q.powerT > 0)
+  horizon(casters[0])
   for (let q of [p, ...G.friends]) drawTalent(q)
   for (let h of G.danger) {
     let { x, y, r, t } = h,

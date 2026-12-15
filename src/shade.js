@@ -35,9 +35,9 @@ function shadeBody(f, run, blink) {
 const smokeFrames = []
 function shadeAura(x, y, s, t) {
   const f = floor(t * 18) % 48
-  const image = (smokeFrames[f] ??= make(194, 124, () => {
+  const image = (smokeFrames[f] ??= make(206, 146, () => {
     const a = (f * TAU) / 48
-    ctx.translate(97, 95)
+    ctx.translate(103, 101)
     glow(0, -25, 62, '#000000de')
     for (const side of [-1, 1]) {
       ctx.save()
@@ -95,12 +95,13 @@ function shadeAura(x, y, s, t) {
     ring(0, 0, 49 + 5 * sin(a * 3), '#000000', 0.2, 2)
     ring(0, 0, 57 + 4 * sin(a * 2), '#00000099', 0.2)
   }))
-  blit(image, x - 97 * s, y - 95 * s, s)
+  blit(image, x - 103 * s, y - 101 * s, s)
 }
 /* SIM START */
 function shadePulse(d) {
   p.pulse = 0.68
   p.trail = []
+  for (const z of G.zs) if (z.hp > 0) z.slow = max(z.slow || 0, 0.78)
   for (let i = 0; i < 3; i++) {
     let target
     for (const z of G.zs) {
@@ -111,9 +112,9 @@ function shadePulse(d) {
     const hit = { x: round(target.x), y: round(target.y) }
     p.trail.push(hit)
     for (const z of G.zs)
-      if (z.hp > 0 && near(z, hit, z.r + 57)) {
+      if (z.hp > 0 && near(z, hit, z.r + 73)) {
         z.slow = max(z.slow || 0, 1.25)
-        damage(z, 102 * d)
+        damage(z, 125 * d)
       }
     heal(2, p)
   }
@@ -127,7 +128,7 @@ function shadeStrike(q, t) {
     ctx.save()
     ctx.globalAlpha *= 1 - a * a
     oval(x, y, 56, 14, '#00000088')
-    ring(x, y, 28 + 32 * a, '#000000', 0.36, 2)
+    ring(x, y, 28 + 46 * a, '#000000', 0.36, 2)
     if (!reducedFX) {
       const side = hit.x > q.x ? 1 : -1
       stamp(shadeBody(1, false, false), x - 17 * side, y - 26 * a, 0.95, side)

@@ -25,7 +25,7 @@ function aimAngle() {
 function flashPoint(unit, a, id) {
   const c = cos(a),
     v = sin(a)
-  if (id < 21) return { x: unit.x + c * 12, y: unit.y - 10 + v * 12 }
+  if (id < 18 || id === 20) return { x: unit.x + c * 12, y: unit.y - 10 + v * 12 }
   const dir = c < 0 ? -1 : 1
   return { x: unit.x + dir * (2 + 17 * abs(v) + 5 * v) + 24 * c, y: unit.y - 14 + 24 * v - 5 * abs(c) }
 }
@@ -57,7 +57,7 @@ function shoot(a) {
   let w = weapon(),
     t = shotPattern(p.tier),
     c = element ? heroes[element].color : tint(p.skin) || w.color,
-    n = w.power * p.damage
+    n = w.power * p.damage * (p.powerT > 0 ? 1 + (p.skills?.[11] || 0) * 0.08 : 1)
   faceDir(p, a)
   p.kick = 1
   p.gun = w.cd / (heroes[sel].base === 1 && t ? 1.12 : 1)

@@ -51,9 +51,16 @@ function castSpecial() {
   if (sel === 7 || sel === 0)
     for (const z of G.zs) {
       z.freeze = p.powerT
-      if (sel === 0) damage(z, 26 * p.damage + G.wave * 3)
+      if (sel === 0) damage(z, (26 * p.damage + G.wave * 3) * (1 + 0.08 * (p.skills?.[8] || 0)))
     }
   if (sel === 8) heal(p.maxhp)
+  p.inv = max(0, p.inv || 0) + (p.skills?.[9] || 0) * 0.5
+  if (p.skills?.[10]) heal(6 * p.skills[10])
+  // Give support powers an offensive opening as well. One hit per cast.
+  const force = (1 + 0.08 * (p.skills?.[8] || 0)) * p.damage
+  for (const z of G.zs) {
+    if (z.hp > 0 && near(p, z, z.r + 92)) damage(z, (28 + 2 * G.wave) * force)
+  }
   if (sel === 12)
     for (let i = 0; i < 3; i++) {
       const a = (i * TAU) / 3
@@ -86,7 +93,7 @@ function pulseSpecial(dt) {
   p.powerT -= dt
   p.pulse -= dt
   let c = heroes[sel].color,
-    d = p.damage * (1 + 0.055 * G.wave)
+    d = p.damage * (1 + 0.055 * G.wave) * (1 + 0.08 * (p.skills?.[8] || 0))
   if (sel === 5) {
     for (let z of G.zs)
       if (!z.boss) {
@@ -273,8 +280,9 @@ function starBurst(b, c) {
 /* SIM END */
 function drawTalent(q) {
   if (!(q.powerT > 0)) return
-  let t = q.powerAge || 0,
+  let t = q.visualAge ?? q.powerAge ?? 0,
     c = heroes[q.id].color
+  castLight(q, t, c)
   if (q.id >= 18) return spiritTalent(q, t)
   if (q.id === 15) {
     for (let b of G.builds)

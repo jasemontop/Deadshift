@@ -146,9 +146,9 @@ const premium = [
     10000000,
   ],
   [
-    'Pyre',
+    'Pyro',
     'Firestorm',
-    'Twin fire dragons spiral out from you. Their burning trails hit groups and they explode at the end.',
+    'Twin dragons scorch a wide spiral, then explode. Their fire trails burn groups along the way.',
     '#ff4938',
     '#b30836',
     '#ffce60',
@@ -157,7 +157,7 @@ const premium = [
   [
     'Seraph',
     'Ascension',
-    'Raise fallen teammates and heal your squad. Pillars of light strike the strongest zombies for 8 seconds.',
+    'Revive and heal your squad. Light strikes the strongest zombies for 8 seconds, then hits the whole map.',
     '#ffe870',
     '#ca7eff',
     '#fffcef',
@@ -166,7 +166,7 @@ const premium = [
   [
     'Solar',
     'Galaxy Collision',
-    'Two galaxies spin across the map. Their beam slows and damages zombies. When the galaxies collide, they hit every zombie and clear enemy shots.',
+    'Two galaxies pull zombies into their beam. The collision hits every zombie and clears enemy shots.',
     '#9c87ff',
     '#482491',
     '#66ffff',
@@ -175,7 +175,7 @@ const premium = [
   [
     'Shade',
     'Shadow Hunt',
-    'Three shadows hunt the strongest groups for 7 seconds. Each strike slows the horde and heals you.',
+    'An eclipse slows the entire horde. Three shadows hunt groups for 7 seconds and heal you with each strike.',
     '#101010',
     '#000000',
     '#555555',
@@ -266,24 +266,13 @@ function chooseHero(i) {
 function portrait(id, scale = 1) {
   if (id >= 18) {
     const wide = scale > 1
-    const frame =
-      id >= 21 ? surface(wide ? 219 : 163, wide ? 136 : 100) : surface(wide ? 112 : 68, wide ? 70 : 58)
+    const frame = id >= 21 ? surface(214, 148) : surface(124, 96)
     frame.style.width = scale * (wide ? (id >= 21 ? 28 : 19) : 13) + 'rem'
     function paint() {
       const old = ctx
       target(frame)
       ctx.clearRect(0, 0, frame.width, frame.height)
-      hero(
-        id,
-        frame.width / 2,
-        frame.height - (id >= 21 ? (wide ? 34 : 25) : 6),
-        id >= 21 ? (wide ? 1.2 : 0.87) : wide ? 1.1 : 0.94,
-        time + id,
-        1,
-        false,
-        0.12,
-        0,
-      )
+      hero(id, frame.width / 2, id >= 21 ? 102 : 73, 1, time + id, 1, false, 0.12, 0)
       ctx = old
       if (wide)
         requestAnimationFrame(() => {

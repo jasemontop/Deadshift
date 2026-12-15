@@ -585,6 +585,13 @@ function applyGear(q, input) {
   circleFX(q.x, q.y, 35, sun)
 }
 /* SIM END */
+// The first three slots are unchanged for pre-8.6 accounts.
+function starLevels() {
+  return Array.from({ length: 7 }, (_, i) => clamp(floor(Number(saved.gear?.[i]) || 0), 0, 4))
+}
+function runSkills() {
+  return [...drills.slice(0, 5), ...starLevels()]
+}
 function setupPlayers() {
   Object.assign(p, {
     name: saved.name,
@@ -682,7 +689,7 @@ function stepFriends(dt) {
       q.lastDash = i.dash
       if (q.dashWait <= 0) {
         q.dash = 0.17
-        q.inv = 0.31
+        q.inv = max(q.inv, 0.31)
         q.dx = x || (!y ? q.dir : 0)
         q.dy = y
         q.dashWait = 2.45 - 0.15 * (q.skills?.[4] || 0)
@@ -875,7 +882,7 @@ function partyPacket(squad) {
   const input = {
     ...squad.input,
     order: squad.order,
-    skills: [...drills.slice(0, 5), ...(saved.gear || [0, 0, 0])],
+    skills: runSkills(),
   }
   if (squad.dedicated) {
     input.codec = 1
@@ -1310,6 +1317,12 @@ function applyFrame(f, arrived = performance.now()) {
   }
   for (let q of f.people) {
     let prev = q.slot === me.slot ? p : G.friends.find((r) => r.slot === q.slot)
+    // The renderer can advance an ability between network samples. Discard
+    // its previous clock on a new cast or when the authoritative effect ends.
+    q.visualAge =
+      q.powerT > 0 && prev?.powerT > 0 && prev.nextPower === q.nextPower
+        ? clamp(prev.visualAge ?? q.powerAge, q.powerAge - 0.05, q.powerAge + 0.07)
+        : q.powerAge
     if (q === me) {
       if (predict && q.hp > 0 === p.hp > 0) reconcileGuest(q)
     } else if (sameArena && prev && prev.hp > 0 === q.hp > 0 && (!party.duel || predict)) {
@@ -1521,6 +1534,10 @@ function tweenParty(dt) {
   }
   if (serverLeader() && scene === 'rest') rest(dt)
   if (scene === 'play') {
+    for (const q of [p, ...G.friends])
+      if (q.powerT > 0) {
+        q.visualAge = min(q.powerAge + 0.1, q.powerAge + q.powerT, (q.visualAge ?? q.powerAge) + dt)
+      }
     playHorde(G.zs, party.frameTiming, prev || performance.now(), dt)
     for (const drop of G.drops) drop.age += dt
   }

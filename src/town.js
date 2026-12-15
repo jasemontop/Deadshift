@@ -858,7 +858,7 @@ let ride = 0,
 function transit(text, duration = 750) {
   const id = ++ride,
     el = $('transit'),
-    runner = surface(64, 60)
+    runner = surface(272, 176)
   rideUntil = performance.now() + duration
   if (duration < 120) {
     el.hidden = true
@@ -880,8 +880,11 @@ function transit(text, duration = 750) {
     }
     const old = ctx
     target(runner)
-    ctx.clearRect(0, 0, 64, 60)
-    hero(sel, 32, 55, 1.2, performance.now() / 620, 1, true, 0.14)
+    ctx.clearRect(0, 0, runner.width, runner.height)
+    const outfit = account()
+    if (!reducedFX && outfit.aura) drawAura(outfit.aura, runner.width / 2, 124, 1.2, time)
+    hero(sel, runner.width / 2, 124, 1.2, performance.now() / 620, 1, true, 0.14)
+    if (outfit.hat) drawHat(outfit.hat, runner.width / 2, 123, 1.2, time, sel)
     ctx = old
     requestAnimationFrame(go)
   }

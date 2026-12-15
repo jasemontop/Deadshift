@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 ORDER = (
-    "art", "city", "ui", "roster", "vault", "style", "collection", "unlocks", "world", "biomes", "foes", "horde", "night", "quasar", "shade", "spirits",
+    "art", "city", "ui", "roster", "vault", "style", "collection", "unlocks", "world", "biomes", "foes", "horde", "night", "quasar", "shade", "spirits", "spectacle",
     "waves", "rush", "arcade", "fire", "shop", "catalog", "workshop", "play", "audio", "music", "effects", "pickups", "menu", "hud",
     "modes", "tutorial", "input", "motion", "stream", "party", "duel", "admin", "plaza", "town", "events", "daily", "mail", "league", "main",
 )

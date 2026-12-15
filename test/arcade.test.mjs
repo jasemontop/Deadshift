@@ -44,7 +44,7 @@ function game() {
   return api
 }
 
-test('Run coin prices rise through all six additions and the endless path continues', () => {
+test('Run coin prices rise through all ten additions and the endless path continues', () => {
   const g = game()
   const found = []
   let price = 0
@@ -55,11 +55,11 @@ test('Run coin prices rise through all six additions and the endless path contin
     price = w.cost
     if (g.shotPattern(i) < 0) found.push(w.cost)
   }
-  assert.deepEqual(found, [105, 235, 740, 1850, 4000, 24000])
-  assert.equal(g.weapon(22).name, 'Vortex 2')
+  assert.deepEqual(found, [105, 235, 425, 740, 1200, 1850, 4000, 5500, 24000, 25200])
+  assert.equal(g.weapon(26).name, 'Vortex 2')
 })
 
-for (const tier of [2, 4, 7, 10, 13, 21])
+for (const tier of [2, 4, 6, 8, 10, 12, 15, 17, 24, 25])
   test('Manual attack, tier ' + tier + ' hits, then clears its effects', () => {
     const g = game(),
       z = { x: 178, y: 160, hp: 1e6, r: 9, slow: 0 }

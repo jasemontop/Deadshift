@@ -229,9 +229,9 @@ const premium = [
     10000000,
   ],
   [
-    'Pyre',
+    'Pyro',
     'Firestorm',
-    'Twin fire dragons spiral out from you. Their burning trails hit groups and they explode at the end.',
+    'Twin dragons scorch a wide spiral, then explode. Their fire trails burn groups along the way.',
     '#ff4938',
     '#b30836',
     '#ffce60',
@@ -240,7 +240,7 @@ const premium = [
   [
     'Seraph',
     'Ascension',
-    'Raise fallen teammates and heal your squad. Pillars of light strike the strongest zombies for 8 seconds.',
+    'Revive and heal your squad. Light strikes the strongest zombies for 8 seconds, then hits the whole map.',
     '#ffe870',
     '#ca7eff',
     '#fffcef',
@@ -249,7 +249,7 @@ const premium = [
   [
     'Solar',
     'Galaxy Collision',
-    'Two galaxies spin across the map. Their beam slows and damages zombies. When the galaxies collide, they hit every zombie and clear enemy shots.',
+    'Two galaxies pull zombies into their beam. The collision hits every zombie and clears enemy shots.',
     '#9c87ff',
     '#482491',
     '#66ffff',
@@ -258,7 +258,7 @@ const premium = [
   [
     'Shade',
     'Shadow Hunt',
-    'Three shadows hunt the strongest groups for 7 seconds. Each strike slows the horde and heals you.',
+    'An eclipse slows the entire horde. Three shadows hunt groups for 7 seconds and heal you with each strike.',
     '#101010',
     '#000000',
     '#555555',
@@ -473,7 +473,7 @@ function galaxyPulse(d) {
     if (!p.nova) {
       p.nova = true
       for (const s of G.shots) if (s.enemy) s.life = 0
-      explode(x, y, hypot(W, H) * 0.55, 320 * d, '#a977ff')
+      explode(x, y, hypot(W, H) * 0.55, 390 * d, '#a977ff')
       shock(x, y, 130, '#77fcff')
       G.shake = 4
       fx('boom')
@@ -487,8 +487,14 @@ function galaxyPulse(d) {
     const dx = z.x - x,
       dy = z.y - y
     const k = clamp((dx * v.x + dy * v.y) / length, -1, 1)
-    const core = min(hypot(dx - v.x, dy - v.y), hypot(dx + v.x, dy + v.y)) < z.r + 52
-    if (!core && hypot(dx - v.x * k, dy - v.y * k) > z.r + 15) continue
+    // A gentle pull toward the beam, with stronger gravity just before collision.
+    if (!z.boss) {
+      const pull = t > 4.45 ? 0.069 : 0.038
+      z.x += clamp((v.x * k - dx) * pull, -6, 6)
+      z.y += clamp((v.y * k - dy) * pull, -6, 6)
+    }
+    const core = min(hypot(dx - v.x, dy - v.y), hypot(dx + v.x, dy + v.y)) < z.r + 65
+    if (!core && hypot(dx - v.x * k, dy - v.y * k) > z.r + 21) continue
     z.slow = max(z.slow || 0, 0.8)
     damage(z, (core ? 79 : 46) * d)
   }
@@ -499,6 +505,7 @@ function galaxyPulse(d) {
 function shadePulse(d) {
   p.pulse = 0.68
   p.trail = []
+  for (const z of G.zs) if (z.hp > 0) z.slow = max(z.slow || 0, 0.78)
   for (let i = 0; i < 3; i++) {
     let target
     for (const z of G.zs) {
@@ -509,9 +516,9 @@ function shadePulse(d) {
     const hit = { x: round(target.x), y: round(target.y) }
     p.trail.push(hit)
     for (const z of G.zs)
-      if (z.hp > 0 && near(z, hit, z.r + 57)) {
+      if (z.hp > 0 && near(z, hit, z.r + 73)) {
         z.slow = max(z.slow || 0, 1.25)
-        damage(z, 102 * d)
+        damage(z, 125 * d)
       }
     heal(2, p)
   }
@@ -525,7 +532,7 @@ function iceFront(age) {
 }
 function dragon(q, side, t) {
   const a = side * Math.PI + q.powerDir * t * 3.45
-  const r = 28 + min(1, t * 0.92) * (96 + 37 * sin(t * 2.15 - 1.4))
+  const r = 28 + min(1, t * 0.92) * (126 + 46 * sin(t * 2.15 - 1.4))
   return { x: q.x + r * cos(a), y: q.y + r * sin(a) * 0.89 }
 }
 function beginSpiritPower() {
@@ -553,7 +560,7 @@ function spiritPulse(d) {
     const phase = a < 2.8 ? 1 : 2,
       x = iceFront(a)
     for (const z of G.zs) {
-      if (z.hp <= 0 || abs(z.x - x) > z.r + max(20, W * 0.018)) continue
+      if (z.hp <= 0 || abs(z.x - x) > z.r + max(30, W * 0.03)) continue
       z.iceHit ??= {}
       const stamp = 2 * p.iceCast + phase
       if (z.iceHit[key] === stamp) continue
@@ -579,11 +586,11 @@ function spiritPulse(d) {
         dragon(p, side, max(0, a - 0.28)),
         dragon(p, side, max(0, a - 0.42)),
       ]
-      for (const z of G.zs) if (z.hp > 0 && body.some((b) => near(z, b, z.r + 22))) damage(z, 46 * d)
+      for (const z of G.zs) if (z.hp > 0 && body.some((b) => near(z, b, z.r + 29))) damage(z, 53 * d)
       if (a > 6.05 && !p.nova) {
         for (let j = 0; j < 2; j++) {
           const m = dragon(p, j, a)
-          explode(m.x, m.y, 113, 190 * d, '#ff3925')
+          explode(m.x, m.y, 144, 225 * d, '#ff3925')
           shock(m.x, m.y, 76, '#ff742e')
         }
         G.shake = 3
@@ -593,6 +600,12 @@ function spiritPulse(d) {
     }
   } else {
     p.pulse = 0.49
+    if (a >= 6.93 && !p.nova) {
+      p.nova = true
+      for (const z of G.zs) if (z.hp > 0) damage(z, 168 * d)
+      for (const unit of new Set([G.host || p, ...G.friends])) heal(ceil(unit.maxhp * 0.13), unit)
+      fx('boom')
+    }
     const targets = []
     for (let i = 0; i < 3; i++) {
       let best = null
@@ -862,9 +875,16 @@ function castSpecial() {
   if (sel === 7 || sel === 0)
     for (const z of G.zs) {
       z.freeze = p.powerT
-      if (sel === 0) damage(z, 26 * p.damage + G.wave * 3)
+      if (sel === 0) damage(z, (26 * p.damage + G.wave * 3) * (1 + 0.08 * (p.skills?.[8] || 0)))
     }
   if (sel === 8) heal(p.maxhp)
+  p.inv = max(0, p.inv || 0) + (p.skills?.[9] || 0) * 0.5
+  if (p.skills?.[10]) heal(6 * p.skills[10])
+  // Give support powers an offensive opening as well. One hit per cast.
+  const force = (1 + 0.08 * (p.skills?.[8] || 0)) * p.damage
+  for (const z of G.zs) {
+    if (z.hp > 0 && near(p, z, z.r + 92)) damage(z, (28 + 2 * G.wave) * force)
+  }
   if (sel === 12)
     for (let i = 0; i < 3; i++) {
       const a = (i * TAU) / 3
@@ -897,7 +917,7 @@ function pulseSpecial(dt) {
   p.powerT -= dt
   p.pulse -= dt
   let c = heroes[sel].color,
-    d = p.damage * (1 + 0.055 * G.wave)
+    d = p.damage * (1 + 0.055 * G.wave) * (1 + 0.08 * (p.skills?.[8] || 0))
   if (sel === 5) {
     for (let z of G.zs)
       if (!z.boss) {
@@ -1154,10 +1174,49 @@ const specials = [
     sound: 'loom',
     desc: 'Three stars trap and burn a crowd in a spinning triangle.',
   },
+  null, // -7 is already used by Bloom's petals.
+  {
+    name: 'Crescent',
+    cost: 425,
+    cd: 0.32,
+    power: 93,
+    color: '#5af5db',
+    sound: 'crescent',
+    desc: 'A wide moon blade cuts straight through a crowd.',
+  },
+  {
+    name: 'Echo Chamber',
+    cost: 1200,
+    cd: 0.38,
+    power: 140,
+    color: '#fd8dfa',
+    sound: 'echoGun',
+    desc: 'The first hit sends out two shock waves that slow nearby zombies.',
+  },
+  {
+    name: 'Crossfire',
+    cost: 5500,
+    cd: 0.39,
+    power: 785,
+    color: '#ffda57',
+    sound: 'crossfire',
+    desc: 'Four spinning beams sweep through the spot you hit.',
+  },
+  {
+    name: 'Meteor Shower',
+    cost: 25200,
+    cd: 0.55,
+    power: 2360,
+    color: '#ff643f',
+    sound: 'meteor',
+    desc: 'Mark a group for a direct strike and four falling comets.',
+  },
 ]
-const upgradePath = [0, 1, -1, 2, -2, 3, 4, -3, 5, 6, -4, 7, 8, -5, 9, 10, 11, 12, 13, 14, 15, -6]
+const upgradePath = [
+  0, 1, -1, 2, -2, 3, -8, 4, -3, 5, -9, 6, -4, 7, 8, -5, 9, -10, 10, 11, 12, 13, 14, 15, -6, -11,
+]
 function shotPattern(level) {
-  return upgradePath[level] ?? level - (specials.length - 1)
+  return upgradePath[level] ?? 16 + level - upgradePath.length
 }
 function shotSound(level, id) {
   const t = shotPattern(level)
@@ -1165,7 +1224,9 @@ function shotSound(level, id) {
   return t ? 'tier' + (t > 8 ? [3, 5, 7][(t - 9) % 3] : t) : 'shot' + heroes[id].base
 }
 function launchArcade(t, a, bolt, c, n, element) {
-  if (t === -3) {
+  if (t === -8) {
+    bolt(a, 1, 0, 9)
+  } else if (t === -3) {
     for (const sign of [-1, 1]) {
       bolt(a, 1, 0, 5)
       const s = G.shots.at(-1)
@@ -1175,7 +1236,7 @@ function launchArcade(t, a, bolt, c, n, element) {
     }
   } else if (t === -5) {
     field(t, p.x, p.y, a, c, n, p.effect, element)
-  } else if (t === -6) {
+  } else if (t === -6 || t === -10 || t === -11) {
     // Choose the first crowd on the aimed line. A miss still casts ahead.
     let distance = Infinity
     const dx = cos(a),
@@ -1194,7 +1255,7 @@ function launchArcade(t, a, bolt, c, n, element) {
   } else {
     bolt(a)
     const s = G.shots.at(-1)
-    if (t === -1 || t === -2 || t === -4) s.pierce = 0
+    if (t === -1 || t === -2 || t === -4 || t === -9) s.pierce = 0
   }
 }
 function weave(s, dt) {
@@ -1236,8 +1297,8 @@ function arcadeImpact(z, s) {
       })
     }
     circleFX(z.x, z.y - 9, 25, c, 0.19)
-  } else if (s.tier === -4) {
-    field(-4, z.x, z.y, atan2(s.vy, s.vx), c, n, effect, element)
+  } else if (s.tier === -4 || s.tier === -9) {
+    field(s.tier, z.x, z.y, atan2(s.vy, s.vx), c, n, effect, element)
   }
 }
 // Persistent effects are simulated only by the host. Each holds just one
@@ -1254,7 +1315,7 @@ function field(t, x, y, a, c, n, effect, element) {
     element,
     age: 0,
     pulses: 0,
-    life: t === -5 ? 0.68 : t === -4 ? 0.82 : 0.76,
+    life: t === -11 ? 1.02 : t === -10 ? 0.65 : t === -9 ? 0.61 : t === -5 ? 0.68 : t === -4 ? 0.82 : 0.76,
   }
   ;(G.fields ??= []).push(f)
 }
@@ -1269,10 +1330,61 @@ function inStars(x, y, angle, r) {
   }
   return true
 }
+// Each pattern uses just one short-lived field, including all five comets.
+// Both the reticle and the impact use these exact coordinates.
+function cometSite(f, k) {
+  const a = f.a + (k * TAU) / 4,
+    r = k ? 52 : 0
+  return { x: clamp(f.x + r * cos(a), 5, W - 5), y: clamp(f.y + r * sin(a), 30, H - 5) }
+}
+function stepStorm(f) {
+  const echo = f.t === -9,
+    cross = f.t === -10
+  const limit = echo ? 2 : cross ? 8 : 5
+  G.hitEffect = f.effect
+  while (
+    f.pulses < limit &&
+    f.age >= (echo ? 0.13 + 0.24 * f.pulses : cross ? 0.07 * f.pulses : 0.19 + 0.143 * f.pulses)
+  ) {
+    const k = f.pulses++,
+      pos = echo || cross ? f : cometSite(f, k)
+    const a = f.a + k * 0.07 * 3.6,
+      u = cos(a),
+      v = sin(a)
+    if (!cross) burst(pos.x, pos.y - 7, f.c, busyScreen ? 4 : 11, 108)
+    for (const z of G.zs) {
+      if (z.hp <= 0) continue
+      const dx = z.x - pos.x,
+        dy = z.y - pos.y
+      if (cross) {
+        const along = abs(dx * u + dy * v),
+          across = abs(dy * u - dx * v)
+        if (max(along, across) > 101 + z.r || min(along, across) > 10 + z.r) continue
+        // Give distant targets the full first hit, cap the center at 100%.
+        const struck = (f.struck ??= new WeakSet())
+        damage(z, f.n * (struck.has(z) ? 0.09 : 0.37))
+        struck.add(z)
+      } else if (echo) {
+        if (hypot(dx, dy) > (k ? 73 : 46) + z.r) continue
+        z.slow = max(z.slow || 0, 0.95)
+        damage(z, f.n * 0.23)
+      } else {
+        if (hypot(dx, dy) > (k ? 44 : 50) + z.r) continue
+        damage(z, f.n * (k ? 0.38 : 1))
+      }
+      if (f.element === 18) z.slow = max(z.slow || 0, 0.7)
+    }
+  }
+  G.hitEffect = undefined
+}
 function stepFields(dt) {
   if (!G.fields?.length) return
   for (const f of G.fields) {
     f.age += dt
+    if (f.t <= -9) {
+      stepStorm(f)
+      continue
+    }
     const fault = f.t === -5,
       stars = f.t === -6
     const period = fault ? 0.069 : stars ? 0.152 : 0.18
@@ -1322,7 +1434,7 @@ function stepFields(dt) {
 function flashPoint(unit, a, id) {
   const c = cos(a),
     v = sin(a)
-  if (id < 21) return { x: unit.x + c * 12, y: unit.y - 10 + v * 12 }
+  if (id < 18 || id === 20) return { x: unit.x + c * 12, y: unit.y - 10 + v * 12 }
   const dir = c < 0 ? -1 : 1
   return { x: unit.x + dir * (2 + 17 * abs(v) + 5 * v) + 24 * c, y: unit.y - 14 + 24 * v - 5 * abs(c) }
 }
@@ -1354,7 +1466,7 @@ function shoot(a) {
   let w = weapon(),
     t = shotPattern(p.tier),
     c = element ? heroes[element].color : tint(p.skin) || w.color,
-    n = w.power * p.damage
+    n = w.power * p.damage * (p.powerT > 0 ? 1 + (p.skills?.[11] || 0) * 0.08 : 1)
   faceDir(p, a)
   p.kick = 1
   p.gun = w.cd / (heroes[sel].base === 1 && t ? 1.12 : 1)
@@ -2572,7 +2684,7 @@ function stepItems(dt) {
       }
     } else
       for (let z of G.zs)
-        if (z.hp > 0 && near(z, s, z.r + 4) && !s.hit.includes(z)) {
+        if (z.hp > 0 && near(z, s, z.r + (s.tier === -8 ? 20 : 4)) && !s.hit.includes(z)) {
           G.hitEffect = s.effect
           impact(z, s)
           s.hit.push(z)

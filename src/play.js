@@ -123,6 +123,8 @@ function start(training = false, duration = 1000) {
   p.hp = p.maxhp
   p.speed += drills[0] * 4.2
   setupPlayers()
+  // Assign after setup so no teammate inherits the host's training.
+  if (!party?.duel) p.skills = runSkills()
   hud()
   if (party?.duel) {
     duelHud()
@@ -710,7 +712,7 @@ function stepItems(dt) {
       }
     } else
       for (let z of G.zs)
-        if (z.hp > 0 && near(z, s, z.r + 4) && !s.hit.includes(z)) {
+        if (z.hp > 0 && near(z, s, z.r + (s.tier === -8 ? 20 : 4)) && !s.hit.includes(z)) {
           G.hitEffect = s.effect
           impact(z, s)
           s.hit.push(z)
