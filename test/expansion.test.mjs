@@ -125,7 +125,7 @@ test('Optional goals reward the team and never add enemies to the wave', () => {
   }
 })
 
-test('Endless never advances or clears, grows the survival bonus and sends a boss at one minute', () => {
+test('Endless never advances or clears, grows the survival bonus and sends a boss after 30 seconds', () => {
   const g = { t: 0, wave: 1, pattern: 0, score: 0, zs: [] }
   const ctx = {
     G: g,
@@ -143,13 +143,18 @@ test('Endless never advances or clears, grows the survival bonus and sends a bos
     g.t = t
     ctx.survivalClock()
     ctx.survivalClock()
+    if (t === 29) assert(!g.boss)
+    if (t === 30) {
+      assert.equal(g.boss.id, 6)
+      g.boss = null
+    }
     if (t === 10) assert.equal(g.score, 150)
     if (t === 20) assert.equal(g.score, 350)
   }
   assert.equal(g.wave, 1)
   assert.equal(g.timeBonus, 1650)
-  assert.equal(g.boss.id, 6)
-  assert.equal(ctx.threat(), 5)
+  assert.equal(g.boss.id, 7)
+  assert.equal(ctx.threat(), 9)
   const game = createSimulation(
     [{ slot: 0, name: 'Lux', hero: 26 }],
     { w: 550, h: 300, stage: 0, hard: 3 },
