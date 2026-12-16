@@ -4,6 +4,9 @@ const rushPlans = [
   ['Spiral', 'Follow the gap in the circle.'],
   ['Stampede', 'Cut through the wall of runners.'],
   ['Crossroads', 'Keep moving. The horde changes direction.'],
+  ['Corner rush', 'Watch the corners. Move along the sides.'],
+  ['High tide', 'The horde circles the map one side at a time.'],
+  ['Twin streams', 'Two groups are closing in. Watch for a gap.'],
 ]
 function coolSeconds(q = p) {
   return ceil(max(0, (q.nextPower || 0) - G.total))
@@ -11,6 +14,19 @@ function coolSeconds(q = p) {
 function chargeSpecial(q, amount) {
   if (coolSeconds(q) || q.hp <= 0) return
   q.energy = min(100, q.energy + amount)
+}
+function specialBoost(id) {
+  const price = heroes[id].price || 0
+  if (price >= 500000000) return 2.15
+  if (price >= 250000000) return 1.85
+  if (price >= 100000000) return 1.65
+  if (price >= 75000000) return 1.55
+  if (price >= 50000000) return 1.48
+  if (price >= 25000000) return 1.4
+  if (price >= 10000000) return 1.32
+  if (price >= 5000000) return 1.24
+  if (price >= 500000) return 1.17
+  return price >= 50000 ? 1.09 : 1
 }
 function castSpecial() {
   if (G.won) return
@@ -25,7 +41,9 @@ function castSpecial() {
   p.energy = 0
   p.pulse = 0
   p.powerAge = 0
-  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8][sel]
+  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5][
+    sel
+  ]
   // The charge meter stays empty for the entire lockout.
   p.nextPower = G.total + 15
   p.cx = p.x
@@ -57,7 +75,7 @@ function castSpecial() {
   p.inv = max(0, p.inv || 0) + (p.skills?.[9] || 0) * 0.5
   if (p.skills?.[10]) heal(6 * p.skills[10])
   // Give support powers an offensive opening as well. One hit per cast.
-  const force = (1 + 0.08 * (p.skills?.[8] || 0)) * p.damage
+  const force = specialBoost(sel) * (1 + 0.08 * (p.skills?.[8] || 0)) * p.damage
   for (const z of G.zs) {
     if (z.hp > 0 && near(p, z, z.r + 92)) damage(z, (28 + 2 * G.wave) * force)
   }
@@ -93,7 +111,7 @@ function pulseSpecial(dt) {
   p.powerT -= dt
   p.pulse -= dt
   let c = heroes[sel].color,
-    d = p.damage * (1 + 0.055 * G.wave) * (1 + 0.08 * (p.skills?.[8] || 0))
+    d = specialBoost(sel) * p.damage * (1 + 0.055 * G.wave) * (1 + 0.08 * (p.skills?.[8] || 0))
   if (sel === 5) {
     for (let z of G.zs)
       if (!z.boss) {

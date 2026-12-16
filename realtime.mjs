@@ -1,3 +1,4 @@
+import { cashValue, cashAdd, cashSub, readCash, cashShort } from './money.mjs'
 // Transient state belongs to the running Node process, on the same single
 // instance as the game. The HTTP transport and WebSockets share this relay.
 import { challenges } from './duel.mjs'
@@ -368,8 +369,8 @@ export function roomRelay(db) {
     coins(id, amount, now) {
       const a = active.get(id)
       if (!a || now - a.at > 12000) return { error: 'Choose a player in a survival run.' }
-      if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000)
-        return { error: 'Enter 1 to 1,000,000 coins.' }
+      if (readCash(amount) === null || amount < 1)
+        return { error: 'Enter a positive whole amount, like 10.1M.' }
       if (a.room) {
         const r = fresh(a.room, now)
         if (r?.arena) {
@@ -379,7 +380,7 @@ export function roomRelay(db) {
         }
         if (r?.owner !== id) return { error: 'Choose a player in a live survival run.' }
       }
-      a.credit = (a.credit || 0) + amount
+      a.credit = cashAdd(a.credit || 0, amount)
       return { ok: true, coins: amount, queued: true }
     },
     credit(id) {
@@ -393,7 +394,7 @@ export function roomRelay(db) {
         !Number.isInteger(b.kind) ||
         b.kind < 0 ||
         b.kind > 17 ||
-        (b.kind >= 6 && b.kind <= 9) ||
+        (b.kind >= 6 && b.kind <= 9 && b.count !== 1) ||
         ![1, 5, 10, 20, 50].includes(b.count)
       )
         return { error: 'Choose a live wave and group size.' }
@@ -434,7 +435,7 @@ export function roomRelay(db) {
         !Number.isInteger(b.kind) ||
         b.kind < 0 ||
         b.kind > 17 ||
-        (b.kind >= 6 && b.kind <= 9) ||
+        (b.kind >= 6 && b.kind <= 9 && b.count !== 1) ||
         ![1, 5, 10, 20, 50].includes(b.count)
       )
         return { error: 'Choose a zombie and group size.' }

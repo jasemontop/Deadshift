@@ -90,7 +90,7 @@ function cratePool(index) {
 }
 function collectCrate(index) {
   const price = boxes[index]?.[1]
-  if (!price || !Number.isSafeInteger(inventory.balance) || inventory.balance < price) return null
+  if (!price || readCash(inventory.balance) === null || inventory.balance < price) return null
   const { groups, chances } = cratePool(index)
   let value = rand(100),
     rank = -1
@@ -253,114 +253,7 @@ function openCrate(index) {
   const piece = collectCrate(index)
   if (!piece) return vault(index)
   if (!$('bag').hidden) refreshBag()
-  modal('<h1>OPENING</h1><div id="reveal"></div><small>Tap the crate to skip</small>', closeModal)
-  const el = $('reveal'),
-    screen = surface(214, 132),
-    begin = performance.now(),
-    chest = crate(index + 1),
-    open = crate(index + 1, true)
-  el.append(screen)
-  fx('start')
-  let popped = false
-  const rank = piece.rarity
-  const duration = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0.45 : 1.55 + rank * 0.17
-  const finishOpening = () => {
-    if (el.isConnected && !$('veil').hidden) itemDetails(piece, () => vault(index), true)
-  }
-  el.onclick = finishOpening
-  function animate(ts) {
-    if (!el.isConnected || $('veil').hidden) return
-    let t = (ts - begin) / 1000
-    if (t > duration) return finishOpening()
-    const before = ctx
-    target(screen)
-    ctx.clearRect(0, 0, 214, 132)
-    const q = t < 0.96 ? sets[index][2] : qualityColor[rank]
-    glow(107, 65, 44 + t * 29, q + '88')
-    const k = clamp((t - 0.96) / 0.7, 0, 1)
-    for (let j = 0; j < 22; j++) {
-      let a = (TAU * j) / 22 + t * (0.6 + rank * 0.2),
-        d = 22 + 24 * abs(sin(t * 2 + j)) + k * 65
-      star(107 + cos(a) * d, 66 + sin(a) * d * 0.7, 1 + (j % 3), j % 2 ? q : white)
-    }
-    if (rank >= 3) {
-      for (let j = 0; j < rank - 1; j++) {
-        const a = t * (1 + j * 0.14) + j,
-          rx = 34 + j * 7 + k * 36
-        ctx.save()
-        ctx.translate(107, 63)
-        ctx.rotate(a)
-        ring(0, 0, rx, rank === 6 ? chroma(7, j) : qualityColor[rank], 0.4 + j * 0.04)
-        if (rank > 4) {
-          star(-rx, 0, 3, white)
-          star(rx, 0, 2, sun)
-        }
-        ctx.restore()
-      }
-    }
-    if (t < 0.96) {
-      ctx.save()
-      ctx.translate(107, 70 - abs(sin(t * 10)) * 10)
-      ctx.rotate(0.16 * sin(38 * t) * t)
-      blit(chest, -44, -38, 2)
-      ctx.restore()
-    } else {
-      if (!popped) {
-        popped = true
-        fx('goal')
-      }
-      blit(open, 63, 38 + 29 * k, 2)
-      for (let j = 0; j < 13; j++) {
-        const a = (j * TAU) / 13
-        line(
-          107 + cos(a) * k * 62,
-          62 + sin(a) * k * 62,
-          107 + cos(a) * (k * 47 + 30),
-          62 + sin(a) * (k * 47 + 30),
-          j % 2 ? q : white,
-          2,
-        )
-      }
-      star(107, 55, round(31 * (1 - k)), white)
-      if (t > 1.1) {
-        const progress = clamp((t - 1.1) / 0.34, 0, 1),
-          size = progress * (1 + 0.18 * sin(progress * Math.PI))
-        const u = rank === 6 ? chroma(7, floor(t * 10)) : q
-        if (rank === 6) {
-          for (let side of [-1, 1])
-            for (let i = 0; i < 7; i++) {
-              const h = 12 + sin(7 * t + i) * 6,
-                px = 107 + side * (35 + i * 8)
-              const color = chroma(7, i)
-              poly(color, px, 69, px + side * 18, 53 - i * 3 - h, px + side * 12, 81 - i * 2, px, 85)
-              line(px, 69, px + side * 18, 53 - i * 3 - h, white)
-            }
-        } else if (rank >= 4)
-          for (let side of [-1, 1])
-            for (let i = 0; i < rank * 2; i++) {
-              let a = i * 0.23 + t * 0.6,
-                x = 107 + side * (45 + 24 * sin(a)),
-                y = 51 + cos(a) * 44
-              if (rank === 5) {
-                line(x, y, x + side * 12, y - 9, u, 2)
-                line(x + side * 12, y - 9, x + side * 8, y - 17, white)
-              }
-              star(x, y, 2 + (i % 2), i % 2 ? white : u)
-            }
-
-        ctx = before
-        const sample = surface(90, 70)
-        drawSample(piece, sample, t)
-        target(screen)
-        blit(sample, 107 - size * 45, 55 - size * 35, size)
-        label(qualities[rank].toUpperCase(), 107, 20, rank >= 5 ? 21 : 16, u)
-        label(piece.name, 107, 117, 15, white)
-      }
-    }
-    ctx = before
-    requestAnimationFrame(animate)
-  }
-  requestAnimationFrame(animate)
+  rollCrate(index, piece)
 }
 function drawSample(item, canvas, t) {
   const old = ctx

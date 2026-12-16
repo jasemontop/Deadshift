@@ -99,7 +99,7 @@ function shadeAura(x, y, s, t) {
 }
 /* SIM START */
 function shadePulse(d) {
-  p.pulse = 0.68
+  p.pulse = 0.55
   p.trail = []
   for (const z of G.zs) if (z.hp > 0) z.slow = max(z.slow || 0, 0.78)
   for (let i = 0; i < 3; i++) {

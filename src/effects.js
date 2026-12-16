@@ -25,9 +25,14 @@ function label(str, x, y, s, c = white) {
 const cashIcon = drawIcon('coin'),
   gems = drawIcon('gem'),
   hearts = drawIcon('heart')
-function drawFX(a) {
+function drawFX(a, weight = 1) {
   let { type, x, y, u, v, l, c } = a
   ctx.globalAlpha = min(1, l * (type === 'txt' ? 4 : 8))
+  if (
+    weight < 1 &&
+    (type === 'streak' || type === 'spark' || type === 'ring' || type === 'shock' || type === 'finish')
+  )
+    ctx.globalAlpha *= weight
   if (type === 'tracer') {
     line(x - a.dx * 0.044, y - a.dy * 0.044, x, y, c, 3)
     line(x - a.dx * 0.027, y - a.dy * 0.027, x, y, white, 1)
@@ -193,8 +198,8 @@ function render() {
     }
   for (let b of G.builds) drawBuild(b)
   if (G.mission) drawJob(G.mission)
-  for (const q of [p, ...G.friends]) if (q.hp > 0 && !q.ghost) drawAura(q.aura, q.x, q.y, 0.83, time)
-  let sorted = [...G.zs, p, ...G.friends].sort((a, b) => a.y - b.y)
+  for (const q of players) if (q.hp > 0 && !q.ghost) drawAura(q.aura, q.x, q.y, 0.83, time)
+  let sorted = G.zs.concat(players).sort((a, b) => a.y - b.y)
   for (let z of sorted) {
     if (z === p || z.human || z.maxhp == null) {
       if (z.human && (z.hp <= 0 || z.ghost) && G.coop && !G.duel) {
@@ -236,8 +241,8 @@ function render() {
       }
       if (main) {
         let x = clamp(p.x, 35, W - 35),
-          y = p.y - (sel >= 21 ? 74 : p.hat || sel >= 18 ? 59 : 46)
-        if (!party && y > 33 && G.intro < 0.1) label(crownName(p.name || saved.name), x, y, 11, '#fffbd8')
+          y = p.y - (sel >= 25 ? 88 : sel >= 21 ? 74 : p.hat || sel >= 18 ? 59 : 46)
+        if (!party && y > 33 && G.intro < 0.1) leveledName(p.name || saved.name, x, y, 11, '#fffbd8')
         poly(
           G.duel ? duelColors[p.slot] : party ? partyColors[p.slot] : sun,
           p.x - 3,
@@ -301,6 +306,8 @@ function render() {
       star(x, y, sz, white)
     }
   }
+  // Fade only overlapping accents, keeping health, aim, warnings and projectiles crisp.
+  const fxWeight = clamp(1 - (G.bits.length - 82) / 630, 0.62, 1)
   let sparks = reducedFX ? 12 : busyScreen ? 95 : 420
   for (let a of G.bits) {
     if (reducedFX && ['finish', 'poof', 'streak', 'ghost', 'flash'].includes(a.type)) continue
@@ -312,9 +319,9 @@ function render() {
     ) {
       ctx.save()
       ctx.clip(mask)
-      drawFX(a)
+      drawFX(a, fxWeight)
       ctx.restore()
-    } else drawFX(a)
+    } else drawFX(a, fxWeight)
   }
   if (party) partyLabels()
   if (G.place && G.cursor) drawBuild(proposed(G.cursor), true)
@@ -452,11 +459,11 @@ function partyLabels() {
       speech = null
     }
     const art = speech ? (speech.art ??= matchSpeechArt(speech.text, c)) : null
-    const w = max(16, ctx.measureText(name).width / 2 + 4, (art?.width || 0) / 2)
+    const w = max(16, ctx.measureText(name).width / 2 + 22, (art?.width || 0) / 2)
     const up = 13 + (art?.height || 0),
       bottom = top + vh - 9
     const ceiling = top + (art ? 34 : 15) + up
-    const anchor = q.y - (q.ghost ? 46 : q.id >= 21 ? 74 : q.hat || q.id >= 18 ? 59 : 46)
+    const anchor = q.y - (q.ghost ? 46 : q.id >= 25 ? 88 : q.id >= 21 ? 74 : q.hat || q.id >= 18 ? 59 : 46)
     let x = clamp(q.x, left + w + 2, left + vw - w - 2),
       y = anchor
     if (!art && y < ceiling) y = q.y + 17
@@ -512,7 +519,7 @@ function partyLabels() {
     if (abs(x - q.x) > 7 || abs(y - anchor) > 5)
       line(q.x + clamp(x - q.x, -15, 15), q.y - (q.ghost ? 30 : q.id >= 18 ? 49 : 35), x, y - 4, c)
     used.push({ x, w, top: y - up, bottom: y + 8 })
-    playerLabel(name, x, y, 11, c)
+    leveledName(q.name || 'Player', x, y, 11, c)
     if (q !== p && q.maxhp) {
       box(x - 13, y + 2, 26, 4, ink)
       box(x - 12, y + 3, (24 * q.hp) / q.maxhp, 2, c)

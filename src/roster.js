@@ -199,10 +199,28 @@ const premium = [
     '#d7ffff',
     75000000,
   ],
+  [
+    'Light',
+    'Daybreak',
+    'Eight rays rotate around you for 7 seconds. Move to sweep the horde. A final flash hits every zombie and clears enemy shots.',
+    '#ffdf28',
+    '#ffb816',
+    '#fffde2',
+    250000000,
+  ],
+  [
+    'Lux',
+    'White Echo',
+    'Giant copies sweep the map four times, freezing zombies and erasing enemy shots. The final pulse strikes every enemy and heals the team by 40%.',
+    '#ffffff',
+    '#ffffff',
+    '#adffff',
+    500000000,
+  ],
 ]
 for (let [i, h] of heroes.entries()) Object.assign(h, { price: 0, bonus: 0, base: i })
 for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries()) {
-  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0][i]
+  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0, 1, 0][i]
   heroes.push({
     ...heroes[base],
     name,
@@ -213,7 +231,9 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     light,
     price,
     base,
-    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175, 150, 160, 160][i],
+    bonus: [
+      10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175, 150, 160, 160, 210, 250,
+    ][i],
   })
 }
 Object.assign(heroes[18], { gun: 'Ice shard', cd: 0.21, atk: 26 })
@@ -223,9 +243,21 @@ Object.assign(heroes[21], { gun: 'Pulsar', cd: 0.2, atk: 36 })
 Object.assign(heroes[22], { gun: 'Umbra', cd: 0.19, atk: 31 })
 Object.assign(heroes[23], { gun: 'Fast break', cd: 0.16, atk: 26 })
 Object.assign(heroes[24], { gun: 'Light cutter', cd: 0.21, atk: 41 })
+Object.assign(heroes[25], { gun: 'Sunburst', cd: 0.13, atk: 34 })
+Object.assign(heroes[26], { gun: 'Wisp', cd: 0.115, atk: 38 })
 /* SIM END */
 const rosterPages = ceil(heroes.length / 3)
-const fmt = (n) => Number(n).toLocaleString('en-US')
+const exactCash = (n) =>
+  /^\d+$/.test(String(n)) ? BigInt(n).toLocaleString('en-US') : Number(n).toLocaleString('en-US')
+const fmt = (n) => (n >= 1000000 ? cashShort(n) : exactCash(n))
+function cashHigh(a, b) {
+  return cashSub(a, b) >= 0 ? a : b
+}
+function mergedBalance(c, data, base = data) {
+  const added = cashHigh(0, cashSub(c.earned, base.earned))
+  const spent = cashHigh(0, cashSub(c.spent, base.spent))
+  return cashHigh(0, cashSub(cashAdd(data.balance, added), spent))
+}
 const ticket = (size = 3.1) => icon('cup', size)
 let pageIndex = floor(sel / 3)
 const account = () => saved.collection
@@ -286,13 +318,13 @@ function chooseHero(i) {
 function portrait(id, scale = 1) {
   if (id >= 18) {
     const wide = scale > 1
-    const frame = id >= 21 ? surface(214, 148) : surface(124, 96)
+    const frame = id >= 21 ? surface(214, id >= 25 ? 162 : 148) : surface(124, 96)
     frame.style.width = scale * (wide ? (id >= 21 ? 28 : 19) : 13) + 'rem'
     function paint() {
       const old = ctx
       target(frame)
       ctx.clearRect(0, 0, frame.width, frame.height)
-      hero(id, frame.width / 2, id >= 21 ? 102 : 73, 1, time + id, 1, false, 0.12, 0)
+      hero(id, frame.width / 2, id >= 25 ? 116 : id >= 21 ? 102 : 73, 1, time + id, 1, false, 0.12, 0)
       ctx = old
       if (wide)
         requestAnimationFrame(() => {
@@ -341,7 +373,11 @@ function inspectHero(i, back = closeModal) {
     let btn = $('getHero')
     btn.textContent = sel === i ? 'Selected' : 'Select'
     btn.disabled = sel === i
-    btn.nextSibling.textContent = h.gun + ' • Starter weapon'
+    btn.nextSibling.textContent =
+      h.gun +
+      (specialBoost(i) > 1
+        ? ' • +' + round((specialBoost(i) - 1) * 100) + '% special damage'
+        : ' • Starter weapon')
     btn.onclick = () => {
       chooseHero(i)
       closeModal()
@@ -352,6 +388,7 @@ function inspectHero(i, back = closeModal) {
     if (!owns(i) && account().balance >= cost) {
       if (!spendTrophies(cost)) return
       account().owned.push(i)
+      addAlert('Character unlocked', h.name + ' joined your roster.')
       chooseHero(i)
       showBalance()
       fx('goal')

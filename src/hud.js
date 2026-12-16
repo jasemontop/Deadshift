@@ -23,9 +23,11 @@ function hud() {
     .join('')
   html(
     'hud',
-    '<div id="curtain"></div><section id="shop"><button id="wallet">' +
+    '<div id="curtain"></div><section id="shop"><button id="wallet" disabled>' +
       icon('coin', 4.7) +
-      '<span id="coins">0</span><kbd>B</kbd></button>' +
+      '<span id="coins">0</span><span class="runStars">' +
+      icon('star', 3) +
+      '<span id="starRun"></span></span></button>' +
       bar +
       '' +
       dismissButton('exitRunShop', 'Close shop') +
@@ -51,7 +53,11 @@ function hud() {
       '</div><button id="firePad" class="pixel">FIRE</button><div id="placing" hidden><span id="where"></span><button class="pixel" id="rotate">Rotate</button><button class="pixel" id="cancel">Cancel</button></div><div id="intermission" hidden><div id="summary"></div><button class="pixel gold" id="next"></button><div class="row"><button class="pixel" id="autoNext"></button><button class="pixel" id="swapMap" hidden>Change map</button></div></div>',
   )
   $('pause').onclick = pause
-  $('wallet').onclick = $('shopToggle').onclick = openShop
+  $('shopToggle').onclick = openShop
+  const special = $('super')
+  special.title = heroes[sel].power + ' • ' + heroes[sel].desc + ' (E)'
+  special.setAttribute('aria-label', 'Special • ' + heroes[sel].power + ' (E)')
+  special.querySelector('kbd').after(flameMark())
   $('exitRunShop').onclick = $('shopClose').onclick = $('curtain').onclick = closeShop
   $('next').onclick = advance
   $('goHome').onclick = toLobby
@@ -131,8 +137,8 @@ function showTip(i) {
   if (G?.practice) return
   let b = $('item' + i),
     maxed = price(i) === Infinity
-  let name = i === 4 ? heroes[sel].power : i ? items[i] : weapon(p.tier + 1).name
-  let detail = i === 4 ? heroes[sel].desc : i ? helpText[i] : weapon(p.tier + (maxed ? 0 : 1)).desc
+  let name = i ? items[i] : weapon(p.tier + 1).name
+  let detail = i ? helpText[i] : weapon(p.tier + (maxed ? 0 : 1)).desc
   let tip = $('itemTip')
   tip.innerHTML =
     '<em>' +
@@ -151,41 +157,21 @@ function setLabel(el, text) {
   if (el.textContent !== text) el.textContent = text
 }
 function refreshShop() {
-  let key =
-    p.tier +
-    '|' +
-    G.coins +
-    '|' +
-    G.buys.join() +
-    '|' +
-    G.place +
-    '|' +
-    scene +
-    '|' +
-    floor(p.energy) +
-    '|' +
-    coolSeconds()
+  let key = p.tier + '|' + G.coins + '|' + G.buys.join() + '|' + G.place + '|' + scene
   if (G.hudKey === key) return
   G.hudKey = key
-  $('coins').textContent = G.coins.toLocaleString('en-US')
-  $('cash').textContent = G.coins
+  $('coins').textContent = cashShort(G.coins)
+  $('wallet').classList.toggle(
+    'manyDigits',
+    String(G.coins).length > 4 || String(saved.stars || 0).length > 3,
+  )
+  $('cash').textContent = fmt(G.coins)
   $('equipped').textContent = 'LV ' + (p.tier + 1) + '  •  ' + weapon().name.toUpperCase()
   for (let i = 0; i < 8; i++) {
     let b = $('item' + i),
       cost = price(i),
       ok = G.coins >= cost,
       maxed = cost === Infinity
-    if (i === 4) {
-      b.classList.toggle('can', p.energy >= 100 && !coolSeconds())
-      if (!b.firstChild.firstChild) b.firstChild.replaceChildren(shopArt(i))
-      b.querySelector('.itemName').textContent = heroes[sel].power
-      b.querySelector('small').textContent = coolSeconds()
-        ? 'Cooldown ' + coolSeconds() + 's'
-        : p.energy >= 100
-          ? 'READY'
-          : floor(p.energy) + '% charged'
-      continue
-    }
     b.classList.toggle('can', ok)
     b.classList.toggle('armed', !!i && i === G.place)
     if (!b.firstChild.firstChild || (!i && b.dataset.tier !== String(p.tier))) {
@@ -194,7 +180,7 @@ function refreshShop() {
     }
     let name = !i ? (maxed ? 'Max level' : 'Upgrade gun') : items[i]
     b.querySelector('.itemName').textContent = name + (i >= 5 && G.buys[i] ? ' ' + G.buys[i] : '')
-    b.querySelector('.cost').textContent = maxed ? 'MAX' : cost.toLocaleString('en-US')
+    b.querySelector('.cost').textContent = maxed ? 'MAX' : fmt(cost)
     b.setAttribute(
       'aria-label',
       name + (!i ? ' to ' + weapon(p.tier + 1).name : '') + (maxed ? ' max' : ' for ' + cost + ' coins'),
@@ -203,23 +189,45 @@ function refreshShop() {
   $('placing').hidden = !G.place
   $('intermission').hidden = !canAdvance() || G.cleared !== G.wave || !!G.place || scene === 'victory'
   $('where').textContent = G.place
-    ? (touch ? 'Tap' : 'Click') + ' to place ' + items[G.place].toLowerCase()
+    ? defense(G.place).name +
+      ' • ' +
+      fmt(price(G.place)) +
+      ' next • ' +
+      (touch ? 'Tap' : 'Click') +
+      ' to place'
     : ''
   $('rotate').hidden = !isWall(G.place)
   $('item0')
     .querySelector('.itemName')
     .setAttribute('data-next', weapon(p.tier + 1).name)
-  $('wallet').title = scene === 'shopping' ? 'Back to game' : 'Pause to shop (B)'
+  $('wallet').title = 'Run coins and stars'
 }
 function updateHUD(force = false) {
   if (party?.duel) return updateDuelHud()
   if (!force && G.total - G.hudTime < 0.045) return
   G.hudTime = G.total
+  trackQuest()
   refreshShop()
+  setLabel($('starRun'), cashShort(saved.stars || 0))
   setLabel($('hp'), p.hp + ' / ' + p.maxhp)
   $('hpBar').style.width = (p.hp / p.maxhp) * 100 + '%'
+  const endless = marathon()
+  const completion = endless
+    ? floor((G.t % 10) * 10)
+    : G.need
+      ? round(clamp(G.done / G.need, 0, 1) * 100)
+      : 0
+  if (G.hudCompletion !== completion) {
+    G.hudCompletion = completion
+    $('counter').style.setProperty('--cleared', completion + '%')
+  }
   if ($('counter').dataset.night !== (G.night || '')) $('counter').dataset.night = G.night || ''
-  setLabel($('round'), (hard ? difficulty().name.toUpperCase() + ' ' : '') + 'WAVE ' + G.wave)
+  setLabel(
+    $('round'),
+    endless
+      ? 'ENDLESS  ' + survivalTime(G.t)
+      : (hard ? difficulty().name.toUpperCase() + ' ' : '') + 'WAVE ' + G.wave,
+  )
   const score = $('score'),
     total = fmt(G.score)
   if (score.textContent !== total) {
@@ -234,10 +242,17 @@ function updateHUD(force = false) {
         { duration: 170 },
       )
   }
-  setLabel($('goal'), G.cleared === G.wave ? 'Wave clear!' : G.need - G.done + ' / ' + G.need + ' left')
+  setLabel(
+    $('goal'),
+    endless
+      ? G.kills + ' kills • +' + (150 + 50 * floor(G.t / 10)) + ' in ' + (10 - floor(G.t % 10)) + 's'
+      : G.cleared === G.wave
+        ? 'Wave clear!'
+        : G.need - G.done + ' / ' + G.need + ' left',
+  )
   $('bossbar').hidden = !G.boss || G.boss.hp <= 0 || !!G.won
   if (G.boss) {
-    $('bossbar').firstChild.textContent = G.title
+    setLabel($('bossbar').firstChild, kinds[G.boss.id][0])
     $('bossbar').lastChild.style.width = max(0, (G.boss.hp / G.boss.maxhp) * 100) + '%'
   }
   function state(id, str, ready, percent) {
@@ -311,6 +326,7 @@ function updateHUD(force = false) {
     !!G.won ||
     G.cleared === G.wave ||
     (G.t > 30 && G.rushAlert <= 0 && !(G.quickUntil > G.total || G.doubleUntil > G.total))
+  if (endless) tip = 'Keep moving • A boss arrives every minute'
   if (tip !== G.lastTip) {
     $('guidance').textContent = tip
     G.lastTip = tip
@@ -394,11 +410,47 @@ function finish(win, quit = false) {
     topWave = max(saved.waveBest || 0, ...old.map((v) => v.wave))
   saved.high = max(high, G.score)
   recordWave(G.wave)
-  saved.best = [...old, { name: saved.name, id: sel, score: G.score, wave: G.wave }]
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 5)
+  if (!marathon())
+    saved.best = [...old, { name: saved.name, id: sel, score: G.score, wave: G.wave }]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5)
   save()
   publishTotals()
   endParty(win, quit)
   postRun(win, quit, high)
+}
+function flameMark() {
+  const mark = make(19, 22, () => {
+    const palette = { r: '#e83f2d', o: '#ff832d', y: '#ffe861', w: '#fffdeb' }
+    const rows = [
+      '        rr',
+      '        rrr',
+      '       rror',
+      '       ryoor',
+      '      royoor',
+      '     royyoor  r',
+      '    royyoorr rr',
+      '  r royyyoorrorr',
+      '  rroyyyyoooyoor',
+      '  royyyoyyyoyyorr',
+      ' rroyyoyyyyyyyyor',
+      ' royyoyywwyyyyyor',
+      ' royoyyywwwyyyyor',
+      ' royoyywwwwwyyyyr',
+      ' rooyyywwwwwyyyyr',
+      '  royywwwwwwyyyor',
+      '  rroywwwwwwyyorr',
+      '   rroywwwwwyorr',
+      '    rroyyyyyoor',
+      '      rroooorr',
+      '        rrr',
+    ]
+    rows.forEach((row, y) =>
+      [...row].forEach((c, x) => {
+        if (palette[c]) box(x, y, 1, 1, palette[c])
+      }),
+    )
+  })
+  mark.setAttribute('aria-hidden', 'true')
+  return mark
 }

@@ -61,7 +61,12 @@ function mapDialog(travel = false) {
   stages.forEach((name, i) => {
     let b = document.createElement('button')
     b.className = 'pixel map'
-    b.append(makeArena(i, 220, 142), name)
+    b.style.setProperty('--mapAccent', sectorColors[i])
+    const title = document.createElement('span')
+    title.textContent = name
+    const number = document.createElement('i')
+    number.textContent = '0' + (i + 1)
+    b.append(sectorThumb(i), title, number)
     $('maps').append(b)
     b.onclick = () => {
       stage = i
@@ -71,7 +76,10 @@ function mapDialog(travel = false) {
   })
   parts = old
   function refresh() {
-    ;[...$('maps').children].forEach((b, i) => b.classList.toggle('active', i === stage))
+    ;[...$('maps').children].forEach((b, i) => {
+      b.classList.toggle('active', i === stage)
+      b.setAttribute('aria-pressed', String(i === stage))
+    })
     profile()
   }
   refresh()
@@ -102,16 +110,14 @@ function info() {
         ? 'Drag FIRE in the direction you want to shoot.'
         : 'Aim with the mouse. Click or hold to fire.') +
       '</div><em>Shop</em><div>Earn run coins per kill. ' +
-      (touch
-        ? 'Tap SHOP to pause and buy.'
-        : 'Click the left buttons or use keys 1–8. Press B to pause and shop.') +
+      (touch ? 'Tap SHOP to pause and buy.' : 'Press 1 to upgrade, 2–5 for defenses or 6–8 for perks.') +
       ' Prices rise with each purchase.</div><em>Defend</em><div>Choose a defense and ' +
       (touch ? 'tap' : 'click') +
-      ' the map to place it. Zombies can break defenses.</div><em>Perks</em><div>Buy extra health, speed or armor. Run coins and perks reset each run.</div><em>' +
+      ' the map to place it. Keep placing until you pick Cancel.</div><em>Perks</em><div>Buy extra health, speed or armor. Run coins and perks reset each run.</div><em>' +
       (touch ? '' : 'Space · ') +
       'Dash</em><div>Dodge through danger.</div><em>' +
       (touch ? '' : 'E · ') +
-      'Special</em><div><b>' +
+      'Special</em><div>Use the flame button on the right. <b>' +
       heroes[sel].power +
       '</b> ' +
       heroes[sel].desc +
@@ -188,7 +194,11 @@ function records() {
             '</span></div>',
         )
         .join('') +
-      '<button class="pixel" id="gear">Spend stars on upgrades</button><button class="pixel" id="download">Save offline copy</button></div>',
+      '<button class="pixel" id="trailDesk">Quest ' +
+      (questProgress().done + 1) +
+      ' • ' +
+      questPlan(questProgress().done).name +
+      '</button><button class="pixel" id="gear">Spend stars on upgrades</button><button class="pixel" id="download">Save offline copy</button></div>',
     closeModal,
   )
   if (location.hostname.endsWith('.chatgpt.site')) {
@@ -206,6 +216,7 @@ function records() {
   }
   $('download').onclick = downloadGame
   $('gear').onclick = gearDialog
+  $('trailDesk').onclick = () => questDesk(records)
 }
 function gearDialog() {
   trainingPage(true, records)
@@ -225,6 +236,7 @@ function questsNow() {
   })
 }
 function tally(kills, wave) {
+  trackQuest(wave)
   let qs = questsNow(),
     won = 0
   qs.forEach((v, i) => {
@@ -237,6 +249,10 @@ function tally(kills, wave) {
   saved.kills = (saved.kills || 0) + kills
   saved.stars = (saved.stars || 0) + won + (wave ? 1 : 0)
   G.stars += won + (wave ? 1 : 0)
+  if (won) {
+    addAlert('Daily & weekly quests', '+' + won + ' stars earned.')
+    alertCard('BONUS QUEST COMPLETE', '+' + won + ' stars', 'bonusPop')
+  }
   G.lastKills = G.kills
   save()
 }
@@ -282,7 +298,7 @@ function pause() {
       ' +' +
       (G.score - G.startScore) +
       ' • ' +
-      G.coins +
+      fmt(G.coins) +
       ' coins</small><div>' +
       heroes[sel].name +
       '  •  ' +

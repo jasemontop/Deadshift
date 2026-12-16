@@ -40,7 +40,14 @@ async function run(client, sql, params) {
       'deadshift_private.$1',
     )
     .replace(/\?/g, () => '$' + ++n)
-  return (await client.query(statement, params)).rows
+  const rows = (await client.query(statement, params)).rows
+  for (const row of rows) {
+    for (const key of ['balance', 'earned', 'spent']) {
+      if (typeof row[key] === 'string' && Number.isSafeInteger(Number(row[key])))
+        row[key] = Number(row[key])
+    }
+  }
+  return rows
 }
 export function cloudScores(env = process.env) {
   const kind = env.SUPABASE_DB_URL?.trim() || env.SUPABASE_DB_PASSWORD ? 'supabase' : 'postgres'

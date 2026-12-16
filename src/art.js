@@ -62,6 +62,23 @@ function line(x, y, u, v, c, r = 1) {
     dx = (u - x) / n,
     dy = (v - y) / n,
     size = round(r)
+  // Long trails are single canvas strokes. Pixel-sized details and all
+  // offscreen sprites keep their hand-stepped edges.
+  if (ctx.canvas === cv && n > 28 && size > 0 && size <= 10) {
+    const off = size * 0.5
+    if (y === v || x === u) {
+      ctx.fillStyle = c
+      ctx.fillRect(round(min(x, u)), round(min(y, v)), round(abs(x - u)) + size, round(abs(y - v)) + size)
+      return
+    }
+    ctx.beginPath()
+    ctx.moveTo(x + off, y + off)
+    ctx.lineTo(u + off, v + off)
+    ctx.strokeStyle = c
+    ctx.lineWidth = size
+    ctx.stroke()
+    return
+  }
   ctx.fillStyle = c
   for (let i = 0; i <= n; i++) ctx.fillRect(round(x + dx * i), round(y + dy * i), size, size)
 }
@@ -75,6 +92,10 @@ function oval(x, y, a, b, c) {
 const circles = new Map()
 function ring(x, y, r, c, aspect = 1, d = 1) {
   if (!(r > 0)) return
+  if (ctx.canvas === cv && r > 22 && aspect > 0 && d > 0) {
+    largeRing(x + d / 2, y + d / 2, r, c, d, aspect)
+    return
+  }
   const n = min(1440, ceil((r * 7) / 8) * 8)
   let points = circles.get(n)
   if (!points) {
@@ -117,8 +138,26 @@ function grad(y, y2, ...cs) {
   cs.forEach((c, i) => g.addColorStop(i / (cs.length - 1), c))
   return g
 }
+const glowTiles = new Map()
 function glow(x, y, r, c) {
   if (reducedFX && ctx.canvas === cv) return
+  if (
+    ctx.canvas === cv &&
+    r > 0 &&
+    r <= 110 &&
+    typeof c === 'string' &&
+    /^#[a-f0-9]{6}(?:[a-f0-9]{2})?$/i.test(c)
+  ) {
+    let image = glowTiles.get(c)
+    if (!image && glowTiles.size < 64) {
+      image = make(112, 112, () => glow(56, 56, 56, c))
+      glowTiles.set(c, image)
+    }
+    if (image) {
+      ctx.drawImage(image, round(x - r), round(y - r), round(2 * r), round(2 * r))
+      return
+    }
+  }
   let g = ctx.createRadialGradient(x, y, 0, x, y, r)
   g.addColorStop(0, c)
   g.addColorStop(1, c.slice(0, 7) + '00')
@@ -799,6 +838,8 @@ function fringe(id) {
   }
 }
 function person(id, t, run, blink) {
+  if (id === 26) return luxBody(t, run, blink)
+  if (id === 25) return lightBody(t, run, blink)
   if (id >= 23) return legendBody(id, t, run, blink)
   if (id === 22) return shadeBody(t, run, blink)
   if (id === 21) return quasarBody(t, run, blink)
@@ -925,14 +966,22 @@ function hero(
   let f = floor(t * (run ? 14 : 5)) % 8,
     blink = (t + 0.13 * id) % 3.1 < 0.13,
     bob = run ? [0, 1, 2, 1, 0, 1, 2, 1][f] : f < 4 ? 0 : 1
-  let yy = y - bob * s
-  if (id >= 23) {
+  const motion = id === 21 || id === 22 || id === 24
+  let yy = y - (motion || id >= 25 ? flightLift(id) : bob) * s
+  if (id === 26) luxAura(x, yy, s, time, dir, run)
+  else if (id === 25) {
+    if (!reducedFX) {
+      lightAura(x, yy, s, time)
+      lightFlight(x, yy, s, dir, run)
+    }
+  } else if (id >= 23) {
     if (!reducedFX) legendAura(id, x, yy, s, time)
   } else if (id === 22) {
     if (!reducedFX) shadeAura(x, yy, s, time)
   } else if (id === 21) {
     if (!reducedFX) quasarAura(x, yy - 27 * s, s, time)
   } else if (id >= 18 && !reducedFX) spiritGlow(id, x, yy, s, time)
+  if (motion && !reducedFX) eliteMovement(id, x, yy, s, dir, run, f)
   stamp(person(id, f, run, blink), x, yy, s, dir)
   if (id >= 18 && id !== 20) return quasarPose(x, yy, s, dir, angle, kick, tier, skin, id)
   if (skin && sets[skin - 1]) {

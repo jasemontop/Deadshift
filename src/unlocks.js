@@ -6,8 +6,8 @@ function bankTrophies() {
   let n = G.score - G.winCoins
   G.winCoins = G.score
   let c = account()
-  c.balance += n
-  c.earned += n
+  c.balance = cashAdd(c.balance, n)
+  c.earned = cashAdd(c.earned, n)
   save()
 }
 function migrateCollection() {
@@ -19,8 +19,8 @@ function migrateCollection() {
     .slice(0, 5)
     .reduce((n, v) => n + (Number.isSafeInteger(v.score) ? v.score : 0), 0)
   let catchup = max(0, recorded - c.earned)
-  c.balance += catchup
-  c.earned += catchup
+  c.balance = cashAdd(c.balance, catchup)
+  c.earned = cashAdd(c.earned, catchup)
   c.trophyVersion = 1
   c.catchup = catchup
   save()
@@ -30,7 +30,13 @@ function rewards() {
   let all = heroes.map((h, i) => ({ name: h.name, cost: h.price, id: i, owned: owns(i) }))
   return all.filter((i) => !i.owned).sort((a, b) => a.cost - b.cost)
 }
+function refreshStars() {
+  if (!$('starAmount')) return
+  $('starAmount').textContent = cashShort(saved.stars || 0)
+  $('starShortcut').title = exactCash(saved.stars || 0) + ' stars • Upgrades'
+}
 function showBalance() {
+  refreshStars()
   refreshCratePrice()
   const n = account().balance
   const hero = rewards().find((item) => item.id !== undefined),
@@ -157,6 +163,16 @@ function wavePay() {
       : G.wave === 1
         ? 'Spend trophies in the lobby Shop.'
         : ''
+  if (!party?.visitor) {
+    const q = questProgress(),
+      t = questPlan(q.done)
+    const line = document.createElement('small')
+    line.className = 'questLine'
+    line.textContent =
+      'Quest ' + (q.done + 1) + ' • ' + t.detail + '  ' + fmt(q.value) + ' / ' + fmt(t.count)
+    line.title = t.detail
+    $('summary').append(line)
+  }
   if (note) {
     let small = document.createElement('small')
     small.textContent = note
@@ -186,10 +202,22 @@ function postRun(win, quit, high) {
       ' • ' +
       stages[stage] +
       '</p><div class="stack" id="results">' +
-      '<div class="stat">Wave reached<em>' +
-      G.wave +
-      (G.wave > G.startBest ? '  •  NEW BEST' : '  /  Best ' + saved.waveBest) +
-      '</em></div>' +
+      (marathon()
+        ? '<div class="stat">Endless<em>' +
+          survivalTime(G.t) +
+          (G.newTime ? ' • NEW BEST' : ' / Best ' + survivalTime(saved.endless)) +
+          '</em></div><div class="stat">Time bonus included<em>+' +
+          fmt(G.timeBonus || 0) +
+          '</em></div>'
+        : '<div class="stat">Wave reached<em>' +
+          G.wave +
+          (G.wave > G.startBest ? '  •  NEW BEST' : '  /  Best ' + saved.waveBest) +
+          '</em></div>') +
+      '<div class="stat">Level ' +
+      playerLevel(saved.xp) +
+      '<em>+' +
+      fmt(G.runXP || 0) +
+      ' XP</em></div>' +
       '<div class="stat">Kills  •  Best streak<em>' +
       fmt(G.kills) +
       '  •  ' +

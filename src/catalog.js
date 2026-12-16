@@ -1,4 +1,4 @@
-// Stable IDs preserve the original blueprints. Any three distinct pieces fit.
+// Stable IDs preserve the original blueprints. Any four distinct pieces fit.
 /* SIM START */
 const loadouts = [
   [],
@@ -12,6 +12,11 @@ const loadouts = [
     ['Nova disc', 720000, 'Three expanding blasts in a row.'],
     ['Flash pod', 44000, 'Stuns the crowd and charges your special.'],
     ['Rift pad', 360000, 'Sends nearby zombies back to the edge. Bosses slow down instead.'],
+    ['Cross mine', 35000, 'Sends a wave across its whole row and column.'],
+    ['Rescue pod', 390000, 'Heals allies and shoves enemies away when triggered.'],
+    ['Time lock', 8800000, 'Stops all zombies for 2 seconds. Bosses stop briefly.'],
+    ['Starfall', 36000000, 'Drops a blast on the four strongest zombies anywhere.'],
+    ['Snare pad', 0, 'Grabs up to 5 nearby zombies for 2 seconds and damages them. Bosses escape faster.'],
   ],
   [
     ['Turret', 0, 'Fires at nearby zombies.'],
@@ -23,6 +28,10 @@ const loadouts = [
     ['Meteor relay', 2000000, 'Calls down meteors on groups.'],
     ['Siphon', 475000, 'Drains an enemy to heal the team.'],
     ['Halo beacon', 7200000, 'Stops enemy shots and heals the weakest teammate. Zaps nearby zombies too.'],
+    ['Seeker', 125000, 'Hunts the strongest zombie nearby. Hits bosses twice as hard.'],
+    ['Prism fork', 1700000, 'Splits a ray between three targets. A lone target takes the full hit.'],
+    ['Vortex', 14500000, 'Pulls nearby zombies toward its target and slows the group.'],
+    ['Eclipse', 92000000, 'Drains a circle of enemies. Finishes weak zombies instantly.'],
   ],
   [
     ['Barricade', 0, 'Blocks the way.'],
@@ -34,6 +43,10 @@ const loadouts = [
     ['Kick gate', 320000, 'Pushes attackers back on impact.'],
     ['Storm fence', 4100000, 'Sparks leap between attackers.'],
     ['Living wall', 2350000, 'Regrows 12% health each second after two seconds without a hit.'],
+    ['Guard post', 64000, 'Blocks the first three hits for free.'],
+    ['Mirror wall', 835000, 'Turns nearby enemy shots back on zombies.'],
+    ['Surge gate', 6500000, 'Every fourth bite releases a wave that stuns attackers.'],
+    ['Sanctuary', 24000000, 'Stand nearby to heal and earn special charge every 3 seconds.'],
   ],
 ]
 const catalog = loadouts
@@ -48,12 +61,14 @@ const ownedPart = (part) => !part.price || tech.includes(part.key)
 const partFor = (key) => catalog.find((o) => o.key === key)
 /* SIM END */
 const belt = (saved.belt ??= [1, 2, 3].map((i) => i + '-' + (saved.loadout?.[i] || 0)))
+// Preserve a returning player's three choices and append a free fourth blueprint.
+if (belt.length === 3) belt.push('1-13')
 const defense = (i) => partFor(belt[i - 1])
 const isWall = (i) => !!i && defense(i)?.kind === 3
 const drills = (saved.drills ??= [])
 while (drills.length < 5) drills.push(0)
 function applyLoadout() {
-  for (let i = 1; i <= 3; i++) {
+  for (let i = 1; i <= 4; i++) {
     const { name, desc } = defense(i)
     items[i] = name
     helpText[i] = desc
@@ -109,9 +124,15 @@ function payConfirm(name, price, back, done) {
 function trainingShop() {
   trainingPage(false, closeModal)
 }
+function starPrice(level) {
+  // Preserve the original opening prices. Once level four is reached,
+  // each further step costs twice as much as its predecessor.
+  return level < 4 ? 4 * (level + 1) : 2 ** (level + 1)
+}
 function trainingPage(stars, back) {
   const levels = stars ? (saved.gear = starLevels()) : drills
-  const costs = stars ? [4, 8, 12, 16] : [2000, 11000, 56000]
+  const costs = [2000, 11000, 56000]
+  const tuition = (lv) => (stars ? starPrice(lv) : costs[lv])
   const parts = stars
     ? [
         ['Damage', 5, '% more damage', 'damage'],
@@ -135,21 +156,21 @@ function trainingPage(stars, back) {
   const rows = parts
     .map(([name, step, unit], i) => {
       const lv = levels[i],
-        price = costs[lv],
-        maxed = lv >= costs.length
+        price = tuition(lv),
+        maxed = !stars && lv >= costs.length
       const attr = stars ? 'id="buy' + i + '"' : 'data-skill="' + i + '"'
       const caption = maxed ? 'MAX' : icon(currency, iconSize) + fmt(price)
       const amount = Math.round(100 * step * (maxed ? lv : lv + 1)) / 100
       const detail = (maxed ? 'Total' : 'Next') + ' • ' + amount + unit
-      const levelsBar = costs.map((_, j) => '<b class="' + (j < lv ? 'lit' : '') + '"></b>').join('')
+      const levelsBar = (stars ? [] : costs)
+        .map((_, j) => '<b class="' + (j < lv ? 'lit' : '') + '"></b>')
+        .join('')
       const canBuy = !maxed && (!stars || balance >= price)
       return (
         '<section class="storeRow lessonRow"><div class="skillArt"></div><div><em>' +
         name +
         ' <span>' +
-        lv +
-        ' / ' +
-        costs.length +
+        (stars ? 'LV ' + lv : lv + ' / ' + costs.length) +
         '</span></em><div class="skillLv">' +
         levelsBar +
         '</div><small>' +
@@ -188,7 +209,7 @@ function trainingPage(stars, back) {
       'Star upgrades</button></div>' +
       '<p>' +
       (stars
-        ? 'Clear waves and finish quests to earn stars.'
+        ? 'No level limit. Prices double after level 4.'
         : 'Spend trophies to train all your characters.') +
       ' Upgrades last forever.</p><div class="stack">' +
       rows +
@@ -209,9 +230,9 @@ function trainingPage(stars, back) {
     const symbol = parts[i][3]
     row.querySelector('.skillArt').append(symbol === 'coin' ? drawIcon('coin') : perkArt(symbol))
     const btn = row.querySelector('button'),
-      cost = costs[levels[i]]
+      cost = tuition(levels[i])
     btn.onclick = () => {
-      if (!btn.isConnected || btn.disabled || cost == null || cost !== costs[levels[i]]) return
+      if (!btn.isConnected || btn.disabled || cost == null || cost !== tuition(levels[i])) return
       const top = $('modal').scrollTop
       const refresh = () => {
         trainingPage(stars, back)
@@ -219,6 +240,7 @@ function trainingPage(stars, back) {
       }
       const complete = () => {
         levels[i]++
+        if (stars) refreshStars()
         save()
         publishTotals()
         refresh()
@@ -255,7 +277,7 @@ function workshop(selected = null, scroll = 0) {
       fmt(inventory.balance) +
       '</em></span></div><div id="parts">' +
       catalog.map(card).join('') +
-      '</div><div id="partFocus"><div id="partInfo"></div><button id="purchase" class="pixel gold" hidden></button></div><div id="railLabel">YOUR THREE DEFENSES</div><div id="belt">' +
+      '</div><div id="partFocus"><div id="partInfo"></div><button id="purchase" class="pixel gold" hidden></button></div><div id="railLabel">YOUR FOUR DEFENSES</div><div id="belt">' +
       belt.map((k, i) => '<button class="pixel" data-seat="' + i + '"></button>').join('') +
       '</div><button class="pixel" id="shopDone">Done</button>',
     back,
@@ -272,11 +294,11 @@ function workshop(selected = null, scroll = 0) {
       b.classList.toggle('picked', o === choice)
       b.classList.toggle('unlocked', ownedPart(o))
       b.lastChild.textContent =
-        index !== -1 ? 'Slot ' + (index + 1) : ownedPart(o) ? 'Owned' : '🏆 ' + shortPrice(o.price)
+        index !== -1 ? 'Key ' + (index + 2) : ownedPart(o) ? 'Owned' : '🏆 ' + shortPrice(o.price)
     }
     seats.forEach((b, j) => {
       const o = defense(j + 1)
-      b.innerHTML = '<b>' + (j + 1) + '</b><i></i><span>' + o.name + '</span>'
+      b.innerHTML = '<b>' + (j + 2) + '</b><i></i><span>' + o.name + '</span>'
       b.children[1].append(defenseImage(o))
     })
     const owned = choice && ownedPart(choice)
@@ -284,12 +306,12 @@ function workshop(selected = null, scroll = 0) {
     $('purchase').hidden = !choice || owned
     $('partInfo').innerHTML = choice
       ? '<em>' + choice.name + '</em> • ' + choice.desc
-      : 'Drag a defense picture onto a slot below, or tap a defense and then a slot.'
+      : 'Drag a defense to a slot below, or tap both to swap.'
     $('railLabel').textContent = owned
       ? 'Tap a slot or drag here to swap'
       : choice
         ? 'Unlock once, then pick any slot'
-        : 'Your three defenses • Any type fits'
+        : 'Four defenses • Keys 2, 3, 4 and 5'
     if (choice && !owned) {
       const key = choice.key
       $('purchase').textContent = 'Buy 🏆 ' + fmt(choice.price)
@@ -321,7 +343,7 @@ function workshop(selected = null, scroll = 0) {
     choice = null
     redraw()
     $('partInfo').textContent =
-      name + ' equipped in slot ' + (j + 1) + '! Use run coins to place it during a wave.'
+      name + ' equipped on key ' + (j + 2) + '! Use run coins to place it during a wave.'
     for (let b of [seats[j], seats[from]])
       b?.animate(
         [

@@ -3,6 +3,7 @@ const modes = [
   { name: 'Normal', wave: 0, hp: 1, count: 1, speed: 1, pay: 1, hit: 1 },
   { name: 'Hard', wave: 20, hp: 1.42, count: 1.27, speed: 1.16, pay: 1.3, hit: 1.16 },
   { name: 'Impossible', wave: 50, hp: 1.88, count: 1.68, speed: 1.34, pay: 1.75, hit: 1.33 },
+  { name: 'Endless', wave: 0, hp: 1, count: 1, speed: 1, pay: 1, hit: 1 },
 ]
 const difficulty = () => modes[Number(hard)] || modes[0]
 function gainScore(points) {
@@ -31,18 +32,18 @@ function chooseMode(next, back = closeModal) {
             '<small>' +
             (locked
               ? 'Reach wave ' + m.wave
-              : i === 0
-                ? 'Start here'
-                : '+' + round((m.count - 1) * 100) + '% zombies • faster and tougher') +
+              : i === 3
+                ? 'One nonstop wave • Survive as long as you can'
+                : i === 0
+                  ? 'Start here'
+                  : '+' + round((m.count - 1) * 100) + '% zombies • faster and tougher') +
             '</small></span><em>' +
-            ticket(3.3) +
-            ' ×' +
-            m.pay +
+            (i === 3 ? 'Time bonus' : ticket(3.3) + ' ×' + m.pay) +
             '</em></button>'
           )
         })
         .join('') +
-      '</div><p>Harder modes also give a bonus star every 5 waves.</p><small>Scores appear under your name. The game owner can watch or join live survival waves.</small>',
+      '</div><p>Endless pays more trophies every 10 seconds. Harder modes give a star every 5 waves.</p><small>Scores appear under your name. The game owner can watch or join live survival waves.</small>',
     back,
   )
   document.querySelectorAll('[data-mode]').forEach(

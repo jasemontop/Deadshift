@@ -1,3 +1,4 @@
+import { cashValue, cashAdd, cashSub, readCash, cashShort, playerLevel } from './money.mjs'
 import dailyValues from './daily.json' with { type: 'json' }
 const dailyStatus = (row, now) => ({ last: row.daily_day, count: row.daily_count, now })
 // Shared by the portable Node server and the hosted Worker.
@@ -14,6 +15,37 @@ function safeName(s) {
   )
 }
 const fail = (error) => ({ error })
+// The sync endpoint sends a timestamp only. Fetch the current picture once,
+// outside simulation traffic. Only a bounded JPEG from the owner is accepted.
+function validBulletin(data) {
+  if (typeof data !== 'string' || data.length > 98000 || !data.startsWith('data:image/jpeg;base64,'))
+    return false
+  let s
+  try {
+    s = atob(data.slice(23))
+  } catch {
+    return false
+  }
+  const word = (i) => s.charCodeAt(i) * 256 + s.charCodeAt(i + 1)
+  if (word(0) !== 0xffd8 || word(s.length - 2) !== 0xffd9) return false
+  let frame = false
+  for (let i = 2; i + 4 < s.length; ) {
+    if (s.charCodeAt(i) !== 255) return false
+    const tag = s.charCodeAt(i + 1),
+      len = word(i + 2)
+    if (len < 2 || i + len + 2 > s.length) return false
+    if (tag === 218) return frame
+    if (tag >= 192 && tag <= 207 && tag !== 196) {
+      if (frame || ![192, 194].includes(tag) || len < 11) return false
+      const w = word(i + 7),
+        h = word(i + 5)
+      if (!w || !h || w > 1024 || h > 1024) return false
+      frame = true
+    }
+    i += len + 2
+  }
+  return false
+}
 const age = 36000
 const encode = (s) => new TextEncoder().encode(s)
 async function checkPass(pass, salt, iterations = 65000) {
@@ -42,18 +74,43 @@ const bannedReply = (row) => ({ error: 'Banned', until: Number(row.banned), reas
 function progressText(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null
   const copy = {}
-  for (const field of 'sel stage collection belt blueprints gear drills hard impossible waveBest waveRecord high stars kills tutorialDone visitedPlaza best quests autoStart'.split(
+  for (const field of 'sel stage collection belt blueprints gear drills hard impossible waveBest waveRecord high stars kills tutorialDone visitedPlaza best quests trail xp endless autoStart'.split(
     ' ',
   )) {
     if (Object.hasOwn(data, field)) copy[field] = data[field]
   }
+  if (copy.trail)
+    copy.trail = {
+      done: bound(copy.trail.done, 0, Number.MAX_SAFE_INTEGER),
+      value: bound(copy.trail.value, 0, Number.MAX_SAFE_INTEGER),
+    }
+  for (const k of ['xp', 'endless']) if (k in copy) copy[k] = bound(copy[k], 0, Number.MAX_SAFE_INTEGER)
   const value = JSON.stringify(copy)
   return value.length <= 28000 ? value : null
+}
+// Names are display hints only. Each privileged action checks the account seal.
+const staffBadges = new WeakMap()
+const recentLevels = new WeakMap()
+async function currentAnnouncement(sq, now) {
+  const row = await sq(
+    "SELECT stamp,body,(SELECT stamp FROM news6 WHERE k='picture') AS photo FROM news6 WHERE k='world' AND stamp>? ",
+    now - 45000,
+  ).first()
+  if (row?.body?.startsWith('\u001e')) {
+    const [sender, body] = JSON.parse(row.body.slice(1))
+    return { ...row, body, sender }
+  }
+  return row
 }
 async function profileRequest(db, b, id, now, sq, all) {
   const query = async (sql, ...args) => (db.scores ? db.scores.query(sql, args) : all(sql, ...args))
   const first = async (sql, ...args) => (await query(sql, ...args))[0]
   const write = async (sql, ...args) => (db.scores ? db.scores.query(sql, args) : sq(sql, ...args).run())
+  const stored = (v) => {
+    const n = readCash(v)
+    if (n === null) return 0
+    return db.scores ? n : Math.min(n, Number.MAX_SAFE_INTEGER)
+  }
   const lookup = () =>
     b.op === 'sync'
       ? first(
@@ -75,10 +132,50 @@ async function profileRequest(db, b, id, now, sq, all) {
       row.seal?.startsWith('mod84:') &&
       row.seal === (await helperSeal(row.id))
     )
-  const staffInfo = async (row) => ({ admin: await owner(row), helper: await helper(row) })
+  async function badgeNames() {
+    const scope = db.sessions || db
+    const old = staffBadges.get(scope)
+    if (old?.until > now) return old.names
+    const rows = await query(
+      "SELECT id,name,handle,seal FROM survivors WHERE seal LIKE 'mod84:%' ORDER BY handle",
+    )
+    const names = []
+    for (const row of rows) if (await helper(row)) names.push(row.name)
+    if (staffBadges.get(scope) === old) staffBadges.set(scope, { names, until: now + 12000 })
+    return names
+  }
+  const staffInfo = async (row) => ({
+    admin: await owner(row),
+    helper: await helper(row),
+    badges: await badgeNames(),
+  })
   if (b.op === 'board') {
-    const sort = ['wave', 'balance', 'kills'].includes(b.sort) ? b.sort : 'wave'
+    const sort = ['wave', 'balance', 'kills', 'quests', 'level', 'endless'].includes(b.sort)
+      ? b.sort
+      : 'wave'
     const page = bound(b.page, 0, 1000000)
+    // Sort by lifetime XP, which also breaks ties within a level. The
+    // allowlist above prevents user input from becoming SQL syntax.
+    if (['quests', 'endless', 'level'].includes(sort)) {
+      const field = sort === 'quests' ? 'trail.done' : sort === 'level' ? 'xp' : 'endless'
+      const expr = db.scores
+        ? "a.progress::jsonb#>>'{" + field.replace('.', ',') + "}'"
+        : "json_extract(a.progress,'$." + field + "')"
+      const total = 'COALESCE(CAST((' + expr + ') AS BIGINT),0)'
+      const rows = await query(
+        'SELECT s.name,' +
+          total +
+          ' AS metric FROM survivors s LEFT JOIN accounts75 a ON a.id=s.id ORDER BY metric DESC,s.handle ASC LIMIT 26 OFFSET ?',
+        page * 25,
+      )
+      const list = rows
+        .slice(0, 25)
+        .map(({ name, metric }) => ({
+          name,
+          [sort]: sort === 'level' ? playerLevel(metric) : Number(metric),
+        }))
+      return { list, more: rows.length > 25, storage: db.storage || 'hosted' }
+    }
     const rows = await query(
       (sort === 'wave'
         ? 'SELECT s.name,s.wave,s.kills,s.balance,a.progress FROM survivors s LEFT JOIN accounts75 a ON a.id=s.id ORDER BY s.'
@@ -182,9 +279,9 @@ async function profileRequest(db, b, id, now, sq, all) {
         const c = recover ? b.progress.collection : {}
         const wave = recover ? bound(b.progress.waveBest, 0, 5000) : 0
         const kills = recover ? bound(b.progress.kills, 0, 100000000) : 0
-        const earned = bound(c.earned, 0, 999999999),
-          spent = bound(c.spent, 0, 999999999),
-          balance = bound(c.balance, 0, 999999999)
+        const earned = stored(c.earned),
+          spent = stored(c.spent),
+          balance = stored(c.balance)
         const day = recover ? bound(b.daily?.last ?? -1, -1, Math.floor(now / 86400000)) : -1
         const count = day < 0 ? 0 : bound(b.daily?.count, 0, 100000)
         const inserted = await first(
@@ -271,6 +368,7 @@ async function profileRequest(db, b, id, now, sq, all) {
       daily: dailyStatus(u, now),
       admin,
       helper: await helper(u),
+      badges: await badgeNames(),
       progress: JSON.parse(a.progress),
       revision: a.revision,
       stats: { balance: u.balance, kills: u.kills, wave: u.wave, earned: u.earned, spent: u.spent },
@@ -427,7 +525,7 @@ async function profileRequest(db, b, id, now, sq, all) {
         id,
         day,
         u.daily_count,
-        999999999 - reward,
+        db.scores ? 'Infinity' : Number.MAX_SAFE_INTEGER - reward,
         now,
       )
       u = updated || (await lookup())
@@ -486,7 +584,7 @@ async function profileRequest(db, b, id, now, sq, all) {
         u.seal,
         now,
         other.id,
-        999999999 - n,
+        db.scores ? 'Infinity' : Number.MAX_SAFE_INTEGER - n,
         id,
         now - hour,
         limit - n,
@@ -511,7 +609,10 @@ async function profileRequest(db, b, id, now, sq, all) {
       }
       return { ok: true, paid: n, recipient: other.name, ...state }
     }
-    if (!isOwner && !(isHelper && ['suggest', 'online', 'inspect', 'mute', 'unmute'].includes(b.action)))
+    if (
+      !isOwner &&
+      !(isHelper && ['suggest', 'online', 'inspect', 'mute', 'unmute', 'broadcast'].includes(b.action))
+    )
       return fail('Owner only.')
     if (b.action === 'accounts') {
       // Only show account protection state. Never return or log a credential.
@@ -559,18 +660,30 @@ async function profileRequest(db, b, id, now, sq, all) {
         .trim()
         .slice(0, 140)
     const target = String(b.target || '').toLowerCase()
-    const n = Number(b.amount)
+    const n = ['set', 'pay', 'remove', 'matchCoins'].includes(b.action)
+      ? readCash(b.amount)
+      : Number(b.amount)
     if (b.action === 'restart') {
       if (b.confirm !== true) return fail('Confirm the restart first.')
       return db.relay?.scheduleRestart?.(now) || fail('Use your Render server to restart games.')
     }
     if (b.action === 'broadcast') {
       const msg = clean(b.text)
-      if (!msg) return fail('Enter a message.')
+      if (b.photo) {
+        if (!validBulletin(b.photo)) return fail('Pick a smaller picture and try again.')
+        await sq(
+          "INSERT INTO news6(k,stamp,body) VALUES('picture',?,?) ON CONFLICT(k) DO UPDATE SET stamp=excluded.stamp,body=excluded.body",
+          now,
+          b.photo,
+        ).run()
+      } else {
+        if (!msg) return fail('Enter a message or paste a picture.')
+        await sq("DELETE FROM news6 WHERE k='picture'").run()
+      }
       await sq(
         "INSERT INTO news6(k,stamp,body) VALUES('world',?,?) ON CONFLICT(k) DO UPDATE SET stamp=excluded.stamp,body=excluded.body",
         now,
-        msg,
+        '\u001e' + JSON.stringify([b.photo ? '' : u.name, b.photo ? '' : msg]),
       ).run()
       return { ok: true }
     }
@@ -607,7 +720,7 @@ async function profileRequest(db, b, id, now, sq, all) {
         name: u.name,
         slot: 4,
         observer: b.observer === true,
-        hero: bound(b.hero, 0, 24),
+        hero: bound(b.hero, 0, 26),
         skin: bound(b.skin, 0, 23),
         hat: bound(b.hat, 0, 13),
         aura: bound(b.aura, 0, 20),
@@ -648,6 +761,7 @@ async function profileRequest(db, b, id, now, sq, all) {
         grant ? await helperSeal(other.id) : '',
         other.id,
       )
+      staffBadges.delete(db.sessions || db)
       return { ok: true, helper: grant }
     }
     if (b.action === 'inspect') {
@@ -699,19 +813,29 @@ async function profileRequest(db, b, id, now, sq, all) {
       return { ok: true }
     }
     if (['set', 'pay', 'remove'].includes(b.action)) {
-      if (!Number.isInteger(n) || n < 0 || n > 999999999)
-        return fail('Enter a whole amount between 0 and 999,999,999.')
+      if (n === null) return fail('Enter a whole amount, like 10.1M.')
+      const op = b.action
+      if (!db.scores && typeof n === 'string' && op !== 'remove')
+        return fail('Use PostgreSQL for amounts over 9 quadrillion.')
       const expr =
-        b.action === 'set'
+        op === 'set'
           ? '?'
-          : b.action === 'remove'
+          : op === 'remove'
             ? 'CASE WHEN balance < ? THEN 0 ELSE balance-? END'
-            : 'CASE WHEN balance > 999999999-? THEN 999999999 ELSE balance+? END'
+            : 'balance+?'
+      const v = !db.scores && op === 'remove' ? Math.min(Number.MAX_SAFE_INTEGER, n) : n
+      const guard = op === 'pay' && !db.scores
       const a = await first(
-        'UPDATE survivors SET balance=' + expr + ' WHERE id=? RETURNING balance',
-        ...(b.action === 'set' ? [n] : [n, n]),
+        'UPDATE survivors SET balance=' +
+          expr +
+          ' WHERE id=?' +
+          (guard ? ' AND balance<=?' : '') +
+          ' RETURNING balance',
+        ...(op === 'remove' ? [v, v] : [v]),
         other.id,
+        ...(guard ? [Number.MAX_SAFE_INTEGER - n] : []),
       )
+      if (!a) return fail('Use PostgreSQL for amounts over 9 quadrillion.')
       return { ok: true, balance: a.balance }
     }
     if (b.action === 'ban' || b.action === 'unban') {
@@ -740,10 +864,16 @@ async function profileRequest(db, b, id, now, sq, all) {
     // Reject stale spends before committing inventory. Keep lifetime earnings,
     // daily grants and owner balance edits independent.
     if (b.progress && b.earned != null && b.spent != null) {
-      const earn = bound(b.earned, 0, 999999999),
-        spent = bound(b.spent, 0, 999999999)
-      const next = u.balance + (earn - u.earned) - (spent - u.spent)
-      if (earn < u.earned || spent < u.spent || next < 0 || next > 999999999) return { conflict: true }
+      const earn = stored(b.earned),
+        spent = stored(b.spent)
+      const next = cashSub(cashAdd(u.balance, cashSub(earn, u.earned)), cashSub(spent, u.spent))
+      if (
+        cashSub(earn, u.earned) < 0 ||
+        cashSub(spent, u.spent) < 0 ||
+        next < 0 ||
+        (!db.scores && !Number.isSafeInteger(next))
+      )
+        return { conflict: true }
     }
     let revision
     if (!b.progress && Number.isInteger(b.revision) && b.revision !== u.currentrev)
@@ -767,11 +897,11 @@ async function profileRequest(db, b, id, now, sq, all) {
     // stay separate from client earnings so a stale tab cannot reverse them.
     const wave = bound(b.wave, 0, 5000),
       kills = bound(b.kills, 0, 100000000),
-      earned = bound(b.earned, 0, 999999999),
-      spent = bound(b.spent, 0, 999999999)
-    if (wave > u.wave || kills > u.kills || earned > u.earned || spent > u.spent) {
+      earned = stored(b.earned),
+      spent = stored(b.spent)
+    if (wave > u.wave || kills > u.kills || cashSub(earned, u.earned) > 0 || cashSub(spent, u.spent) > 0) {
       await write(
-        'UPDATE survivors SET wave=CASE WHEN wave<? THEN ? ELSE wave END,kills=CASE WHEN kills<? THEN ? ELSE kills END,balance=balance+(?-earned)-(?-spent),earned=?,spent=?,updated=? WHERE id=? AND earned<=? AND spent<=? AND balance+(?-earned)>=(?-spent) AND balance+(?-earned)-(?-spent)<=999999999',
+        'UPDATE survivors SET wave=CASE WHEN wave<? THEN ? ELSE wave END,kills=CASE WHEN kills<? THEN ? ELSE kills END,balance=balance+(?-earned)-(?-spent),earned=?,spent=?,updated=? WHERE id=? AND earned<=? AND spent<=? AND balance+(?-earned)>=(?-spent) AND balance+(?-earned)-(?-spent)<=?',
         wave,
         wave,
         kills,
@@ -788,8 +918,17 @@ async function profileRequest(db, b, id, now, sq, all) {
         spent,
         earned,
         spent,
+        db.scores ? 'Infinity' : Number.MAX_SAFE_INTEGER,
       )
       u = await lookup()
+    }
+    // Optional public badges ride on the existing roster heartbeat.
+    const scope = db.sessions || db
+    if (!recentLevels.has(scope)) recentLevels.set(scope, new Map())
+    const badges = recentLevels.get(scope)
+    if (b.showLevels) {
+      if (badges.size > 500) for (const [name, rec] of badges) if (rec.expires < now) badges.delete(name)
+      badges.set(u.name, { level: bound(b.level, 1, Number.MAX_SAFE_INTEGER), expires: now + 15000 })
     }
     const playing = b.playing ? 1 : 0
     const place = playing
@@ -813,20 +952,25 @@ async function profileRequest(db, b, id, now, sq, all) {
       playing,
       place,
     ).run()
-    const news = await sq("SELECT stamp,body FROM news6 WHERE k='world' AND stamp>? ", now - 45000).first()
+    const news = await currentAnnouncement(sq, now)
+    const newest =
+      b.inbox === true
+        ? await first(
+            'SELECT m.seq,s.name FROM letters85 m JOIN survivors s ON s.id=m.sender WHERE m.recipient=? AND m.seen=0 ORDER BY m.seq DESC LIMIT 1',
+            id,
+          )
+        : null
     return {
       name: u.name,
       revision,
       ...(await staffInfo(u)),
       storage: db.storage || 'hosted',
-      mail:
-        b.inbox === true
-          ? !!(await first('SELECT 1 FROM letters85 WHERE recipient=? AND seen=0 LIMIT 1', id))
-          : undefined,
+      mail: b.inbox === true ? !!newest : undefined,
+      newMail: newest ? { seq: Number(newest.seq), name: newest.name } : undefined,
       roster:
         b.roster === true
           ? (await all('SELECT name,place FROM live6 WHERE ts>? ORDER BY lower(name)', now - 12500)).map(
-              (r) => [r.name, r.place],
+              (r) => (b.showLevels ? [r.name, r.place, badges.get(r.name)?.level || 1] : [r.name, r.place]),
             )
           : undefined,
       daily: dailyStatus(u, now),
@@ -855,10 +999,15 @@ export async function handle(db, b, link = null) {
   }
   const sq = (s, ...params) => db.prepare(s).bind(...params)
   const all = async (...args) => (await sq(...args).all()).results
+  if (b.op === 'picture') {
+    if (!Number.isSafeInteger(b.stamp) || b.stamp < now - 45000) return {}
+    const row = await sq("SELECT body FROM news6 WHERE k='picture' AND stamp=?", b.stamp).first()
+    return row ? { photo: row.body } : {}
+  }
   if (b.op === 'news')
     return {
       restart: db.relay?.restarting?.(now),
-      news: await sq("SELECT stamp,body FROM news6 WHERE k='world' AND stamp>? ", now - 45000).first(),
+      news: await currentAnnouncement(sq, now),
     }
   if (!/^[a-f0-9]{48}$/.test(String(b.key))) return fail('Profile not found.')
   const token = link?.token || (await digestId(b.key))
@@ -956,7 +1105,7 @@ export async function handle(db, b, link = null) {
       bound(b.y * 100, 20700, bottom * 100) / 100,
       b.dir === -1 ? -1 : 1,
       b.run ? 1 : 0,
-      bound(b.hero, 0, 24),
+      bound(b.hero, 0, 26),
       bound(b.skin, 0, 23),
       bound(b.hat, 0, 13),
       bound(b.pet, 0, 23),
@@ -1032,7 +1181,7 @@ export async function handle(db, b, link = null) {
     name = result.verified
   }
   let room = String(b.room || '').toUpperCase(),
-    hero = bound(b.hero, 0, 24),
+    hero = bound(b.hero, 0, 26),
     skin = bound(b.skin, 0, 23),
     pet = bound(b.pet, 0, 23)
   skin += 100 * bound(b.hat, 0, 13) + 10000 * bound(b.aura, 0, 20)
@@ -1147,7 +1296,7 @@ export async function handle(db, b, link = null) {
         bound(seq, 1, 1e6),
         bound(slot, 0, 7),
         bound(kind, 1, 3),
-        bound(mod, 0, 8),
+        bound(mod, 0, kind === 1 ? 13 : 12),
         bound(x, 0, 3600),
         bound(y, 0, 1100),
         !!rot,
@@ -1159,7 +1308,7 @@ export async function handle(db, b, link = null) {
       if (safe.orders.length) safe.order = safe.orders[0]
     }
     if (Array.isArray(input.skills) && [8, 12].includes(input.skills.length))
-      safe.skills = input.skills.map((v, i) => bound(v, 0, i < 5 ? 3 : 4))
+      safe.skills = input.skills.map((v, i) => bound(v, 0, i < 5 ? 3 : Number.MAX_SAFE_INTEGER))
     safe.seq = bound(input.seq, 0, Number.MAX_SAFE_INTEGER)
     safe.compact = input.codec === 1
     safe.advance = !!input.advance
@@ -1347,7 +1496,7 @@ export async function handle(db, b, link = null) {
       db.relay && b.dedicated === 1
         ? {
             stage: r.stage,
-            hard: bound(b.hard, 0, 2),
+            hard: bound(b.hard, 0, 3),
             w: bound(b.w || 600, 260, 1280),
             h: bound(b.h || 360, 342, 650),
           }

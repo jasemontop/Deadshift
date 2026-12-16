@@ -30,7 +30,7 @@ function reboundPulse(d) {
     while (hits[i] < floor(pos.cycles)) {
       const n = ++hits[i]
       const hit = ballAt(p, i, i * 0.055 + n * bounceTime)
-      const radius = n === 7 ? 72 : 45
+      const radius = n === 7 ? 96 : 54
       for (const z of G.zs)
         if (z.hp > 0 && near(z, hit, z.r + radius)) {
           damage(z, (n === 7 ? 174 : 86) * d)
@@ -82,7 +82,7 @@ function refractPulse(d) {
         ux = b.x - a.x,
         uy = b.y - a.y
       const k = clamp(((z.x - a.x) * ux + (z.y - a.y) * uy) / max(1, ux * ux + uy * uy), 0, 1)
-      if (hypot(z.x - a.x - ux * k, z.y - a.y - uy * k) > z.r + 12) continue
+      if (hypot(z.x - a.x - ux * k, z.y - a.y - uy * k) > z.r + 18) continue
       ;(z.facets ??= {})[p.slot] = p.refraction
       z.slow = max(z.slow || 0, 0.7)
       damage(z, 46 * d)

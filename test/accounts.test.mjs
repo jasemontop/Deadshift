@@ -120,6 +120,15 @@ test('Helper permissions are limited at the server and revocation applies to an 
   assert((await cmd(owner, 'grantHelper', 'Skye')).ok)
   assert.equal((await send(helper, 'resume')).helper, true)
   assert.equal((await send(helper, 'sync')).admin, false)
+  assert.deepEqual((await send(player, 'sync')).badges, ['Skye'])
+  assert((await cmd(helper, 'broadcast')).ok)
+  const message = (await send(player, 'news')).news
+  assert.equal(message.sender, 'Skye')
+  assert.equal(message.body, 'test')
+  assert((await cmd(player, 'broadcast')).error)
+  assert(
+    (await send(helper, 'admin', { action: 'broadcast', photo: 'data:image/svg+xml;base64,AAAA' })).error,
+  )
   assert.deepEqual((await cmd(owner, 'staff')).names, ['Skye'])
   assert.deepEqual((await send(helper, 'admin', { action: 'suggest', prefix: 'SKY_' })).names, ['Sky_Blue'])
   for (const action of [
@@ -134,7 +143,6 @@ test('Helper permissions are limited at the server and revocation applies to an 
     'matchCoins',
     'restart',
     'spawn',
-    'broadcast',
     'visit',
     'watch',
     'list',
@@ -150,6 +158,8 @@ test('Helper permissions are limited at the server and revocation applies to an 
   assert.equal((await cmd(helper, 'inspect')).muted, 2)
   assert((await cmd(owner, 'revokeHelper', 'Skye')).ok)
   assert.equal((await send(helper, 'sync')).helper, false)
+  assert.deepEqual((await send(player, 'sync')).badges, [])
+  assert((await cmd(helper, 'broadcast')).error)
   assert((await cmd(helper, 'inspect')).error)
 })
 test('Global roster publishes only names and game locations, with no stale rows', async () => {
@@ -307,4 +317,34 @@ test('Each helper has a rolling 5M grant allowance shared across recipients and 
   assert((await send(owner, 'admin', { action: 'pay', target: 'Blue', amount: 7000000 })).ok)
   assert.equal((await send(b, 'resume')).stats.balance, 12000000)
   assert.equal(await check(alt), 0)
+})
+test('Quest ranking keeps one row per account and saves the current objective across sessions', async () => {
+  const { send } = server(),
+    a = token(),
+    b = token()
+  for (const [key, name] of [
+    [a, 'Blue'],
+    [b, 'Red'],
+  ])
+    await send(key, 'claim', { name, pin: '1234' })
+  const q = await send(a, 'resume')
+  const trail = { done: 17, value: 3 }
+  const result = await send(a, 'sync', {
+    revision: q.revision,
+    earned: 0,
+    spent: 0,
+    progress: { ...q.progress, trail },
+  })
+  assert(!result.error, result.error)
+  const leaders = await send(b, 'board', { sort: 'quests' })
+  assert.deepEqual(
+    leaders.list.map(({ name, quests }) => [name, quests]),
+    [
+      ['Blue', 17],
+      ['Red', 0],
+    ],
+  )
+  const c = token()
+  await send(c, 'claim', { name: 'Blue', pin: '1234', mode: 'login' })
+  assert.deepEqual((await send(c, 'resume')).progress.trail, trail)
 })

@@ -2,6 +2,7 @@ function modArt(b) {
   const i = b.kind,
     m = b.mod
   if (!m) return
+  if (m >= 9) return extraDefenseArt(b)
   if (m >= 3) {
     const color = ['#8df58b', '#7ac9ff', '#ff7b62', '#ff84d5', '#ffdf68'][(m + i - 4) % 5]
     ctx.save()
@@ -127,12 +128,22 @@ function arcBurst(from, z, n, strength) {
   }
 }
 function wallHit(b, z) {
+  if (b.mod === 11) {
+    b.bites = (b.bites || 0) + 1
+    if (b.bites % 4 === 0) {
+      for (const target of G.zs)
+        if (target.hp > 0 && near(b, target, 96))
+          target.freeze = max(target.freeze || 0, target.boss ? 0.3 : 1.35)
+      explode(b.x, b.y, 96, 86 + G.wave * 3, '#ff9778')
+    }
+  }
   if (b.mod === 1) damage(z, 15 + G.wave * 2)
   if (b.mod === 4) z.freeze = z.boss ? 0.4 : 1.4
   if (b.mod === 6) launchBack(b, z)
   if (b.mod === 7) arcBurst(b, z, 4, 14 + G.wave * 1.5)
 }
 function triggerTrap(b) {
+  if (b.mod >= 9) return advancedTrap(b)
   if (b.mod === 8) {
     shock(b.x, b.y, 108, '#c172ff')
     for (const z of G.zs) {
@@ -193,6 +204,7 @@ function triggerTrap(b) {
 function specialTower(b, z) {
   faceDir(b, angle(b, z))
   const strength = 14 + G.wave * 1.2
+  if (b.mod >= 9) return advancedTower(b, z, strength)
   if (b.mod === 8) {
     b.gun = 0.55
     ray(b, z, '#ffd366', 'bolt')

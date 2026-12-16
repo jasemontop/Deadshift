@@ -75,7 +75,9 @@ test('The server validates purchases for both slots and applies each order once'
     [1, 0],
   )
   assert.equal(state.builds[1].rot, true)
-  assert.equal(room.game.extraHorde(7, 1), 0)
+  assert.equal(room.game.extraHorde(7, 1), 1)
+  assert.equal(room.game.extraHorde(7, 5), 0)
+  assert(room.game.frame(2050).zs.some((row) => (row[3] & 31) === 7))
   assert.equal(room.game.extraHorde(0, 21), 0)
 })
 test('Movement gaps recover without double-counting late or repeated commands', () => {

@@ -21,6 +21,11 @@ const mutations = [
   ['Afterimage', [14, 11, 1, 0, 2]],
   ['Echo swarm', [4, 16, 10, 1, 2]],
   ['Static storm', [15, 17, 10, 0, 2]],
+  ['Rush hour', [1, 10, 10, 11, 1, 0, 3]],
+  ['Med squad', [12, 1, 3, 5, 1, 0]],
+  ['Blink swarm', [14, 0, 14, 10, 5, 1]],
+  ['Demolition crew', [13, 11, 13, 0, 1, 3]],
+  ['Long range', [2, 15, 0, 17, 1, 10]],
 ]
 function specialMove(z, a, d, s, dt) {
   let i = z.id

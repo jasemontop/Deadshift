@@ -548,7 +548,7 @@ function previewOrder(order) {
   const [, i, kind, mod, x, y, rot] = order
   const cost = quote(i, G.buys, p.tier, kind)
   if (!Number.isFinite(cost) || G.coins < cost || p.hp <= 0 || G.won) return false
-  if (i >= 1 && i <= 3) {
+  if (i >= 1 && i <= 4) {
     const part = partFor(kind + '-' + mod)
     if (!part) return false
     const b = structure({ x, y }, part, rot, drills[3])
@@ -563,7 +563,7 @@ function previewOrder(order) {
   else if (i === 7) p.armor *= 0.88
   G.buys = G.buys.slice()
   G.buys[i]++
-  G.coins -= cost
+  G.coins = cashSub(G.coins, cost)
   return true
 }
 function orderGear(i, b) {
@@ -619,7 +619,7 @@ function applyGear(q, input) {
     q.hp += s[6] * 5
     q.maxhp += s[6] * 5
     q.damage += 0.05 * s[5]
-    q.starting += 10 * s[7]
+    q.starting = cashAdd(q.starting, 10 * s[7])
   }
   if (input.orders?.length) {
     for (const order of input.orders) applyGear(q, { order })
@@ -629,13 +629,13 @@ function applyGear(q, input) {
   const [id, i, kind, mod, x, y, rot] = input.order
   q.ack = id
   q.receipt = 'Try again in a moment'
-  if (!['rest', 'play'].includes(scene) || q.hp <= 0 || G.won || i === 4) return
+  if (!['rest', 'play'].includes(scene) || q.hp <= 0 || G.won) return
   const cost = quote(i, q.buys, q.tier, kind)
-  if (q.starting + G.earned - q.spent < cost) {
+  if (cashSub(cashAdd(q.starting, G.earned), q.spent) < cost) {
     q.receipt = 'Not enough coins'
     return
   }
-  if (i >= 1 && i <= 3) {
+  if (i >= 1 && i <= 4) {
     const part = partFor(kind + '-' + mod)
     if (!part) return
     const b = structure({ x, y }, part, rot, q.skills?.[3] || 0)
@@ -662,14 +662,16 @@ function applyGear(q, input) {
     q.armor *= 0.88
     q.receipt = 'Armor upgraded'
   }
-  q.spent += cost
+  q.spent = cashAdd(q.spent, cost)
   q.buys[i]++
   circleFX(q.x, q.y, 35, sun)
 }
 /* SIM END */
 // The first three slots are unchanged for pre-8.6 accounts.
 function starLevels() {
-  return Array.from({ length: 7 }, (_, i) => clamp(floor(Number(saved.gear?.[i]) || 0), 0, 4))
+  return Array.from({ length: 7 }, (_, i) =>
+    Number.isSafeInteger(saved.gear?.[i]) ? max(0, saved.gear[i]) : 0,
+  )
 }
 function runSkills() {
   return [...drills.slice(0, 5), ...starLevels()]
@@ -832,7 +834,7 @@ function stepFriends(dt) {
 // Compact world snapshots omit collision references and local storage.
 /* SIM START */
 const syncFields =
-  'wave night t total mission gift quickUntil doubleUntil kills score bestChain chainTime streak earned waveStart startScore coins cleared need spawned done won intro title hint toast toastT red shake rushAlert'.split(
+  'wave night t total mission gift quickUntil doubleUntil kills bossKills timeBonus score bestChain chainTime streak earned waveStart startScore coins cleared need spawned done won intro title hint toast toastT red shake rushAlert'.split(
     ' ',
   )
 // Each packet stands alone, so slow connections can skip straight to the newest one.
@@ -912,7 +914,7 @@ function worldFrame(win = false, quit = false, loading = 0) {
     drops: G.drops.map((v) => [v.x, v.y, v.n, v.seed, v.age]),
     people: [p, ...G.friends].map((q) => ({
       ...pickFields(q, personFields),
-      coins: q === p ? G.coins : q.starting + G.earned - q.spent,
+      coins: q === p ? G.coins : cashSub(cashAdd(q.starting, G.earned), q.spent),
     })),
     packed: 2,
     zs: G.zs.map(packFoe),

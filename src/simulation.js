@@ -1,3 +1,4 @@
+import { cashValue, cashAdd, cashSub, readCash, cashShort } from './money.mjs'
 // One isolated game per Node party. The build inserts the same rules used in solo.
 export function createSimulation(roster, options, motion) {
   const { sin, cos, abs, floor, ceil, round, max, min, sqrt, atan2, hypot } = Math
@@ -84,7 +85,7 @@ export function createSimulation(roster, options, motion) {
     q.lastInput = now
     applyGear(q, input)
     if (slot === 0) {
-      G.coins = q.starting + G.earned - q.spent
+      G.coins = cashSub(cashAdd(q.starting, G.earned), q.spent)
       if (scene === 'rest' && input.wave === G.wave) {
         if (G.wave % 5 === 0 && input.map != null && input.map !== stage) {
           stage = input.map
@@ -218,10 +219,9 @@ export function createSimulation(roster, options, motion) {
     extraHorde,
     grantCoins(slot, amount) {
       const q = everyone.get(slot)
-      if (!q || scene === 'ended' || !Number.isSafeInteger(amount) || amount < 1 || amount > 1000000)
-        return false
-      q.starting += amount
-      if (slot === 0) G.coins += amount
+      if (!q || scene === 'ended' || readCash(amount) === null || amount < 1) return false
+      q.starting = cashAdd(q.starting, amount)
+      if (slot === 0) G.coins = cashAdd(G.coins, amount)
       return true
     },
     get phase() {

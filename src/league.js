@@ -12,7 +12,19 @@ const device = (saved.key ??= Array.from(crypto.getRandomValues(new Uint8Array(2
   n.toString(16).padStart(2, '0'),
 ).join(''))
 const isTag = (s) => typeof s === 'string' && /^[a-zA-Z0-9_]{1,14}$/.test(s)
-const crownName = (s) => (String(s).toLowerCase() === 'jasem' ? '👑 jasem' : String(s))
+let helperNames = new Set()
+const crownName = (s) => {
+  const key = String(s).toLowerCase()
+  return key === 'jasem' ? '👑 jasem' : helperNames.has(key) ? '🛡️ ' + s : String(s)
+}
+function syncBadges(data) {
+  if (!Array.isArray(data.badges)) return
+  const names = data.badges.map((name) => name.toLowerCase())
+  if (helperNames.size === names.length && names.every((name) => helperNames.has(name))) return
+  helperNames = new Set(names)
+  lastPeople = ''
+  if (saved.onlineName) refreshProfile()
+}
 const tag = (s) => escapeText(crownName(s))
 const stats = () => ({
   wave: max(saved.waveBest || 0, ...(saved.best || []).map((x) => x.wave)),
@@ -150,7 +162,7 @@ function recoverPlayer(data, next) {
 }
 function progressData() {
   const out = {}
-  for (const k of 'sel stage collection belt blueprints gear drills hard impossible waveBest waveRecord high stars kills tutorialDone visitedPlaza best quests autoStart'.split(
+  for (const k of 'sel stage collection belt blueprints gear drills hard impossible waveBest waveRecord high stars kills tutorialDone visitedPlaza best quests trail xp endless autoStart'.split(
     ' ',
   ))
     if (saved[k] !== undefined) out[k] = saved[k]
@@ -432,9 +444,9 @@ async function resumeAccount(next = enterTown, fresh = false) {
     saved.revision = data.revision
     lastCloud = JSON.stringify(copy)
     const c = account()
-    c.balance = max(0, stats.balance + max(0, c.earned - stats.earned) - max(0, c.spent - stats.spent))
-    c.earned = max(c.earned, stats.earned)
-    c.spent = max(c.spent, stats.spent)
+    c.balance = mergedBalance(c, stats)
+    c.earned = cashHigh(c.earned, stats.earned)
+    c.spent = cashHigh(c.spent, stats.spent)
     saved.kills = max(saved.kills || 0, stats.kills)
     saved.waveBest = max(saved.waveBest || 0, stats.wave)
     save()
@@ -443,6 +455,8 @@ async function resumeAccount(next = enterTown, fresh = false) {
         localStorage.removeItem(closedSave(saved.name))
       } catch {}
     accountReady = true
+    syncBadges(data)
+    watchAlerts(data)
     showOwner(data.admin, data.helper)
     showBalance()
     closeModal()
@@ -482,7 +496,9 @@ function playerAccount() {
   modal(
     '<h1>ACCOUNT</h1><div class="stack"><em>' +
       tag(saved.name) +
-      '</em><small id="saveState"></small>' +
+      '</em>' +
+      profileLevel() +
+      '<small id="saveState"></small>' +
       (needsPin
         ? '<button class="pixel" id="setLoginCode">Set a login code</button>'
         : '<button class="pixel" id="logOut">Log out on this device</button>') +
@@ -556,13 +572,15 @@ function publishTotals() {
           playing = realMatch()
         if (playing && !party?.duel && !party?.visitor) {
           recordWave(G.wave)
-          r.wave = max(r.wave, G.wave)
+          if (hard !== 3) r.wave = max(r.wave, G.wave)
           r.kills += G.kills - (G.lastKills || 0)
         }
         const copy = JSON.stringify(progressData())
         const sent = {
           ...r,
           roster: true,
+          showLevels: true,
+          level: playerLevel(saved.xp),
           inbox: true,
           zone:
             G?.practice && scene !== 'home'
@@ -603,6 +621,7 @@ function publishTotals() {
         }
         savePending = false
         saveStorage = data.storage || saveStorage
+        syncBadges(data)
         refreshPeople(data.roster)
         if (typeof data.mail === 'boolean') {
           $('board').classList.toggle('unread', data.mail)
@@ -613,11 +632,12 @@ function publishTotals() {
         // An older sync can finish after the claim response. Never undo the payment.
         if (data.daily && !acceptDaily(data.daily)) continue
         if (data.daily && data.daily.last >= floor(data.daily.now / 86400000)) dailyMessage = ''
+        watchAlerts(data)
         let old = c.balance
-        if (data.earned >= sent.earned && data.spent >= sent.spent) {
-          c.balance = max(0, data.balance + (c.earned - sent.earned) - (c.spent - sent.spent))
-          c.earned = max(c.earned, data.earned)
-          c.spent = max(c.spent, data.spent)
+        if (cashSub(data.earned, sent.earned) >= 0 && cashSub(data.spent, sent.spent) >= 0) {
+          c.balance = mergedBalance(c, data, sent)
+          c.earned = cashHigh(c.earned, data.earned)
+          c.spent = cashHigh(c.spent, data.spent)
         }
         saved.confirmedKills = data.kills
         if (!playing) {
@@ -625,6 +645,8 @@ function publishTotals() {
           saved.waveBest = max(saved.waveBest || 0, data.wave)
         }
         save()
+        if (old !== c.balance && cashSub(c.balance, old) > 0)
+          addAlert('Trophies', '+' + fmt(cashSub(c.balance, old)) + ' trophies added.', true)
         if (old !== c.balance && scene === 'home') {
           showBalance()
           if ($('storeBalance')) $('storeBalance').textContent = fmt(c.balance)
@@ -634,12 +656,12 @@ function publishTotals() {
         if (data.news && data.news.stamp !== saved.newsAt) {
           saved.newsAt = data.news.stamp
           save()
-          announce(data.news.body)
+          receiveNews(data.news)
         }
         if (data.credit && realMatch() && G.runKey === data.credit.runKey && (!party || party.visitHost)) {
-          const extra = data.credit.total - (G.liveCredit || 0)
+          const extra = cashSub(data.credit.total, G.liveCredit || 0)
           if (extra > 0) {
-            G.coins += extra
+            G.coins = cashAdd(G.coins, extra)
             G.liveCredit = data.credit.total
             notice('+' + fmt(extra) + ' match coins from jasem')
             updateHUD(true)
@@ -688,8 +710,8 @@ function publishTotals() {
 function spendTrophies(price) {
   const c = account()
   if (price > c.balance) return false
-  c.balance -= price
-  c.spent += price
+  c.balance = cashSub(c.balance, price)
+  c.spent = cashAdd(c.spent, price)
   save()
   showBalance()
   queueMicrotask(publishTotals)
@@ -697,10 +719,12 @@ function spendTrophies(price) {
 }
 function recordWave(w) {
   const top = stats().wave
-  if (party?.duel || party?.visitor || w < top || w < 1) return
+  if (hard === 3 || party?.duel || party?.visitor || w < top || w < 1) return
   // A tie on a harder mode is an improvement. Old records of unknown difficulty
   // get a label only when the player actually reaches the same wave again.
   if (w > top || saved.waveRecord?.wave !== w || Number(hard) > saved.waveRecord.mode) {
+    if (w > top && w % 5 === 0 && typeof addAlert === 'function')
+      addAlert('Personal best', 'Reached wave ' + w + ' on ' + difficulty().name + '.')
     saved.waveRecord = { wave: w, mode: Number(hard) }
   }
   saved.waveBest = w
@@ -717,8 +741,18 @@ function creditWave(w) {
   publishTotals()
 }
 function leaderboard(sort = 'wave', page = 0) {
-  const tabs = { wave: 'Best wave', kills: 'Kills', balance: ticket(3.4) }
+  const tabs = {
+    wave: 'Best wave',
+    kills: 'Kills',
+    balance: ticket(3.4),
+    quests: 'Top quests',
+    endless: 'Endless',
+    level: 'Level',
+  }
   const captions = {
+    level: 'Highest level • Total XP breaks ties',
+    endless: 'Longest survival in Endless',
+    quests: 'Quest keeper • Most quests completed',
     wave: 'Highest wave reached',
     kills: 'All kills so far',
     balance: 'Trophies you have right now',
@@ -768,11 +802,17 @@ function leaderboard(sort = 'wave', page = 0) {
                   (page * 25 + i + 1) +
                   ' &nbsp; ' +
                   tag(v.name) +
-                  '</span><em>' +
+                  '</span><em title="' +
+                  exactCash(v[sort]) +
+                  '">' +
                   (sort === 'wave' && v.wave
                     ? '<span class="bestMode">' + (modes[v.mode]?.name || 'Unrecorded') + '</span> '
                     : '') +
-                  fmt(v[sort]) +
+                  (sort === 'endless'
+                    ? survivalTime(v.endless)
+                    : sort === 'level'
+                      ? lvBadge(v.level)
+                      : cashShort(v[sort])) +
                   '</em></div>',
               )
               .join('')
@@ -822,7 +862,13 @@ function leaderboard(sort = 'wave', page = 0) {
           '<small>Offline • Your record</small><div class="stat"><span>' +
             escapeText(saved.name || 'Player') +
             '</span><em>' +
-            fmt(stats()[sort]) +
+            (sort === 'endless'
+              ? survivalTime(saved.endless)
+              : sort === 'level'
+                ? lvBadge(playerLevel(saved.xp))
+                : sort === 'quests'
+                  ? fmt(questProgress().done)
+                  : fmt(stats()[sort])) +
             '</em></div>',
         )
     })
@@ -887,7 +933,7 @@ function initHome() {
           if (news && news.stamp !== saved.newsAt) {
             saved.newsAt = news.stamp
             save()
-            announce(news.body)
+            receiveNews(news)
           }
         })
         .catch(() => {})
@@ -906,7 +952,9 @@ function refreshPeople(roster) {
     scroll = body.scrollTop
   $('peopleCount').textContent = roster.length + ' online'
   body.replaceChildren()
-  for (const [name, place] of roster) {
+  levelMap.clear()
+  for (const [name, place, lv] of roster) {
+    if (lv) levelMap.set(name, lv)
     const row = document.createElement('div'),
       who = document.createElement('span'),
       area = document.createElement('span')
@@ -926,11 +974,11 @@ function peopleToggle() {
 }
 // Align chat to the actual width of the online header, even with a folded list.
 const measurePeople = () => {
-  const width = Math.max($('peopleTools').offsetWidth, $('quickMail').offsetWidth)
+  const width = Math.max($('peopleTools').offsetWidth, $('quickRow').offsetWidth)
   if (width) document.body.style.setProperty('--rosterHead', width + 'px')
 }
 new ResizeObserver(measurePeople).observe($('peopleTools'))
-new ResizeObserver(measurePeople).observe($('quickMail'))
+new ResizeObserver(measurePeople).observe($('quickRow'))
 $('peopleHead').onclick = () => {
   peopleToggle()
   try {

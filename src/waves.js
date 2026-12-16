@@ -6,9 +6,13 @@ function prepareWave() {
   G.night = nightWave(G, w)
   if (!G.mutationBag.length) G.mutationBag = shuffled(mutations)
   G.mutation = G.mutationBag.pop()
-  if (!G.patterns?.length) G.patterns = shuffled([0, 1, 2, 3])
+  if (!G.patterns?.length) {
+    G.patterns = shuffled(rushPlans.map((_, i) => i))
+    if (G.patterns.at(-1) === G.lastPattern) G.patterns.unshift(G.patterns.pop())
+  }
   const pattern = G.patterns.pop(),
     boss = w % 5 === 0
+  G.lastPattern = pattern
   let surge = !G.night && !boss && (w === 3 || w % 4 === 3 || (w > 4 && Math.random() < 0.22))
   const size = round(
     (32 + 6 * w + max(0, w - 4) * 3 + (surge ? 54 + 3 * w : 0)) *
@@ -103,6 +107,12 @@ function prepareWave() {
   }
   if (w === 1)
     G.hint = touch ? 'Drag left to move. Drag FIRE to shoot.' : 'Move with WASD. Hold left click to fire.'
+  if (marathon()) {
+    G.title = 'Endless'
+    G.hint = 'Survive • Bigger rewards every 10 seconds'
+    G.need = 1000000
+    G.spawnT = 0.08
+  }
   if (!isGuest()) {
     if (w === 20) G.hint = 'Hard mode unlocked!'
     if (w === 50) G.hint = 'Impossible mode unlocked!'
@@ -116,24 +126,42 @@ function prepareWave() {
 }
 function spawnGroup() {
   let { wave: w, spawned, need, surge } = G
+  const endless = marathon()
+  if (endless) {
+    w = threat()
+    // Keep a rolling reserve for splitters and summoned enemies.
+    G.need = need = spawned + 1000000
+  }
   if (spawned >= need) {
     G.spawnT = Infinity
     return
   }
-  const crowd = surge || (w > 3 && G.batch % 5 === 3)
-  const cap = crowd ? 145 : min(112, 43 + 4 * w)
+  const crowd = endless || surge || (w > 3 && G.batch % 5 === 3)
+  const cap = endless
+    ? min(132, 91 + floor(G.t / 3) + G.friends.length * 6)
+    : crowd
+      ? 145
+      : min(112, 43 + 4 * w)
   let count = min(
     need - spawned,
     cap - G.zs.length,
-    crowd ? min(51, 22 + 2 * w) : G.batch === 0 ? 9 : 3 + floor(rand(1, 3 + min(11, w * 0.45))),
+    endless
+      ? G.batch === 0
+        ? 24
+        : min(28, 10 + floor(w * 0.9) + G.friends.length * 2 + (G.batch % 6 === 0 ? 10 : 0))
+      : crowd
+        ? min(51, 22 + 2 * w)
+        : G.batch === 0
+          ? 9
+          : 3 + floor(rand(1, 3 + min(11, w * 0.45))),
   )
   if (count <= 0) {
     G.spawnT = 0.25
     return
   }
   let j = G.batch++,
-    pattern = crowd ? G.pattern : floor(rand(4))
-  if (count > 16) {
+    pattern = crowd ? G.pattern : floor(rand(w < 3 ? 4 : rushPlans.length))
+  if (count > 16 && (!endless || j % 6 === 0)) {
     G.rushAlert = 1
   }
   let ids = w <= groups.length ? groups[w - 1] : G.mutation[1]
@@ -154,6 +182,18 @@ function spawnGroup() {
     } else if (pattern === 2) {
       x = 17 + f * (W - 34)
       y = j % 2 ? H + 10 : 19
+    } else if (pattern === 4) {
+      const corner = (k + j) % 4
+      x = corner % 2 ? W + 7 : -7
+      y = corner < 2 ? 48 + f * H * 0.24 : H - 9 - f * H * 0.24
+    } else if (pattern === 5) {
+      const side = j % 4
+      x = side === 1 ? W + 8 : side === 3 ? -8 : f * W
+      y = side === 0 ? 18 : side === 2 ? H + 8 : 48 + f * (H - 56)
+    } else if (pattern === 6) {
+      const lane = k % 2 ? 1 : -1
+      y = lane > 0 ? H + 8 : 22
+      x = W * (0.5 + 0.29 * lane * cos(j * 1.6) + 0.21 * (f - 0.5))
     } else {
       x = j % 2 ? (k % 2 ? W + 6 : -6) : f * W
       y = j % 2 ? 45 + f * (H - 58) : k % 2 ? H + 9 : 20
@@ -174,7 +214,11 @@ function spawnGroup() {
       swarm,
     )
   }
-  G.spawnT = crowd ? rand(1.45, 2.15) : rand(0.95, 1.5) / min(1.6, 1 + w * 0.026)
+  G.spawnT = endless
+    ? max(0.43, 0.87 - w * 0.022)
+    : crowd
+      ? rand(1.45, 2.15)
+      : rand(0.95, 1.5) / min(1.6, 1 + w * 0.026)
 }
 function waveEvents(dt) {
   if (G.bits.length > 720) G.bits = G.bits.slice(-570)

@@ -53,7 +53,7 @@ function lessonCopy() {
     [
       'Try ' + heroes[sel].power,
       touch
-        ? 'Tap ' + heroes[sel].power + ' below. Recharge starts after 15 seconds.'
+        ? 'Tap the flame at the bottom right. Recharge starts after 15 seconds.'
         : 'Press E to use your special. Recharge starts after 15 seconds.',
     ],
     ['Nice work!', 'Training complete.'],
@@ -184,7 +184,7 @@ function practiceComplete() {
       icon('coin', 5) +
       '<div><em>Run coins</em>Spend these on upgrades, defenses and perks. They reset each run.</div></div><div class="lessonPay">' +
       ticket(5) +
-      '<div><em>Trophies</em>Spend trophies on characters or crates. Each crate unlocks one new cosmetic. Visit Shop to train or swap any of your three defenses.</div></div><small>Tap Start Wave when you are ready. Auto-start is optional.</small><button class="gold pixel" id="startReal">START WAVE 1</button><button class="pixel" id="practiceHome">Lobby</button></div>',
+      '<div><em>Trophies</em>Spend trophies on characters or crates. Each crate unlocks one new cosmetic. Visit Shop to train or swap any of your four defenses.</div></div><small>Tap Start Wave when you are ready. Auto-start is optional.</small><button class="gold pixel" id="startReal">START WAVE 1</button><button class="pixel" id="practiceHome">Lobby</button></div>',
     () => leavePractice(false),
   )
   $('startReal').onclick = () => leavePractice(true)

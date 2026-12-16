@@ -239,7 +239,7 @@ async function claimDaily() {
         if (row.last < day) {
           paid = dailyValues[row.count % dailyValues.length]
           const next = { last: day, count: row.count + 1 }
-          const balance = account().balance + paid
+          const balance = cashAdd(account().balance, paid)
           localStorage.deadshiftV1 = JSON.stringify({
             ...saved,
             daily: next,
@@ -265,9 +265,9 @@ async function claimDaily() {
       paid = data.paid
       if (acceptDaily(data.daily)) {
         const c = account()
-        c.balance = max(0, data.balance + max(0, c.earned - data.earned) - max(0, c.spent - data.spent))
-        c.earned = max(data.earned, c.earned)
-        c.spent = max(data.spent, c.spent)
+        c.balance = mergedBalance(c, data)
+        c.earned = cashHigh(c.earned, data.earned)
+        c.spent = cashHigh(c.spent, data.spent)
         save()
         showBalance()
       }
@@ -284,6 +284,8 @@ async function claimDaily() {
     dailyBusy = false
     refreshDaily()
   }
+  if (paid && typeof addAlert === 'function')
+    addAlert('Daily reward', 'Collected ' + fmt(paid) + ' trophies.')
   if (paid && panel.isConnected && !$('veil').hidden) {
     fx('goal')
     const slot = Array.from(panel.querySelectorAll('.claimed')).at(-1)

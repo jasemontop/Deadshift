@@ -1,12 +1,147 @@
 let blocked = false,
   newsTimer
-function announce(text) {
+function hideBulletin() {
   clearTimeout(newsTimer)
-  $('broadcast').hidden = false
-  $('bulletin').textContent = text
-  newsTimer = setTimeout(() => ($('broadcast').hidden = true), 9400)
+  $('broadcast').hidden = true
+  $('bulletinImage').removeAttribute('src')
 }
-$('hideNews').onclick = () => ($('broadcast').hidden = true)
+function announce(text, photo, sender = 'jasem') {
+  $('newsAuthor').textContent = photo
+    ? ''
+    : sender.toLowerCase() === 'jasem'
+      ? '👑 jasem'
+      : '🛡️ ' + sender + ' · Helper'
+  clearTimeout(newsTimer)
+  const box = $('broadcast'),
+    img = $('bulletinImage')
+  if (photo) {
+    text = ''
+    img.src = photo
+    // Restart the fade even when the last picture is still on screen.
+    img.getAnimations?.().forEach((a) => {
+      a.currentTime = 0
+    })
+  } else img.removeAttribute('src')
+  img.hidden = !photo
+  box.classList.toggle('picture', !!photo)
+  $('bulletin').textContent = text
+  $('bulletin').hidden = !text
+  box.hidden = false
+  newsTimer = setTimeout(hideBulletin, photo ? (realMatch() ? 3900 : 5200) : 9400)
+}
+async function receiveNews(news) {
+  const photo = news.photo === news.stamp
+  if (!photo)
+    addAlert(
+      news.sender ? 'Server • ' + crownName(news.sender) : 'Server news',
+      news.body || 'Server update',
+    )
+  if (photo) {
+    try {
+      const data = await callServer('picture', { stamp: news.stamp })
+      if (saved.newsAt !== news.stamp) return
+      if (data.photo?.startsWith('data:image/jpeg;base64,')) {
+        const img = new Image()
+        img.src = data.photo
+        await img.decode()
+        if (saved.newsAt === news.stamp) announce(news.body, data.photo, news.sender)
+        return
+      }
+    } catch {}
+  }
+  if (!photo && news.body && saved.newsAt === news.stamp) announce(news.body, null, news.sender)
+}
+$('hideNews').onclick = hideBulletin
+function pictureComposer() {
+  const input = $('newsText'),
+    upload = $('newsFile'),
+    send = $('sendAll'),
+    img = $('newsPreview'),
+    hint = $('newsHelp')
+  let seq = 0,
+    photo = ''
+  function clear() {
+    seq++
+    photo = ''
+    upload.value = ''
+    img.removeAttribute('src')
+    $('newsDraft').hidden = true
+    input.hidden = false
+    send.disabled = false
+    hint.textContent = 'Paste an image into the message or choose a file.'
+  }
+  async function attach(file) {
+    if (!file) return
+    clear()
+    const turn = seq
+    if (file.size > 18000000 || !/^image\/(png|jpeg|webp|gif|avif)$/i.test(file.type)) {
+      hint.textContent = 'Use a PNG, JPG, GIF, WebP or AVIF under 18 MB.'
+      return
+    }
+    send.disabled = true
+    hint.textContent = 'Preparing preview…'
+    const source = new Image(),
+      url = URL.createObjectURL(file)
+    try {
+      source.src = url
+      await source.decode()
+      if (seq !== turn || !send.isConnected) return
+      const w = source.naturalWidth,
+        h = source.naturalHeight
+      for (const [edge, quality] of [
+        [1024, 0.86],
+        [900, 0.76],
+        [768, 0.65],
+        [600, 0.59],
+        [420, 0.5],
+        [320, 0.46],
+      ]) {
+        const ratio = min(1, edge / max(w, h))
+        const canvas = surface(max(1, round(w * ratio)), max(1, round(h * ratio)))
+        const brush = canvas.getContext('2d')
+        brush.fillStyle = '#19152d'
+        brush.fillRect(0, 0, canvas.width, canvas.height)
+        brush.drawImage(source, 0, 0, canvas.width, canvas.height)
+        const data = canvas.toDataURL('image/jpeg', quality)
+        if (data.length <= 98000 && data.startsWith('data:image/jpeg;base64,')) {
+          img.src = photo = data
+          $('newsDraft').hidden = false
+          input.hidden = true
+          hint.textContent = 'Everyone will see just the image.'
+          return
+        }
+      }
+      throw Error()
+    } catch {
+      if (seq === turn) hint.textContent = 'Could not load that image. Try another file.'
+    } finally {
+      URL.revokeObjectURL(url)
+      if (seq === turn) send.disabled = false
+    }
+  }
+  $('newsPick').onclick = () => upload.click()
+  $('noPhoto').onclick = clear
+  upload.onchange = () => attach(upload.files[0])
+  $('ops').onpaste = (e) => {
+    if (
+      !send.getClientRects().length ||
+      ($('ops').contains(e.target) && e.target.matches('input') && e.target !== input)
+    )
+      return
+    const file = Array.from(e.clipboardData?.files || []).find((f) => f.type.startsWith('image/'))
+    if (file) {
+      e.preventDefault()
+      attach(file)
+    }
+  }
+  clear()
+  return {
+    clear,
+    get photo() {
+      return photo
+    },
+  }
+}
 function banScreen(data) {
   if (blocked) return
   blocked = true
@@ -46,28 +181,29 @@ function adminPanel() {
     stopVoices()
   }
   const owner = ownerHere
-  const banner = owner ? '👑 CONTROL ROOM' : 'HELPER DESK'
+  const banner = owner ? '👑 CONTROL ROOM' : '🛡️ HELPER DESK'
   const player =
     '<div class="row lookup"><input class="pixel entry" placeholder="Type a username" maxlength="14" aria-label="Target player" id="who" autocomplete="off" autocorrect="off" spellcheck="false" aria-controls="suggestList"><button class="pixel" id="findOnline">Online</button><button class="pixel" data-op="inspect">Stats</button></div><div id="suggestList" class="nameGrid" hidden></div><div hidden class="nameGrid" id="playersOnline"></div>'
   const tools = owner
-    ? `<section class="controlBlock"><strong>Trophies</strong><div class="row"><input class="pixel entry" placeholder="Amount" type="number" min="0" step="1" aria-label="Amount" id="amount"><button class="pixel" data-op="pay">Give ${ticket()}</button><button class="pixel" data-op="remove">Remove</button><button class="pixel" data-op="set">Set total</button></div></section>`
+    ? `<section class="controlBlock"><strong>Trophies</strong><small>Try 1K, 10.1M or 1B</small><div class="row"><input class="pixel entry" placeholder="10.1M" type="text" autocomplete="off" aria-label="Amount" id="amount"><button class="pixel" data-op="pay">Give ${ticket()}</button><button class="pixel" data-op="remove">Remove</button><button class="pixel" data-op="set">Set total</button></div></section>`
     : `<section class="controlBlock"><strong>Give trophies</strong><small>Share up to 5,000,000 every 60 minutes across all players.</small>
       <small id="helperLimit" role="status">Checking your limit…</small>
-      <div class="row"><input class="pixel entry" placeholder="Amount" id="helperAmount" aria-label="Trophies to give" type="number" min="1" step="1" max="5000000" inputmode="numeric">
+      <div class="row"><input class="pixel entry" placeholder="Amount" id="helperAmount" aria-label="Trophies to give" type="text" autocomplete="off">
       <button id="helperGift" class="pixel gold" disabled>Give ${ticket()}</button></div>
       <small>Each payment frees up again one hour later. Your own balance stays the same.</small></section>`
   const moderation = `<section class="controlBlock"><strong>${owner ? 'Moderation' : 'Chat · 5 minutes max'}</strong>
   <div class="row"><input class="pixel entry" id="minutes" placeholder="Minutes" type="number" min="1" max="${owner ? 525600 : 5}" aria-label="Minutes"><button class="pixel" data-op="mute">Mute chat</button><button class="pixel" data-op="unmute">${owner ? 'Unmute' : 'Undo my mute'}</button></div>
   ${owner ? '<div class="row"><input class="pixel entry" id="reason" placeholder="Ban reason" aria-label="Reason" maxlength="140"><button class="pixel" data-op="ban">Timed ban</button><button class="pixel" data-op="unban">Unban</button></div>' : '<small>Use short mutes for chat spam. You can undo your own mutes.</small>'}</section>`
   const roles = owner
-    ? `<section class="controlBlock"><strong>Helpers</strong><small>Helpers can check stats, mute chat for 5 minutes and give up to 5,000,000 trophies per hour.</small>
+    ? `<section class="controlBlock"><strong>Helpers</strong><small>Helpers can send global messages, check stats, mute chat for 5 minutes and give up to 5,000,000 trophies per hour.</small>
     <div class="row"><button class="pixel" data-op="grantHelper">Add helper</button><button class="pixel" data-op="revokeHelper">Remove helper</button></div><div id="staffMembers" class="nameGrid"></div></section>`
     : ''
+  const messageTools = `<div class="row"><input class="pixel entry" maxlength="140" placeholder="Message or paste image" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><button type="button" id="newsPick" class="pixel">+ Image</button><input id="newsFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" hidden><small id="newsHelp" role="status"></small></div><div id="newsDraft" class="row" hidden><img id="newsPreview" alt="Global message preview"><button type="button" class="pixel" id="noPhoto">Remove</button></div>`
   const server = owner
-    ? `<section class="controlBlock"><strong>Server</strong><button id="restartGames" class="pixel" type="button">Restart games</button><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><button class="pixel" id="liveNow">Live matches</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
-    : ''
+    ? `<section class="controlBlock"><strong>Server</strong><button id="restartGames" class="pixel" type="button">Restart games</button>${messageTools}<div class="row"><button class="pixel" id="liveNow">Live matches</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
+    : `<section class="controlBlock"><strong>Global message</strong>${messageTools}</section>`
   const liveTools = owner
-    ? `<section class="controlBlock"><strong>Match coins</strong><small>For this survival run only. Pick a player above.</small><div class="row"><input id="coinValue" type="number" value="500" min="1" max="1000000" placeholder="Coins" class="pixel entry" aria-label="Match coins"><button class="pixel" id="giveMatch">Give coins</button></div><div class="row" id="coinQuick">${[100, 500, 2500, 10000].map((n) => '<button class="pixel" data-grant="' + n + '">' + fmt(n) + '</button>').join('')}</div></section>`
+    ? `<section class="controlBlock"><strong>Match coins</strong><small>For this survival run only. Pick a player above.</small><div class="row"><input id="coinValue" type="text" value="500" autocomplete="off" placeholder="Coins" class="pixel entry" aria-label="Match coins"><button class="pixel" id="giveMatch">Give coins</button></div><div class="row" id="coinQuick">${[100, 500, 2500, 10000].map((n) => '<button class="pixel" data-grant="' + n + '">' + fmt(n) + '</button>').join('')}</div></section>`
     : ''
   const tabs = owner
     ? `<div id="opsTabs" class="row">${['Match', 'Trophies', 'Moderation', 'Helpers', 'Accounts'].map((x) => '<button class="pixel" type="button">' + x + '</button>').join('')}</div>`
@@ -87,6 +223,17 @@ function adminPanel() {
     list = $('suggestList')
   let timer,
     seq = 0
+  const composer = pictureComposer()
+  $('sendAll').onclick = async (e) => {
+    const button = e.currentTarget
+    button.disabled = true
+    try {
+      await run('broadcast', { text: composer.photo ? '' : $('newsText').value, photo: composer.photo })
+    } finally {
+      button.disabled = false
+    }
+  }
+
   if (!owner) helperGifts(field, output)
   function names(el, items, empty) {
     el.replaceChildren()
@@ -153,7 +300,7 @@ function adminPanel() {
       const res = await adminCall(action, body)
       if (!output.isConnected) return
       if (['grantHelper', 'revokeHelper'].includes(action)) loadStaff()
-      if (['pay', 'remove', 'set'].includes(action)) publishTotals()
+      if (['pay', 'remove', 'set', 'grantHelper', 'revokeHelper'].includes(action)) publishTotals()
       if (turn !== seq) return
       const target = body.target
       if (action === 'matchCoins') {
@@ -169,15 +316,16 @@ function adminPanel() {
           ' · ' +
           fmt(res.kills) +
           ' kills · 🏆 ' +
-          fmt(res.balance) +
+          exactCash(res.balance) +
           (res.muted ? ' · Muted ' + res.muted + 'm' : '') +
           (res.banned ? ' · Banned ' + res.banned + 'm' : '')
       } else if (action === 'broadcast') {
         output.textContent = 'Message sent.'
         $('newsText').value = ''
+        composer.clear()
       } else if (res.helper != null) {
         output.textContent = target + (res.helper ? ' is now a helper.' : ' is now a regular player.')
-      } else if (res.balance != null) output.textContent = target + ' · 🏆 ' + fmt(res.balance)
+      } else if (res.balance != null) output.textContent = target + ' · 🏆 ' + exactCash(res.balance)
       else
         output.textContent =
           target +
@@ -221,7 +369,12 @@ function adminPanel() {
         value.focus()
         return
       }
-      run(action, { target, amount: +value?.value || 0, text: $('reason')?.value || '' })
+      const amount = ['pay', 'set', 'remove'].includes(action) ? readCash(value.value) : +value?.value || 0
+      if (amount === null) {
+        output.textContent = 'Try 1000, 1K, 10.1M or 1B.'
+        return
+      }
+      run(action, { target, amount, text: $('reason')?.value || '' })
     }
   if (owner) {
     const tabs = [...$('opsTabs').children]
@@ -240,10 +393,14 @@ function adminPanel() {
     for (const b of $('coinQuick').children) b.onclick = () => ($('coinValue').value = b.dataset.grant)
     $('giveMatch').onclick = async () => {
       const target = field.value.trim(),
-        amount = Number($('coinValue').value)
+        amount = readCash($('coinValue').value)
       if (!isTag(target)) {
         field.focus()
         output.textContent = 'Pick a player first.'
+        return
+      }
+      if (amount === null || amount < 1) {
+        output.textContent = 'Enter a positive amount, like 10.1M.'
         return
       }
       const b = $('giveMatch')
@@ -273,7 +430,6 @@ function adminPanel() {
         }
       }
     }
-    $('sendAll').onclick = () => run('broadcast', { text: $('newsText').value })
     $('liveNow').onclick = spectateMenu
     $('sendHorde').onclick = spawnMenu
     loadStaff()
@@ -336,12 +492,25 @@ function chooseHorde(q) {
       (q.party ? 'Whole party' : 'Solo') +
       ' • Wave ' +
       q.wave +
-      '</p><div id="enemyStrip" class="row"><button id="prevEnemy" class="pixel" aria-label="Previous zombie">‹</button><div id="foePreview"></div><button id="nextEnemy" class="pixel" aria-label="Next zombie">›</button></div><div class="row" id="packSize">' +
+      '</p><div class="row" id="spawnTabs"><button class="pixel" id="mobsTab">Zombies</button><button class="pixel" id="bossTab">Bosses</button></div><div id="enemyStrip" class="row"><button id="prevEnemy" class="pixel" aria-label="Previous zombie">‹</button><div id="foePreview"></div><button id="nextEnemy" class="pixel" aria-label="Next zombie">›</button></div><div class="row" id="packSize">' +
       group.map((n) => '<button class="pixel">' + n + '</button>').join('') +
       '</div><small>They enter from the edges and count toward the wave.</small><em id="sentPack" role="status"></em><div class="row"><button id="spawnNow" class="pixel gold">Spawn</button><button id="refreshWave" class="pixel">Refresh wave</button></div>',
     spawnMenu,
   )
-  const types = kinds.map((_, i) => i).filter((i) => !isBoss(i))
+  const allKinds = kinds.map((_, i) => i)
+  let types = allKinds.filter((i) => !isBoss(i))
+  function selectGroup(bosses) {
+    types = allKinds.filter((i) => isBoss(i) === bosses)
+    count = bosses ? 1 : 5
+    index = 0
+    $('packSize').hidden = bosses
+    $('packSize').nextElementSibling.textContent = bosses
+      ? 'One boss per spawn. Defeat it to clear the wave.'
+      : 'They enter from the edges and count toward the wave.'
+    show()
+  }
+  $('bossTab').onclick = () => selectGroup(true)
+  $('mobsTab').onclick = () => selectGroup(false)
   let index = 0,
     count = 5
   const btn = $('spawnNow'),
@@ -369,9 +538,11 @@ function chooseHorde(q) {
   }
   function show() {
     const id = types[index]
+    $('bossTab').setAttribute('aria-pressed', isBoss(id))
+    $('mobsTab').setAttribute('aria-pressed', !isBoss(id))
     const picture = make(64, 58, () => {
       oval(32, 52, 16, 4, '#100e21')
-      stamp(monster(id, 2), 32, 51, 1.1, 1)
+      stamp(monster(id, 2), 32, 51, isBoss(id) ? 0.86 : 1.1, 1)
     })
     $('foePreview').replaceChildren(picture, document.createTextNode(kinds[id][0]))
     for (const item of $('packSize').children)
@@ -697,7 +868,7 @@ function helperGifts(field, output) {
       if (!give.isConnected || turn !== version) return
       const left = Math.ceil((until - Date.now()) / 1000)
       limit.textContent =
-        fmt(remaining) +
+        exactCash(remaining) +
         ' left to give' +
         (left > 0 ? ' • More in ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : '')
       if (left > 0) setTimeout(tick, 1000)
@@ -717,7 +888,7 @@ function helperGifts(field, output) {
   give.onclick = async () => {
     if (busy) return
     const target = field.value.trim(),
-      n = Number(amount.value)
+      n = readCash(amount.value)
     if (!isTag(target)) {
       output.textContent = 'Choose a username first.'
       field.focus()

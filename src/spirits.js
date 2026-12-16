@@ -332,6 +332,8 @@ function beginSpiritPower() {
   }
 }
 function spiritPulse(d) {
+  if (sel === 26) return luxPulse(d)
+  if (sel === 25) return daybreakPulse(d)
   if (sel === 23) return reboundPulse(d)
   if (sel === 24) return refractPulse(d)
   if (sel === 22) return shadePulse(d)
@@ -415,6 +417,8 @@ function heavenLight(x, y, l) {
   pinions(x, y - 15, 0.53, 4 * l)
 }
 function spiritTalent(q, t) {
+  if (q.id === 26) return luxArt(q, t)
+  if (q.id === 25) return daybreakArt(q, t)
   if (q.id === 23) return reboundArt(q, t)
   if (q.id === 24) return refractArt(q, t)
   if (q.id === 22) return shadeStrike(q, t)
@@ -478,6 +482,23 @@ function spiritTalent(q, t) {
   }
 }
 function elementalShot(s, x, y) {
+  if (s.element === 26) {
+    line(x, y, x - s.vx * 0.07, y - s.vy * 0.07, '#9fffff97', 3)
+    star(x, y, 6, '#ffffff')
+    return
+  }
+  if (s.element === 25) {
+    const a = atan2(s.vy, s.vx)
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(a)
+    box(-19, -2, 19, 4, '#ffb51eab')
+    box(-13, -1, 14, 2, white)
+    star(0, 0, 6, '#ffcf29')
+    star(0, 0, 4, white)
+    ctx.restore()
+    return
+  }
   if (s.element === 23) return drawBall(x, y, 6, time)
   if (s.element === 24) {
     star(x - s.vx * 0.03, y - s.vy * 0.03, 4, '#fac1ff')

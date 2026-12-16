@@ -1,12 +1,32 @@
-# Deadshift 8.7.1
+# Deadshift 8.8.0
 
-A pixel-art survival game for keyboard, mouse and touch. Pick one of 25 characters and fight through six maps. Explore the rooftop with friends, spend trophies on permanent upgrades and reach wave 50 to unlock the toughest mode.
+A pixel-art survival game for keyboard, mouse and touch. Pick one of 27 characters and fight through six maps. Explore the rooftop with friends, spend trophies on permanent upgrades and reach wave 50 to unlock the toughest mode.
 
 ## Start playing
 
 - **Solo** — Extract the ZIP and open `index.html`. Pick a character, enter a nickname and choose **Enter Lobby**. Walk with WASD or the arrow keys, tap the ground, or drag on the screen. Press **Play** and choose a difficulty. Your first solo run starts with a short combat lesson. You can skip either tutorial or replay it from **?**.
 - **Parties** — Everyone opens the same online game address. In **Parties**, one person creates a named room. Friends find that name, join, and wait for the host to start. Each person uses their own device or browser profile. The downloaded HTML file and GitHub Pages support solo play. Use the running Node game for multiplayer.
 - **Rewards** — Visit **Characters** for new abilities. Walk up to **Inventory**, **Shop** or **Parties** on the rooftop. Press **E** near a door or counter, or tap a sign. Each stand has a different purpose. **Inventory** previews your outfit and lets you equip cosmetics. Trophies stay with you after a loss.
+
+## New in 8.8.0
+
+- **Endless** is one nonstop wave. Play solo or with friends. Your score includes a time bonus every 10 seconds, starting at 150 trophies and growing by 50 each time. Every minute a boss arrives if the previous one has fallen. **Endless** ranks your best survival time separately from waves.
+- **Level** starts at 1. A kill earns 8 XP, or 120 XP for a boss. Wave clears give 40 XP plus 5 times the wave number. Party members earn XP from the shared kill count. Training, spectators and duels are excluded. XP starts with the update. Your name tag turns red at 50, blue at 100, pink at 250 and neon at 1,000. Open your account to see XP remaining. Total XP breaks ties in the level rankings.
+- **Lux** costs 500M trophies. White Echo sends four pairs of giant copies across the map, clears enemy shots and heals your team. The new crate animation has a skip button. The odds are unchanged.
+
+- **Quests** start automatically. Talk to Rook on the crate at the bottom left of the lobby. Tap **Quests** or stand next to him and press **E**. There is no final quest. Each chapter has 12 goals. Later chapters rearrange the goals, raise targets and require higher waves or more time survived in Endless for some goals. Every completion pays more trophies and stars. **Top quests** ranks completed quests from Rook separately from daily and weekly bonuses.
+- New message banners show the sender. Quest banners show the reward and the next goal. Both let you keep playing. Open the bell to review recent alerts.
+
+- **Light** costs 250 million trophies. Glide over the arena, then use **Daybreak** to sweep the map with eight beams. The final burst clears enemy shots. Solar, Shade and Diamond have new animations. Higher-priced characters get stronger special attacks.
+- All six maps have updated scenery. The new progress bar fills as you defeat zombies. The bell beside Messages keeps recent rewards, milestones, mail alerts and text announcements on this device.
+- **Build again** by selecting a defense once and tapping several clear spots. The price shown is for the next placement. Choose **Cancel**, right-click, or press **Esc** to stop.
+- The defense shop has 40 items. Everyone starts with a free Snare pad blueprint on key **5**. Returning players keep their other three choices. New traps include Cross mine, Rescue pod, Time lock and Starfall. New towers include Seeker, Prism fork, Vortex and Eclipse. Try Guard post, Mirror wall, Surge gate or Sanctuary for the wall slot, or put any defense in any of your four slots.
+- Try new horde formations and optional goals. Follow a moving drone, get kills from inside a ring, keep a signal tower clear or choose between healing everyone and freezing the horde. Defeat every zombie to finish the wave even if you skip the bonus.
+- Your stars appear beside your balance. Star upgrades have no level cap. The first four levels cost 4, 8, 12 and 16 stars. Each later price doubles. Star upgrades apply in solo and party survival.
+- Admin and helper desks can send text or a picture. For a picture, paste it into the global message field or choose **+ Image**, preview it, then choose **Send all**. Players see just the picture. It fades on its own, lets controls work and can be dismissed with **Esc**. Text announcements identify the sender. Helpers have a shield and share the same existing limit of 5 million trophies per helper per rolling hour.
+- Use **Admin → Match → Spawn zombies → Bosses** to spawn one of four bosses. Each boss counts toward the wave.
+- Trophy and match grants accept whole amounts and shortcuts like **1K**, **10.1M**, and **1B**. Leaderboards show shorter totals and rank the exact amounts.
+- **Update the entire game together**. Include the new `money.mjs` alongside `server.mjs`, `simulation.mjs`, `leaderboard.sql`, both package files and the other ZIP contents. Keep your existing Render service, owner secret, and Neon connection. Deploy between games. On first startup the server widens existing PostgreSQL trophy columns to exact NUMERIC values. The old 999,999,999 ceiling is gone. A standalone SQLite server uses a safe whole-number ceiling of 9,007,199,254,740,991 for persisted trophies. Use PostgreSQL on Render.
 
 ## New in 8.7.1
 
@@ -30,7 +50,7 @@ A pixel-art survival game for keyboard, mouse and touch. Pick one of 25 characte
 - The loading screen has room for full auras, hats and running animations. Rime has a crystal fan and a rotating snowflake. Pyro, previously called Pyre, has a living flame crown and a fire trail. Players who own either character keep the unlock.
 - Every special starts with a damaging pulse around you. Rime sweeps a wider ice wall across the map. Pyro sends out larger dragons. Seraph ends Ascension with a strike against the entire horde and heals the team. Shade slows every zombie during Shadow Hunt. Solar pulls enemies into the beam before the galaxies collide.
 - Open **Settings** and choose **Reduce effects** for lighter visuals. The damage stays the same. In a party, one full-screen background plays at a time so the attacks stay visible.
-- Tap the star in the lobby or visit **Training → Star upgrades**. Each new skill has four levels, costing 4, 8, 12 and 16 stars. **Power surge** increases special damage by 8% per level. **Guard** gives you half a second of protection per level when you cast. **Second wind** heals 6 HP per level when you cast. **Overcharge** increases gun damage by 8% per level during a special. These upgrades apply in solo and co-op survival.
+- Tap the star in the lobby or visit **Training → Star upgrades**. The first four levels cost 4, 8, 12 and 16 stars. **Power surge** increases special damage by 8% per level. **Guard** gives you half a second of protection per level when you cast. **Second wind** heals 6 HP per level when you cast. **Overcharge** increases gun damage by 8% per level during a special. These upgrades apply in solo and co-op survival.
 - Spend run coins on **Crescent** (425) to cut a wide path through a group, **Echo Chamber** (1,200) to slow enemies with two shock waves, **Crossfire** (5,500) to sweep a target with rotating beams and **Meteor Shower** (25,200) to call down five comets. The endless upgrade path continues after Meteor Shower.
 - Update the client and server files together. Keep the existing database connection. This release uses the same account records and requires no database migration.
 
@@ -47,7 +67,7 @@ A pixel-art survival game for keyboard, mouse and touch. Pick one of 25 characte
 
 - **Solar** replaces Quasar for everyone who already owns him. He costs 100,000,000 🏆 and comes with 175 extra HP and 175% extra damage in survival. Galaxy Collision sweeps a beam between two moving galaxies. The beam slows and damages zombies. The final collision hits the whole arena and clears enemy shots.
 - **Online** in the top right shows the players on this game server and their in-game location. Scroll to see more or tap the count to fold it. Tap the online count beside chat to expand the list. This browser remembers your choice.
-- **Admin** is available in the lobby and during a run. Solo pauses while you use the controls. Multiplayer keeps running. Type part of a name, select a suggestion, then use **Add helper** or **Remove helper**. Helpers can view stats, mute ordinary players for up to five minutes and undo their own mutes. Helpers must wait 30 seconds between mutes. Owner controls stay private. Return to the lobby to join a different match.
+- **Admin** is available in the lobby and during a run. Solo pauses while you use the controls. Multiplayer keeps running. Type part of a name, select a suggestion, then use **Add helper** or **Remove helper**. Helpers can send global messages, view stats, mute ordinary players for up to five minutes and undo their own mutes. Helpers must wait 30 seconds between mutes. Owner controls stay private. Return to the lobby to join a different match.
 - **Shared accounts** need a persistent database. If your /health page says persistent is false and accounts is device, the server forgets rankings and roles on restart. Keep the original browser data. Create a PostgreSQL database at [Neon](https://console.neon.tech/), copy the connection string from Connect and save it privately on Render under your existing service → Environment → DATABASE_URL. Use the same owner code. Deploy the full update and check that /health says persistent is true. On a fresh database, open the game **first on the browser with your preferred save**. Each returning player should do this on their original device. Once a name is registered, other devices use the shared account. Older conflicting balances are never added together. A separate game address has its own accounts.
 
 ## New in 8.3
@@ -135,7 +155,7 @@ Keep the current Render service and domain. Ask players to keep their browser da
 1. Keep your existing GitHub repository and Render web service so the web address stays the same. Extract the ZIP, replace the game files in the repository with the new contents and commit them. Include `duel.mjs`, `arena.mjs`, `simulation.mjs`, `storage.mjs`, `migrate.mjs`, `movement.mjs`, `index.html`, `server.mjs`, `service.mjs`, `daily.json`, `realtime.mjs`, `supabase.mjs`, `leaderboard.sql`, `package.json` and `package-lock.json`. Do not upload the ZIP itself, secrets, your database or `node_modules`.
 2. In **Render → your service → Settings**, set the build command to `npm ci --omit=dev` and start command to `node server.mjs`. Use the Node runtime with environment variable `NODE_VERSION` set to `24`. Keep a single instance. The game and live connections use the same port.
 3. In **Environment**, add **DEADSHIFT_ADMIN_CODE** as a private string. Use the owner code you chose, including any leading zeros. Never put it in GitHub. Keep any existing working database settings. The automatic browser save needs no additional environment variables.
-4. Deploy the latest commit. Refresh all players' tabs after deployment. Deploying ends active matches. Reopen the original game address in each player’s original browser. Confirm that the game’s /health page reports version 8.7.1, dedicated true, connected true and autoRestore true.
+4. Deploy the latest commit. Refresh all players' tabs after deployment. Deploying ends active matches. Reopen the original game address in each player’s original browser. Confirm that the game’s /health page reports version 8.8.0, dedicated true, connected true and autoRestore true.
 
 ## Owner controls
 
@@ -228,9 +248,9 @@ GitHub Pages only serves static files. The same repository can power a separate 
 
 ## Checking multiplayer performance
 
-- Everyone should open the same Render address and see **v8.7.1** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
+- Everyone should open the same Render address and see **v8.8.0** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
 - During a match, open **Pause → Settings**. **Live movement** means the separate connection for player positions is working. **Movement via HTTP** means the server is still checking movements using the backup connection. **Standard movement** can appear briefly while connecting or on the browser-only preview.
-- **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"dedicated":true`, `"version":"8.7.1"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
+- **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"dedicated":true`, `"version":"8.8.0"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
 - The Node server runs up to 60 simulation steps per second and targets 30 world updates per second during combat. Movement has its own connection. The server sends changes between regular full updates and skips stale frames if a connection is congested. Internet delays and heavy server load can still affect the timing of hits and movement. The private download page offers a browser preview using the older HTTP relay. Use the Render deployment for server matches.
 
 ## Sound settings
@@ -244,10 +264,10 @@ Use the gear icon in the main lobby or **Pause → Settings** during a run. The 
 | Move | WASD or arrow keys | Drag on the left |
 | Shoot | Aim and click or hold the left button | Drag FIRE toward enemies |
 | Dash | Space or left Shift | Dash |
-| Special | E or 5 once charged | Special |
-| Shop | Left panel or B | Shop |
+| Special | E once charged | Flame button |
+| Shop | Left panel | Shop |
 | Upgrade gun | 1 | Upgrade gun |
-| Place an equipped defense | 2, 3 or 4, then click a spot | Choose a defense and tap a spot |
+| Place an equipped defense | 2, 3, 4 or 5, then click a spot | Choose a defense and tap a spot |
 | Rotate barricade | R | Rotate |
 | Health, speed or armor | 6, 7 or 8 | Shop perks |
 | Pause or leave | Esc or P | Pause |
@@ -260,7 +280,7 @@ Use the gear icon in the main lobby or **Pause → Settings** during a run. The 
 - Watch for optional challenges starting in wave 2. You can collect stars, power up a station, rescue a medic, dash through a gate, lure zombies or take down a marked target. They earn bonus coins and a short boost. Missing one does not cost you the wave.
 - **Special abilities** stay at 0% for 15 seconds after use. Kills, shots and bonuses only count again when the cooldown ends.
 - **Late upgrades** cycle through seven patterns, with Star Loom and Meteor Shower at the end of the first cycle. Afterimage sends discs back through a crowd, Fireflies curves toward enemies, Pinball bounces around the arena and Polar Star casts eight freezing rays.
-- **Defenses** — Visit the Shop and open the Defenses stand. Drag any owned defense picture into one of your three slots. Or tap an item and then tap a slot. Already equipped items swap places. There are 24 options. Owning a blueprint unlocks it permanently. Spend run coins to place it in a match.
+- **Defenses** — Visit the Shop and open the Defenses stand. Drag any owned defense picture into one of your four slots. Or tap an item and then tap a slot. Already equipped items swap places. There are 40 options. Owning a blueprint unlocks it permanently. Spend run coins to place it in a match.
 - **Training** — Each skill has three levels. Each level adds 4% walking speed, 5% more special charge per kill, 3 more HP after a wave, 8% more defense HP or a 0.15 second shorter dash cooldown, depending on which skill you choose. Your training applies to you in solo and party matches.
 - **Crates** use your current trophy balance. Select a crate to see its cost and chances. Tap **Open** to spend that amount and unlock one new cosmetic. Tap **Done** to return to the same crate. You can open it again whenever you have enough trophies. Every crate draws from the same 102 items. Names and artwork stay hidden until you collect them.
 - Trophies are free gameplay points. You can't buy them with money, sell or trade the items, or turn them back into trophies.
@@ -278,7 +298,7 @@ Use the gear icon in the main lobby or **Pause → Settings** during a run. The 
 - **Prismatic** has a 1% chance of Impossible while both Impossible and other rarities remain. Completed rarities drop out of the pool. Once you own all 102 cosmetics, the crate screen shows **Complete**.
 - **Elite auras** are in the shared crate collection. You can also unlock them directly for 9.5M, 18M and 35M trophies. Find them under **Inventory → Auras → Elite auras**.
 
-- **Index** tracks all 102 cosmetics across 23 skins, 23 kill effects, 23 pets, 13 hats and 20 auras. **Inventory** shows your unlocked items and your three defense slots. Choose an unlocked item to equip or remove it. Pets hover nearby and help a little. Every pet deals the same damage at the same speed.
+- **Index** tracks all 102 cosmetics across 23 skins, 23 kill effects, 23 pets, 13 hats and 20 auras. **Inventory** shows your unlocked items and your four defense slots. Choose an unlocked item to equip or remove it. Pets hover nearby and help a little. Every pet deals the same damage at the same speed.
 - The podium button opens the rankings. The three tabs show highest wave reached, total kills and current trophy balance after purchases or owner adjustments. Records and quests are on the same screen. No submission step is needed.
 - On iPad, open the hosted game in Safari and use **Share → Add to Home Screen**. Landscape offers more space. Touch controls also work in portrait.
 

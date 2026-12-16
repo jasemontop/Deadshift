@@ -18,7 +18,7 @@ function stripes(x, y, w, h, col = '#ecb84b') {
   box(x, y, w, h, '#383044')
   for (let i = 0; i < w - 10; i += 11) for (let j = 0; j < h; j++) box(x + i + h - j, y + j, 6, 1, col)
 }
-function makeArena(map, w, h) {
+function floorBase(map, w, h) {
   if (map >= 3) return extraArena(map, w, h)
   parts = []
   return make(w, h, () => {

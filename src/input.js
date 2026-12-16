@@ -6,11 +6,23 @@ function downloadGame() {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 10000)
 }
+// Keep taps, aiming and movement responsive through a photo announcement.
+window.addEventListener(
+  'pointerdown',
+  () => {
+    if (!$('broadcast').hidden && $('broadcast').classList.contains('picture')) hideBulletin()
+  },
+  { capture: true, passive: true },
+)
 function resetInput() {
   keys = {}
   stick = aim = look = trigger = pending = null
 }
 window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' && !$('broadcast').hidden && $('broadcast').classList.contains('picture')) {
+    hideBulletin()
+    return
+  }
   if (!$('transit').hidden) {
     e.preventDefault()
     return
@@ -49,10 +61,6 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (!inShop() || e.repeat) return
-  if (e.code === 'KeyB') {
-    openShop()
-    return
-  }
   if (e.code === 'KeyP') {
     pause()
     return

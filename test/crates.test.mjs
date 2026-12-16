@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
+import { readCash } from '../money.mjs'
 
 const source = ['vault', 'collection']
   .map((file) => readFileSync(new URL('../src/' + file + '.js', import.meta.url), 'utf8'))
@@ -9,7 +10,7 @@ const source = ['vault', 'collection']
 
 function setup(balance = 0, found = []) {
   const inventory = { earned: balance, balance, spent: 0, found }
-  const sandbox = {
+  const sandbox = {readCash,
     account: () => inventory,
     save: () => {},
     spendTrophies: (cost) => {

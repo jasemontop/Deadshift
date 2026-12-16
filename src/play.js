@@ -59,6 +59,8 @@ function initialRun(best, coins) {
     t: 0,
     total: 0,
     kills: 0,
+    bossKills: 0,
+    timeBonus: 0,
     collected: 0,
     stars: 0,
     score: 0,
@@ -160,7 +162,7 @@ function spawn(id, x, y, elite = false, small = false, swarm = false) {
     }
   }
   let [name, hp, v, r, d] = kinds[id],
-    w = G.wave,
+    w = threat(),
     boss = isBoss(id)
   let scale = boss
     ? 1.48
@@ -233,7 +235,7 @@ function extraHorde(kind, count, ownPaused = false) {
     G.cleared >= G.wave ||
     !Number.isInteger(kind) ||
     !kinds[kind] ||
-    isBoss(kind) ||
+    (isBoss(kind) && count !== 1) ||
     !Number.isInteger(count) ||
     count < 1 ||
     (count > 20 && count !== 50)
@@ -242,7 +244,13 @@ function extraHorde(kind, count, ownPaused = false) {
   const n = min(count, 145 - G.zs.length)
   if (n <= 0) return 0
   G.need += n
-  for (let i = 0; i < n; i++) spawn(kind)
+  for (let i = 0; i < n; i++) {
+    const unit = spawn(kind)
+    if (unit?.boss) {
+      unit.timer = 1.5
+      if (!G.boss || G.boss.hp <= 0) G.boss = unit
+    }
+  }
   G.rushAlert = 1.45
   notice('Reinforcements! +' + n + ' ' + kinds[kind][0] + (n === 1 ? '' : 's'))
   return n
@@ -318,6 +326,7 @@ function damage(z, n, crit = false) {
   let { id, x, y } = z
   G.bits.push({ type: 'poof', x, y, id, dir: z.dir, s: z.scale, l: 0.19 })
   G.kills++
+  if (z.boss) G.bossKills++
   award(z)
   G.done++
   let effect = G.hitEffect ?? p.effect ?? account().effect
@@ -326,6 +335,7 @@ function damage(z, n, crit = false) {
   if (z.target) textPop(x, y - 36, 'ELITE!', '#ffed69')
   burst(x, y - 10, kinds[id][5], z.boss ? 49 : 13, z.boss ? 132 : 70)
   if (z.boss) {
+    if (G.boss === z) G.boss = G.zs.find((b) => b.boss && b.hp > 0) || null
     shock(x, y, 91, '#ff9823')
     G.shake = 7
     circleFX(x, y, 80, sun, 0.68)
@@ -745,7 +755,7 @@ function stepItems(dt) {
 function pickup(o, q = p) {
   if (o.med) heal(14, q)
   else {
-    G.coins += 5
+    G.coins = cashAdd(G.coins, 5)
     G.earned += 5
     G.collected++
     gainScore(5)
@@ -780,6 +790,7 @@ function update(dt) {
     if (G.won <= 0) endWave()
     return
   }
+  if (marathon()) survivalClock()
   if ((G.spawnT -= dt) <= 0) spawnGroup()
   updateHero(dt)
   stepFoes(dt)
@@ -794,7 +805,7 @@ function update(dt) {
     finish(false)
     return
   }
-  if (G.done === G.need && G.spawned === G.need && !G.zs.length) {
+  if (!marathon() && G.done === G.need && G.spawned === G.need && !G.zs.length) {
     G.place = 0
     G.gift = G.mission = null
     resetInput()

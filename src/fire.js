@@ -217,7 +217,7 @@ function bounty(z) {
 }
 function award(z) {
   let n = bounty(z) * (G.doubleUntil > G.total ? 2 : 1)
-  G.coins += n
+  G.coins = cashAdd(G.coins, n)
   G.earned += n
   gainScore(n * 5)
   G.streak = G.chainTime > 0 ? G.streak + 1 : 1

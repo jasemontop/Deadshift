@@ -67,13 +67,13 @@ const arsenal = [
     desc: 'Pulls zombies into a plasma blast.',
   },
 ]
-const items = ['Upgrade', 'Landmine', 'Turret', 'Barricade', 'Special', 'Health', 'Speed', 'Armor']
+const items = ['Upgrade', 'Landmine', 'Turret', 'Barricade', 'Snare pad', 'Health', 'Speed', 'Armor']
 const helpText = [
   '',
   'Detonates when a zombie steps on it.',
   'Shoots nearby zombies until destroyed.',
   'Blocks zombies and enemy shots.',
-  'Charge by fighting.',
+  'Holds nearby zombies in place.',
   'Gain 30 max HP and restore 50 HP.',
   'Move 12% faster.',
   'Take 12% less damage per level.',
@@ -130,11 +130,10 @@ function price(i) {
   return quote(i, G.buys, p.tier, defense(i)?.kind)
 }
 function quote(i, buys, tier, kind) {
-  if (i === 4) return 0
   if (buys[i] >= limits[i]) return Infinity
   if (!i) return weapon(tier + 1).cost
   let n = buys[i]
-  if (i < 4) i = kind
+  if (i <= 4) i = kind
   return ceil(
     [0, 18, 65, 28, 42, 75, 65, 90][i] +
       [0, 7, 38, 10, 18, 55, 50, 60][i] * n +
@@ -146,26 +145,13 @@ function spend(i) {
   let cost = price(i)
   if (!Number.isFinite(cost) || G.coins < cost) return false
   G.buys[i]++
-  G.coins -= cost
+  G.coins = cashSub(G.coins, cost)
   fx('pick')
   return true
 }
 function buy(i) {
   if (party?.duel) return
-  if (
-    G?.practice &&
-    !((i === 0 && G.practice.step === 3 && p.tier === 0) || (i === 4 && G.practice.step === 5))
-  )
-    return
-  if (i === 4) {
-    if (scene === 'rest' || (scene === 'shopping' && G.beforeShop === 'rest')) {
-      notice('Special ready during the next wave')
-      return
-    }
-    closeShop()
-    power()
-    return
-  }
+  if (G?.practice && !(i === 0 && G.practice.step === 3 && p.tier === 0)) return
   if (!inShop() || G.won || p.hp <= 0) return
   if (isGuest() && party.orders?.length >= 8) {
     personalNotice('Waiting for the server…')
@@ -188,7 +174,7 @@ function buy(i) {
   G.place = 0
   G.rot = false
   G.cursor = null
-  if (i > 0 && i <= 3) {
+  if (i > 0 && i <= 4) {
     G.place = i
     fx('pick')
     closeShop()
@@ -274,9 +260,16 @@ function placeAt(o) {
     fx('deny')
     return
   }
+  const cost = price(G.place)
+  if (G.coins < cost) {
+    notice('Need ' + fmt(cost - G.coins) + ' more coins')
+    fx('deny')
+    return
+  }
   if (isGuest()) {
     orderGear(G.place, b)
-    cancelPlace()
+    G.cursor = null
+    updateHUD(true)
     return
   }
   if (!spend(G.place)) return
@@ -284,7 +277,8 @@ function placeAt(o) {
   G.builds.push(b)
   circleFX(b.x, b.y, 24, '#b5ff97')
   burst(b.x, b.y, sun)
-  cancelPlace()
+  G.cursor = null
+  updateHUD(true)
 }
 /* SIM START */
 function inside(b, o, r) {
@@ -292,6 +286,11 @@ function inside(b, o, r) {
 }
 function hitBuild(b, d) {
   if (b.hp <= 0) return
+  if (b.kind === 3 && b.mod === 9 && (b.guards ?? 3) > 0) {
+    b.guards = (b.guards ?? 3) - 1
+    circleFX(b.x, b.y, 28, '#6bbdff')
+    return
+  }
   b.hp -= d
   if (b.kind === 3 && b.mod === 8) b.gun = 2
   b.flash = 0.13
@@ -353,6 +352,7 @@ function stepBuilds(dt) {
       b.gun = 1
       circleFX(b.x, b.y, 20, '#84ffba')
     }
+    if (b.kind === 3 && b.hp > 0 && (b.mod === 10 || b.mod === 12)) wallPulse(b, dt)
     if (b.kind !== 2 || b.hp <= 0) continue
     if (b.mod === 8 && (b.guard = (b.guard || 0) - dt) <= 0) {
       const shot = G.shots.find((o) => o.enemy && o.life > 0 && near(b, o, 92))
@@ -368,15 +368,18 @@ function stepBuilds(dt) {
       }
     }
     b.gun -= dt
+    if (b.gun > 0) continue
     let z = closest(b, [], 173)
-    if (z && b.gun <= 0) {
-      if (b.mod) {
-        specialTower(b, z)
-        continue
-      }
-      supportShot(b, z, 1, 1 + 0.05 * G.wave)
-      b.gun = 0.22
+    if (!z) {
+      b.gun = 0.075
+      continue
     }
+    if (b.mod) {
+      specialTower(b, z)
+      continue
+    }
+    supportShot(b, z, 1, 1 + 0.05 * G.wave)
+    b.gun = 0.22
   }
   G.builds = G.builds.filter((b) => b.hp > 0)
 }
@@ -448,7 +451,7 @@ function drawBuild(b, preview = false) {
     oval(0, -10, 9, 8, ink)
     oval(0, -11, 7, 6, '#437fac')
     box(-5, -16, 10, 3, '#82dfec')
-    stamp(caster(1), 0, -7, 1, b.dir, b.face)
+    if (!(b.mod >= 9)) stamp(caster(1), 0, -7, 1, b.dir, b.face)
   } else {
     ctx.save()
     if (b.rot) ctx.rotate(Math.PI / 2)
@@ -590,8 +593,6 @@ function shopArt(i) {
       ctx.translate(9, 25)
       ctx.rotate(-0.46)
       stamp(gunSprite(min(p.tier + 1, limits[0])), 0, 0, 1.14)
-    } else if (i === 4) {
-      stamp(person(sel, 1, false, false), 22, 37, 0.85)
     } else {
       let { kind: i, mod } = defense(button)
       ctx.translate(21, 25)

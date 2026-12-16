@@ -6,15 +6,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 ORDER = (
-    "art", "city", "ui", "roster", "vault", "style", "collection", "unlocks", "world", "biomes", "foes", "horde", "night", "quasar", "shade", "spirits", "legends", "spectacle",
-    "waves", "rush", "arcade", "fire", "shop", "catalog", "workshop", "play", "audio", "music", "recall", "effects", "pickups", "menu", "hud",
-    "modes", "tutorial", "input", "motion", "stream", "party", "duel", "admin", "plaza", "town", "events", "daily", "mail", "league", "main",
+    "art", "city", "ui", "roster", "vault", "style", "reveal", "collection", "unlocks", "world", "biomes", "scenery", "foes", "horde", "night", "quasar", "shade", "spirits", "legends", "light", "lux", "spectacle",
+    "endless", "waves", "rush", "arcade", "fire", "shop", "catalog", "workshop", "expansion", "play", "audio", "music", "recall", "effects", "pickups", "menu", "hud",
+    "modes", "tutorial", "input", "motion", "stream", "party", "duel", "admin", "plaza", "town", "events", "daily", "mail", "alerts", "quests", "levels", "league", "main",
 )
 
 
 def build():
     page = (SRC / "base.html").read_text(encoding="utf-8")
     scripts = "\n".join((SRC / (name + ".js")).read_text(encoding="utf-8") for name in ORDER)
+    scripts = (ROOT / "money.mjs").read_text().replace("export function", "function") + "\n" + scripts
     daily = json.loads((ROOT / 'daily.json').read_text(encoding='utf-8'))
     scripts = scripts.replace("'DAILY_AMOUNTS'", json.dumps(daily))
     voice_bank = [base64.b64encode((SRC / "voices" / f"{i:02}.mp3").read_bytes()).decode("ascii") for i in range(24)]

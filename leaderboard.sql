@@ -4,9 +4,19 @@ REVOKE ALL ON SCHEMA deadshift_private FROM PUBLIC;
 CREATE TABLE IF NOT EXISTS deadshift_private.survivors (
  id TEXT PRIMARY KEY, handle TEXT NOT NULL UNIQUE, name TEXT NOT NULL, seal TEXT NOT NULL DEFAULT '',
  wave INTEGER NOT NULL DEFAULT 0, kills INTEGER NOT NULL DEFAULT 0,
- balance INTEGER NOT NULL DEFAULT 0, earned INTEGER NOT NULL DEFAULT 0, spent INTEGER NOT NULL DEFAULT 0,
+ balance NUMERIC NOT NULL DEFAULT 0, earned NUMERIC NOT NULL DEFAULT 0, spent NUMERIC NOT NULL DEFAULT 0,
  updated BIGINT NOT NULL, banned BIGINT NOT NULL DEFAULT 0, reason TEXT NOT NULL DEFAULT ''
 );
+--> statement-breakpoint
+-- Only widen the existing integer columns on the first 8.8 startup.
+DO $wallet$
+BEGIN
+ IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='deadshift_private'
+    AND table_name='survivors' AND column_name IN ('balance','earned','spent') AND data_type <> 'numeric') THEN
+   ALTER TABLE deadshift_private.survivors ALTER COLUMN balance TYPE NUMERIC,
+    ALTER COLUMN earned TYPE NUMERIC, ALTER COLUMN spent TYPE NUMERIC;
+ END IF;
+END $wallet$;
 --> statement-breakpoint
 ALTER TABLE deadshift_private.survivors ADD COLUMN IF NOT EXISTS daily_day INTEGER NOT NULL DEFAULT -1;
 ALTER TABLE deadshift_private.survivors ADD COLUMN IF NOT EXISTS daily_count INTEGER NOT NULL DEFAULT 0;

@@ -5,7 +5,10 @@ const townBounds = () =>
     ? { left: 48, right: 552, bottom: 303, edge: 0 }
     : { left: -175, right: 775, bottom: 397, edge: 220 }
 const walking = () => inTown() && town.mode !== 'inventory' && $('veil').hidden && !party
-const atStand = () => stands().find((s) => abs(s.x - town.x) < 56 && town.y < 231)
+const atStand = () =>
+  town.zone === 'lobby' && near(town, keeperPlace(), 47)
+    ? keeperPlace()
+    : stands().find((s) => abs(s.x - town.x) < 56 && town.y < 231)
 function initTown() {
   icons.house = [
     '.....y.....',
@@ -53,7 +56,16 @@ function initTown() {
   html('exitMarket', icon('close', 2.75))
   $('exitMarket').onclick = exitTownScreen
   initDaily()
-  html('starShortcut', icon('star', 4.1))
+  const starLayout = matchMedia('(max-aspect-ratio: 1/1)')
+  function arrangeStars() {
+    const b = $('starShortcut')
+    if (starLayout.matches) $('socialRow').prepend($('townCash'), b)
+    else $('profileName').after($('townCash'), b)
+  }
+  starLayout.addEventListener('change', arrangeStars)
+  arrangeStars()
+  html('starShortcut', icon('star', 3.5) + '<span id="starAmount"></span>')
+  refreshStars()
   $('starShortcut').onclick = () => trainingPage(true, closeModal)
   $('mapsTab').onclick = () => mapDialog()
   $('squadTab').onclick = partyMenu
@@ -115,8 +127,7 @@ function enterTown() {
   $('home').classList.add('inTown')
   $('welcome').hidden = true
   $('hub').hidden = false
-  $('profileName').textContent = crownName(saved.name)
-  $('profileName').classList.toggle('long', saved.name.length > 11)
+  refreshProfile()
   setTab('lobby', true)
   if (!saved.visitedPlaza) tourStep(1)
 }
@@ -326,6 +337,7 @@ function guestAt(m) {
   return winner
 }
 function boothAt(m) {
+  if (keeperAt(m)) return keeperPlace()
   return stands().find((q) => abs(m.x - q.x) < (town.zone === 'shop' ? 57 : 73) && m.y >= 78 && m.y <= 216)
 }
 cv.addEventListener('pointerdown', (e) => {
@@ -486,6 +498,10 @@ function drawTown(dt) {
   ctx.save()
   ctx.translate(-u.camera, 0)
   drawStreet(u.zone === 'shop')
+  if (u.zone === 'lobby') {
+    const k = keeperPlace()
+    drawKeeper(k.x, k.y)
+  }
   if (u.path) {
     ring(u.path.x, u.path.y, 9 + sin(time * 7) * 2, '#ffeab0', 0.5)
     star(u.path.x, u.path.y, 2, white)
@@ -538,18 +554,18 @@ function drawTown(dt) {
   }
   const labels = []
   for (const q of players) {
-    let y = q.y - (q.hero >= 21 ? 85 : q.hat || q.hero >= 18 ? 68 : 51),
+    let y = q.y - (q.hero >= 25 ? 97 : q.hero >= 21 ? 85 : q.hat || q.hero >= 18 ? 68 : 51),
       n = 0
     while (
       n++ < 5 &&
       labels.some(
-        (v) => abs(q.x - v.x) < 3.6 * (q.name.length + v.name.length) + 8 && abs(y - v.nameY) < 15,
+        (v) => abs(q.x - v.x) < 3.6 * (q.name.length + v.name.length) + 35 && abs(y - v.nameY) < 15,
       )
     )
       y -= 15
     q.nameY = y
     labels.push(q)
-    playerLabel(crownName(q.name), q.x, y, q === u ? 14 : 13, q === u ? '#ffe98d' : '#8dfbf6')
+    leveledName(q.name, q.x, y, q === u ? 14 : 13, q === u ? '#ffe98d' : '#8dfbf6')
   }
   const bubbles = []
   for (let j = players.length - 1; j >= 0; j--) {

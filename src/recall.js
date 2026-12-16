@@ -50,6 +50,7 @@ function trackCasts(players) {
     horizon(fading)
     ctx.restore()
   }
+  daybreakSky(players, slots)
   for (const q of players) {
     const a = slots[q.slot ?? 0]
     if (a?.end != null) {

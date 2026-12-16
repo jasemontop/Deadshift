@@ -2,6 +2,7 @@
 const mailCall = (action, target = '', fields = {}) => callServer('mail', { action, target, ...fields })
 $('quickMail').onclick = () => {
   if (!accountReady || localGame) return
+  $('mailPop').hidden = true
   chatClose(true)
   resetInput()
   if (scene === 'shopping' || G?.sideShop) closeShop()
