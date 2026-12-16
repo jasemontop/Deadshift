@@ -28,6 +28,11 @@ const cashIcon = drawIcon('coin'),
 function drawFX(a) {
   let { type, x, y, u, v, l, c } = a
   ctx.globalAlpha = min(1, l * (type === 'txt' ? 4 : 8))
+  if (type === 'tracer') {
+    line(x - a.dx * 0.044, y - a.dy * 0.044, x, y, c, 3)
+    line(x - a.dx * 0.027, y - a.dy * 0.027, x, y, white, 1)
+    star(x, y, 2, white)
+  }
   if (type === 'field') drawField(a)
   if (type === 'shade') {
     let r = (0.28 - l) * 80
@@ -153,9 +158,8 @@ function render() {
   const lights = dark ? lamps() : null
   const mask = dark ? drawBlackout(lights) : null
   if (G.night === 'bloodmoon') drawBloodmoon()
-  const casters = [p, ...G.friends].filter((q) => q.id >= 18 && q.powerT > 0)
-  horizon(casters[0])
-  for (let q of [p, ...G.friends]) drawTalent(q)
+  const players = [p, ...G.friends]
+  if (!G.duel) trackCasts(players)
   for (let h of G.danger) {
     let { x, y, r, t } = h,
       q = 1 - t / h.life
@@ -254,7 +258,7 @@ function render() {
     }
   }
   drawLoot()
-  if (party) partyLabels()
+  for (const q of players) recallFlash(q)
   if (G.practice) practiceMarker()
   for (const f of G.fields || []) drawField(fieldArt(f))
   for (let s of G.shots) {
@@ -312,6 +316,7 @@ function render() {
       ctx.restore()
     } else drawFX(a)
   }
+  if (party) partyLabels()
   if (G.place && G.cursor) drawBuild(proposed(G.cursor), true)
   else if ((aim || look) && !G.place && scene === 'play') {
     let a = aim || look
@@ -343,24 +348,182 @@ function render() {
   ctx.restore()
 }
 
-// Place crowded names in consistent slot order, including on the host.
+// Keep a single pre-rendered bubble per speaker. Only public match chat
+// comes through receiveChat. The messages inbox never feeds this renderer.
+function matchSpeechArt(body, c) {
+  const maxWidth = 130
+  const lines = ['']
+  ctx.font = '12px Game,monospace'
+  const fits = (s) => ctx.measureText(s).width <= maxWidth
+  for (const word of body.trim().split(/\s+/u)) {
+    const current = lines.at(-1)
+    if (current && fits(current + ' ' + word)) {
+      lines[lines.length - 1] += ' ' + word
+      continue
+    }
+    if (current) lines.push('')
+    for (const ch of word) {
+      if (!fits(lines.at(-1) + ch)) lines.push('')
+      lines[lines.length - 1] += ch
+    }
+  }
+  if (lines.length > 4) {
+    lines.length = 4
+    let tail = Array.from(lines[3])
+    while (tail.length && !fits(tail.join('') + '...')) tail.pop()
+    lines[3] = tail.join('') + '...'
+  }
+  const w = 2 * ceil(max(25, ...lines.map((row) => ctx.measureText(row).width)) / 2) + 16,
+    h = lines.length * 13 + 9
+  return make(w, h + 5, () => {
+    box(2, 0, w - 4, h, ink)
+    box(0, 2, w, h - 4, ink)
+    box(2, 2, w - 4, h - 4, '#fffbee')
+    box(2, h - 4, w - 4, 2, c)
+    poly(ink, w / 2 - 6, h - 1, w / 2 + 7, h - 1, w / 2, h + 5)
+    poly(c, w / 2 - 5, h - 3, w / 2 + 6, h - 3, w / 2, h + 2)
+    ctx.textAlign = 'center'
+    ctx.fillStyle = ink
+    ctx.font = '12px Game,monospace'
+    lines.forEach((row, i) => ctx.fillText(row, w / 2, 14 + 13 * i))
+  })
+}
+// Keep the name, message and health bar together. The camera may crop the
+// arena on a tablet, so clamp to the current viewport as well as the map.
+function speechObstacles(now, zoom) {
+  const key = [
+    G.lastMessage,
+    chatOpen,
+    $('peopleHead').getAttribute('aria-expanded'),
+    party.viewport,
+    scene,
+    zoom,
+  ].join('|')
+  let saved = party.labelSpace
+  if (saved?.key === key && now - saved.at < 500) return saved.boxes
+  const boxes = []
+  const viewX = party.zoom ? innerWidth - party.view : (innerWidth - W * zoom) / 2
+  const viewY = party.zoom ? 0 : (innerHeight - H * zoom) / 2
+  for (const id of [
+    'peopleTools',
+    'peopleList',
+    'quickMail',
+    'chatHead',
+    'chats',
+    'message',
+    'intermission',
+  ]) {
+    if (id === 'message' && !G.lastMessage) continue
+    const el = $(id)
+    if (!el || el.hidden) continue
+    const r = el.getBoundingClientRect()
+    if (r.width && r.height)
+      boxes.push({
+        x: ((r.left + r.right) / 2 - viewX) / zoom,
+        w: r.width / (2 * zoom),
+        top: (r.top - viewY) / zoom,
+        bottom: (r.bottom - viewY) / zoom,
+      })
+  }
+  party.labelSpace = { key, at: now, boxes }
+  return boxes
+}
 function partyLabels() {
-  const used = []
+  const used = [],
+    speaking = party.speech,
+    now = performance.now()
+  const scale = party.zoom || 0
+  const vw = scale ? min(W, party.view / scale) : W,
+    vh = scale ? min(H, innerHeight / scale) : H
+  const left = clamp(p.x - vw / 2, 0, W - vw),
+    top = clamp(p.y - vh / 2, 0, H - vh)
+  const players = [p, ...G.friends].sort((a, b) => a.slot - b.slot)
+  const hud = speaking?.size ? speechObstacles(now, scale || min(innerWidth / W, innerHeight / H)) : []
   ctx.font = '11px Game,monospace'
-  for (let q of [p, ...G.friends].sort((a, b) => a.slot - b.slot)) {
+  for (const q of players) {
     const c = G.duel ? duelColors[q.slot] : partyColors[q.slot],
       name = crownName(q.name || 'Player')
-    const w = ctx.measureText(name).width / 2 + 4
-    const x = clamp(q.x, w, W - w)
-    let y = q.y - (q.id >= 21 ? 74 : q.hat || q.id >= 18 ? 59 : 46)
-    for (let k = 0; k < 4 && used.some((b) => abs(x - b.x) < w + b.w && abs(y - b.y) < 12); k++) y -= 13
-    if (y < 16) y = q.y + 17 + q.slot * 11
-    if (abs(y - q.y + 46) > 4) line(q.x, q.y - 40, x, y - 4, c)
-    used.push({ x, y, w })
+    let speech = speaking?.get(q.slot)
+    if (
+      speech &&
+      (q.name !== speech.name || now - speech.start >= speech.life || (party.muted && q !== p))
+    ) {
+      speaking.delete(q.slot)
+      speech = null
+    }
+    const art = speech ? (speech.art ??= matchSpeechArt(speech.text, c)) : null
+    const w = max(16, ctx.measureText(name).width / 2 + 4, (art?.width || 0) / 2)
+    const up = 13 + (art?.height || 0),
+      bottom = top + vh - 9
+    const ceiling = top + (art ? 34 : 15) + up
+    const anchor = q.y - (q.ghost ? 46 : q.id >= 21 ? 74 : q.hat || q.id >= 18 ? 59 : 46)
+    let x = clamp(q.x, left + w + 2, left + vw - w - 2),
+      y = anchor
+    if (!art && y < ceiling) y = q.y + 17
+    if (art && (q.x < left - 15 || q.x > left + vw + 15 || q.y < top || q.y > top + vh + 40)) continue
+    const base = x
+    // Look for a free spot above the speaker first. At the top edge,
+    // move the entire stack beside them with a short pointer.
+    let best = Infinity
+    const trySpot = (cx, cy) => {
+      const xx = clamp(cx, left + w + 2, left + vw - w - 2),
+        yy = clamp(cy, ceiling, bottom)
+      let cost = abs(xx - q.x) + abs(yy - anchor)
+      // Prefer the side away from teammates so a shifted name never looks
+      // like it belongs to the player standing next to the speaker.
+      if (art)
+        for (const other of players) {
+          if (other !== q && abs(xx - other.x) < abs(xx - q.x) && abs(other.y - q.y) < 100) cost += 145
+        }
+      if (art)
+        for (const r of hud)
+          if (abs(xx - left - r.x) < w + r.w + 3 && yy - top + 8 > r.top && yy - top - up < r.bottom + 3)
+            cost += 1000
+      for (const r of used)
+        if (abs(xx - r.x) < w + r.w + 3 && yy + 8 > r.top && yy - up < r.bottom) cost += 800
+      if (art)
+        for (const o of players)
+          if (abs(xx - o.x) < w + 15 && yy + 6 > o.y - (o.id >= 18 ? 59 : 44) && yy - up < o.y + 4)
+            cost += 210
+      if (cost < best) {
+        best = cost
+        x = xx
+        y = yy
+      }
+    }
+    trySpot(x, y)
+    if (best >= 200) {
+      for (const other of used) trySpot(base, other.top - 9)
+      for (const d of [-1, 1]) {
+        trySpot(q.x + d * (w + 20), anchor)
+        for (const r of used) trySpot(r.x + d * (w + r.w + 4), anchor)
+      }
+      if (art)
+        for (const r of hud) {
+          if (abs(base - left - r.x) > w + r.w + 10 || anchor - up > r.bottom + top + 3) continue
+          for (const d of [-1, 1]) {
+            trySpot(q.x + d * (w + 20), top + r.bottom + up + 4)
+            trySpot(left + r.x + d * (w + r.w + 5), anchor)
+          }
+          trySpot(base, top + r.bottom + up + 4)
+        }
+      trySpot(base, q.y + up + 10)
+    }
+    if (abs(x - q.x) > 7 || abs(y - anchor) > 5)
+      line(q.x + clamp(x - q.x, -15, 15), q.y - (q.ghost ? 30 : q.id >= 18 ? 49 : 35), x, y - 4, c)
+    used.push({ x, w, top: y - up, bottom: y + 8 })
     playerLabel(name, x, y, 11, c)
     if (q !== p && q.maxhp) {
       box(x - 13, y + 2, 26, 4, ink)
       box(x - 12, y + 3, (24 * q.hp) / q.maxhp, 2, c)
+    }
+    if (art) {
+      const elapsed = now - speech.start,
+        m = min(1, elapsed / 130)
+      ctx.save()
+      ctx.globalAlpha = min(1, (speech.life - elapsed) / 325)
+      blit(art, x - art.width / 2, y - 13 - art.height + 3 * (1 - m) ** 2)
+      ctx.restore()
     }
   }
 }

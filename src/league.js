@@ -45,6 +45,7 @@ function showOwner(active, helper = false) {
   const title = active ? '👑 Admin' : 'Helper'
   if ($('adminDoor').textContent !== title) $('adminDoor').textContent = title
   $('matchAdmin').textContent = active ? 'Admin' : 'Helper'
+  $('watchIndicator').hidden = !realMatch() || !G.friends?.some((q) => q.observer)
   $('matchAdmin').hidden = !(active || helper) || !realMatch()
   $('roll').disabled = accountReady
   $('username').readOnly = accountReady
@@ -149,7 +150,7 @@ function recoverPlayer(data, next) {
 }
 function progressData() {
   const out = {}
-  for (const k of 'sel stage collection belt blueprints gear drills hard impossible waveBest high stars kills tutorialDone visitedPlaza best quests autoStart'.split(
+  for (const k of 'sel stage collection belt blueprints gear drills hard impossible waveBest waveRecord high stars kills tutorialDone visitedPlaza best quests autoStart'.split(
     ' ',
   ))
     if (saved[k] !== undefined) out[k] = saved[k]
@@ -554,6 +555,7 @@ function publishTotals() {
           r = stats(),
           playing = realMatch()
         if (playing && !party?.duel && !party?.visitor) {
+          recordWave(G.wave)
           r.wave = max(r.wave, G.wave)
           r.kills += G.kills - (G.lastKills || 0)
         }
@@ -561,7 +563,7 @@ function publishTotals() {
         const sent = {
           ...r,
           roster: true,
-          inbox: !playing,
+          inbox: true,
           zone:
             G?.practice && scene !== 'home'
               ? 'training'
@@ -573,7 +575,7 @@ function publishTotals() {
           spent: c.spent,
           playing,
           runKey: playing ? G.runKey : undefined,
-          room: party?.room,
+          room: party?.visitHost ? undefined : party?.room,
           currentWave: playing && !party?.duel && !party?.visitor ? G.wave : 0,
           active: playing && !party?.duel && scene === 'play' && !G.won,
           revision: saved.revision,
@@ -602,7 +604,11 @@ function publishTotals() {
         savePending = false
         saveStorage = data.storage || saveStorage
         refreshPeople(data.roster)
-        if (typeof data.mail === 'boolean') $('board').classList.toggle('unread', data.mail)
+        if (typeof data.mail === 'boolean') {
+          $('board').classList.toggle('unread', data.mail)
+          $('quickMail').classList.toggle('unread', data.mail)
+          $('quickMail').setAttribute('aria-label', data.mail ? 'Messages, new mail' : 'Messages')
+        }
         showSaveState()
         // An older sync can finish after the claim response. Never undo the payment.
         if (data.daily && !acceptDaily(data.daily)) continue
@@ -641,7 +647,6 @@ function publishTotals() {
         }
         if (data.spawn) receiveHorde(data.spawn)
         if (data.visit) welcomeOwner(data.visit)
-        if (data.watching && playing) shareView()
       }
     } catch (e) {
       online = false
@@ -689,6 +694,16 @@ function spendTrophies(price) {
   showBalance()
   queueMicrotask(publishTotals)
   return true
+}
+function recordWave(w) {
+  const top = stats().wave
+  if (party?.duel || party?.visitor || w < top || w < 1) return
+  // A tie on a harder mode is an improvement. Old records of unknown difficulty
+  // get a label only when the player actually reaches the same wave again.
+  if (w > top || saved.waveRecord?.wave !== w || Number(hard) > saved.waveRecord.mode) {
+    saved.waveRecord = { wave: w, mode: Number(hard) }
+  }
+  saved.waveBest = w
 }
 function creditWave(w) {
   bankTrophies()
@@ -754,6 +769,9 @@ function leaderboard(sort = 'wave', page = 0) {
                   ' &nbsp; ' +
                   tag(v.name) +
                   '</span><em>' +
+                  (sort === 'wave' && v.wave
+                    ? '<span class="bestMode">' + (modes[v.mode]?.name || 'Unrecorded') + '</span> '
+                    : '') +
                   fmt(v[sort]) +
                   '</em></div>',
               )
@@ -908,10 +926,11 @@ function peopleToggle() {
 }
 // Align chat to the actual width of the online header, even with a folded list.
 const measurePeople = () => {
-  const width = $('peopleTools').offsetWidth
+  const width = Math.max($('peopleTools').offsetWidth, $('quickMail').offsetWidth)
   if (width) document.body.style.setProperty('--rosterHead', width + 'px')
 }
 new ResizeObserver(measurePeople).observe($('peopleTools'))
+new ResizeObserver(measurePeople).observe($('quickMail'))
 $('peopleHead').onclick = () => {
   peopleToggle()
   try {
@@ -932,6 +951,7 @@ setInterval(() => {
     $('peopleCount').textContent = 'Connecting…'
   }
   $('peopleTray').hidden = !accountReady || blocked || localGame || (!inTown() && !realMatch())
+  $('watchIndicator').hidden = !realMatch() || !G.friends?.some((q) => q.observer)
   $('matchAdmin').hidden = !(ownerHere || helperHere) || !realMatch()
 }, 280)
 

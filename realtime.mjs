@@ -132,6 +132,7 @@ export function roomRelay(db) {
     for (const [room, r] of rooms) if (now - r.at > 36000) rooms.delete(room)
   }, 1000).unref()
   const active = new Map()
+  const localSpawns = new Map()
   // End game sessions only. Do not restart the process or delete profiles.
   let reboot = null
   function restarting(now) {
@@ -384,6 +385,46 @@ export function roomRelay(db) {
     credit(id) {
       const a = active.get(id)
       if (a?.credit) return { runKey: a.key, total: a.credit }
+    },
+    spawnHere(id, b, now) {
+      if (
+        !Number.isInteger(b.wave) ||
+        b.wave < 1 ||
+        !Number.isInteger(b.kind) ||
+        b.kind < 0 ||
+        b.kind > 17 ||
+        (b.kind >= 6 && b.kind <= 9) ||
+        ![1, 5, 10, 20, 50].includes(b.count)
+      )
+        return { error: 'Choose a live wave and group size.' }
+      const r = b.room && fresh(b.room, now)
+      if (b.room) {
+        if (!r || r.mode !== 'play') return { error: 'That match has ended.' }
+        if (r.arena) {
+          if (
+            !r.clients.has(id) ||
+            !r.arena.game.extraHorde ||
+            !r.arena.ready ||
+            r.arena.game.wave !== b.wave
+          )
+            return { error: 'Refresh the wave and try again.' }
+          if (now - (r.sentAt ?? -Infinity) < 1000) return { error: 'Wait one second between groups.' }
+          const count = r.arena.game.extraHorde(b.kind, b.count)
+          if (!count) return { error: 'The wave is full.' }
+          r.sentAt = now
+          return { count }
+        }
+        if (r.owner !== id) {
+          if (!r.visitOnly || !r.guests.has(id)) return { error: 'This is not your match.' }
+          const host = target(r.owner, now)
+          if (!host || host.room) return { error: 'Wait for the next active wave.' }
+          return this.spawn(r.owner, { ...b, runKey: host.key }, now)
+        }
+      }
+      if (now - (localSpawns.get(id) ?? -Infinity) < 1000)
+        return { error: 'Wait one second between groups.' }
+      localSpawns.set(id, now)
+      return { local: true, count: b.count }
     },
     spawn(id, b, now) {
       const a = target(id, now)
@@ -652,7 +693,8 @@ export async function enableRealtime(server, db) {
           count = 0
           windowStart = last
         }
-        if (binary || ++count > (link.kind === 'move' ? 86 : 65)) return ws.close(1008)
+        if (binary || ++count > (link.kind === 'move' ? 100 : link.kind === 'pull' ? 85 : 65))
+          return ws.close(1008)
         const b = JSON.parse(raw.toString())
         if (
           !['presence', 'push', 'pull', 'move'].includes(b.op) ||

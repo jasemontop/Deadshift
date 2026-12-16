@@ -5839,3 +5839,68 @@ body:not(.narrow):has(#peopleTray:not([hidden])) #chain {
     margin-top: 1.1rem;
   }
 }
+#quickMail {
+  margin-top: 0.65rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: clamp(31px, 5rem, 48px);
+  padding: 0.5rem 1.4rem 0.8rem;
+  font-size: clamp(16px, 2.5rem, 22px);
+  --bg: #292342;
+  --mid: #483968;
+  --light: #786296;
+}
+#quickMail i {
+  width: 1.04em;
+  height: 0.74em;
+  border: 2px solid #ffdb61;
+  position: relative;
+}
+#quickMail i:after {
+  content: '';
+  position: absolute;
+  width: 50%;
+  aspect-ratio: 1;
+  border-right: 2px solid #ffdb61;
+  border-bottom: 2px solid #ffdb61;
+  transform: rotate(45deg);
+  top: -24%;
+}
+#quickMail.unread:after {
+  content: '';
+  width: 0.55em;
+  height: 0.55em;
+  background: #ff586d;
+  box-shadow: 0 0 0 2px #421a42;
+}
+#mailSearch {
+  width: 100%;
+  margin-bottom: 1rem;
+}
+#mailHint {
+  display: block;
+  margin: 0.4rem auto 1.1rem;
+}
+#accountStates {
+  margin: 1.4rem auto;
+  max-height: 48vh;
+  overflow: auto;
+}
+#securityGate .entry {
+  min-width: 0;
+}
+#securityGate .gold {
+  min-width: 18rem;
+}
+.bestMode {
+  color: #bfe7ff;
+  font-size: 0.8em;
+  margin-right: 0.7rem;
+}
+#opsTabs button {
+  min-width: 0;
+}
+#opsTabs {
+  flex-wrap: wrap;
+}

@@ -5994,6 +5994,71 @@ body:not(.narrow):has(#peopleTray:not([hidden])) #chain {
     margin-top: 1.1rem;
   }
 }
+#quickMail {
+  margin-top: 0.65rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: clamp(31px, 5rem, 48px);
+  padding: 0.5rem 1.4rem 0.8rem;
+  font-size: clamp(16px, 2.5rem, 22px);
+  --bg: #292342;
+  --mid: #483968;
+  --light: #786296;
+}
+#quickMail i {
+  width: 1.04em;
+  height: 0.74em;
+  border: 2px solid #ffdb61;
+  position: relative;
+}
+#quickMail i:after {
+  content: '';
+  position: absolute;
+  width: 50%;
+  aspect-ratio: 1;
+  border-right: 2px solid #ffdb61;
+  border-bottom: 2px solid #ffdb61;
+  transform: rotate(45deg);
+  top: -24%;
+}
+#quickMail.unread:after {
+  content: '';
+  width: 0.55em;
+  height: 0.55em;
+  background: #ff586d;
+  box-shadow: 0 0 0 2px #421a42;
+}
+#mailSearch {
+  width: 100%;
+  margin-bottom: 1rem;
+}
+#mailHint {
+  display: block;
+  margin: 0.4rem auto 1.1rem;
+}
+#accountStates {
+  margin: 1.4rem auto;
+  max-height: 48vh;
+  overflow: auto;
+}
+#securityGate .entry {
+  min-width: 0;
+}
+#securityGate .gold {
+  min-width: 18rem;
+}
+.bestMode {
+  color: #bfe7ff;
+  font-size: 0.8em;
+  margin-right: 0.7rem;
+}
+#opsTabs button {
+  min-width: 0;
+}
+#opsTabs {
+  flex-wrap: wrap;
+}
 
 </style></head><body>
 <canvas id="view"></canvas>
@@ -6016,7 +6081,7 @@ body:not(.narrow):has(#peopleTray:not([hidden])) #chain {
 <nav id="dock"></nav></section></main>
 <div id="transit" role="status" hidden><div id="track"></div><div id="speedLines"></div><div id="train"><div id="runner"></div><strong id="route"></strong><div id="line"></div></div></div>
 <div id="hud" hidden></div><section id="veil" hidden><div class="panel pixel" role="dialog" aria-modal="true" id="modal"></div></section>
-<div id="broadcast" role="status" class="pixel" hidden><em>👑 jasem</em><span id="bulletin"></span><button id="hideNews" aria-label="Dismiss">×</button></div><span id="watchIndicator" hidden>Owner watching</span><aside id="peopleTray" hidden aria-label="Online players"><div id="peopleTools"><button class="pixel" id="matchAdmin" hidden>Admin</button><button id="peopleHead" aria-expanded="true" aria-controls="peopleList"><i></i><span id="peopleCount">Connecting…</span></button></div><div id="peopleList" tabindex="0" aria-label="Players and locations"></div></aside>
+<div id="broadcast" role="status" class="pixel" hidden><em>👑 jasem</em><span id="bulletin"></span><button id="hideNews" aria-label="Dismiss">×</button></div><span id="watchIndicator" hidden>jasem is spectating</span><aside id="peopleTray" hidden aria-label="Online players"><div id="peopleTools"><button class="pixel" id="matchAdmin" hidden>Admin</button><button id="peopleHead" aria-expanded="true" aria-controls="peopleList"><i></i><span id="peopleCount">Connecting…</span></button></div><div id="peopleList" tabindex="0" aria-label="Players and locations"></div><button id="quickMail" type="button" class="pixel"><i aria-hidden="true"></i>Messages</button></aside>
 <aside id="chat" hidden>
 <div id="chatTop"><button id="chatHead" type="button" aria-expanded="false" aria-controls="typing chats"><span id="channel">Party chat</span><span id="chatBadge" hidden></span><kbd>/</kbd></button><button id="chatFold" type="button" aria-label="Hide message previews" title="Hide message previews" hidden>−</button><button id="chatMute" type="button">Mute</button><button id="exitChat" class="dismiss pixel square" type="button" title="Close chat" aria-label="Close chat"></button></div><div id="chats" role="log" aria-live="polite" hidden></div>
 <button id="latestChat" type="button" hidden>↓ New messages</button><form id="typing" hidden autocomplete="off"><input id="words" aria-label="Chat message" maxlength="120" placeholder="Message your party…" autocomplete="off"><button>Send</button></form>
@@ -6824,6 +6889,7 @@ function fringe(id) {
   }
 }
 function person(id, t, run, blink) {
+  if (id >= 23) return legendBody(id, t, run, blink)
   if (id === 22) return shadeBody(t, run, blink)
   if (id === 21) return quasarBody(t, run, blink)
   if (id >= 18) return spiritBody(id, t, run, blink)
@@ -6950,7 +7016,9 @@ function hero(
     blink = (t + 0.13 * id) % 3.1 < 0.13,
     bob = run ? [0, 1, 2, 1, 0, 1, 2, 1][f] : f < 4 ? 0 : 1
   let yy = y - bob * s
-  if (id === 22) {
+  if (id >= 23) {
+    if (!reducedFX) legendAura(id, x, yy, s, time)
+  } else if (id === 22) {
     if (!reducedFX) shadeAura(x, yy, s, time)
   } else if (id === 21) {
     if (!reducedFX) quasarAura(x, yy - 27 * s, s, time)
@@ -7926,10 +7994,28 @@ const premium = [
     '#555555',
     50000000,
   ],
+  [
+    'Lebron',
+    'Full Court',
+    'Launch 12 giant basketballs. Each ball hits zombies in its path and lands seven times. The last bounce hits a bigger area.',
+    '#ffae2d',
+    '#a45432',
+    '#ffdd7c',
+    75000000,
+  ],
+  [
+    'Diamond',
+    'Refraction',
+    'Six gems spin across the arena. Their beams slow and mark zombies. When the gems collide, marked zombies take a bigger hit.',
+    '#67f6fc',
+    '#415ed6',
+    '#d7ffff',
+    75000000,
+  ],
 ]
 for (let [i, h] of heroes.entries()) Object.assign(h, { price: 0, bonus: 0, base: i })
 for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries()) {
-  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2][i]
+  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0][i]
   heroes.push({
     ...heroes[base],
     name,
@@ -7940,7 +8026,7 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     light,
     price,
     base,
-    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175, 150][i],
+    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175, 150, 160, 160][i],
   })
 }
 Object.assign(heroes[18], { gun: 'Ice shard', cd: 0.21, atk: 26 })
@@ -7948,6 +8034,8 @@ Object.assign(heroes[19], { gun: 'Firebrand', cd: 0.14, atk: 18 })
 Object.assign(heroes[20], { gun: 'Sunstar', cd: 0.24, atk: 33 })
 Object.assign(heroes[21], { gun: 'Pulsar', cd: 0.2, atk: 36 })
 Object.assign(heroes[22], { gun: 'Umbra', cd: 0.19, atk: 31 })
+Object.assign(heroes[23], { gun: 'Fast break', cd: 0.16, atk: 26 })
+Object.assign(heroes[24], { gun: 'Light cutter', cd: 0.21, atk: 41 })
 /* SIM END */
 const rosterPages = ceil(heroes.length / 3)
 const fmt = (n) => Number(n).toLocaleString('en-US')
@@ -8894,6 +8982,7 @@ function drawAura(id, x, y, s, t) {
 // Pixel accessories use the same origin as the character's feet.
 function drawHat(i, x, y, s, t, wearer = sel) {
   if (wearer === 18 || wearer === 19) y -= 7 * s
+  if (wearer === 23) y -= 7 * s
   if (wearer >= 21) {
     y -= 9 * s
     s *= 1.2
@@ -11009,14 +11098,29 @@ function quasarPose(x, y, s, dir, angle, kick, tier, skin, id) {
     v = sin(a)
   const art = paintWeapon(tier ? gunSprite(tier, true) : caster(id), skin)
   const k = tier ? 1.08 : 1.16,
-    ox = 2 + abs(v) * 17 - kick * c,
-    oy = -14 - kick * v
-  const element = id === 18 || id === 19
-  const trim = element ? heroes[id].light : shadow ? '#ffffff' : '#a68afe',
+    ox = (id === 23 ? 9 : 2) + abs(v) * (id === 23 ? 10 : 17) - kick * c,
+    oy = (id === 23 ? -9 : -14) - kick * v
+  const element = id === 18 || id === 19 || id >= 23
+  const trim = id === 23 ? '#5e2c25' : element ? heroes[id].light : shadow ? '#ffffff' : '#a68afe',
     fill = element ? heroes[id].dark : shadow ? '#000000' : '#2f236d'
   ctx.save()
   ctx.translate(screenPixel(x), screenPixel(y))
   ctx.scale(s * dir, s)
+  // The number reads left to right even when the player turns.
+  if (id === 23) {
+    ctx.save()
+    ctx.translate(-1, -24)
+    ctx.scale(dir, 1)
+    box(-3, -1, 6, 9, white)
+    box(-4, 0, 8, 7, white)
+    const violet = '#3b297d'
+    box(-2, 0, 4, 1, violet)
+    box(-3, 1, 2, 5, violet)
+    box(-2, 3, 4, 1, violet)
+    box(1, 4, 2, 2, violet)
+    box(-2, 6, 4, 1, violet)
+    ctx.restore()
+  }
   const hands = []
   for (const side of [1, -1]) {
     const dx = (side === 1 ? 10.5 : 1.8) * k,
@@ -11025,6 +11129,31 @@ function quasarPose(x, y, s, dir, angle, kick, tier, skin, id) {
       Y = oy + v * dx + c * dy
     const ex = side === 1 ? max(14, X - 3) : min(-6, (X - 24) / 2)
     const ey = side === 1 ? clamp(Y + 4, -17, -9) : clamp(Y + 2, -13, -9)
+    if (id === 23) {
+      const sleeve = side < 0
+      for (const [r, col] of [
+        [4, '#432632'],
+        [3, '#a15b3a'],
+      ]) {
+        const shoulder = side * 12
+        line(shoulder - r, -22 - r, ex - r, ey - r, col, 2 * r + 1)
+        oval(shoulder, -22, r, r, col)
+        const fabric = sleeve ? (r === 4 ? '#aaaac1' : '#fcfcff') : col
+        line(ex - r, ey - r, X - r, Y - r, fabric, 2 * r)
+        oval(ex, ey, r, r, fabric)
+      }
+      box(side * 12 - 2, -23, 4, 1, '#e4a373')
+      box(side * 12 - 2, -21, 3, 2, '#583338')
+      box(side * 12, -20, 2, 3, '#744039')
+      if (sleeve) line(ex - 2, ey - 3, X - 2, Y - 3, '#e4eaff', 2)
+      else {
+        box(ex - 1, ey - 2, 3, 1, '#5c3530')
+        box(ex - 2, ey, 3, 2, '#75403a')
+        box(X - 3, Y - 3, 2, 6, '#ffdc47')
+      }
+      hands.push([X, Y, side])
+      continue
+    }
     for (const [r, col] of [
       [4, trim],
       [3, fill],
@@ -11045,7 +11174,7 @@ function quasarPose(x, y, s, dir, angle, kick, tier, skin, id) {
   ctx.restore()
   for (const [u, w, side] of hands) {
     oval(u, w, 3.4, 3, trim)
-    oval(u, w, 2.4, 2, element ? heroes[id].color : shadow ? '#000000' : '#7553e1')
+    oval(u, w, 2.4, 2, id === 23 ? '#c47440' : element ? heroes[id].color : shadow ? '#000000' : '#7553e1')
     if (!shadow) box(u - 1, w - 1, 3, 1, element ? white : side === 1 ? '#85ffff' : '#ffb1fa')
   }
   ctx.restore()
@@ -11649,10 +11778,16 @@ function dragon(q, side, t) {
   return { x: q.x + r * cos(a), y: q.y + r * sin(a) * 0.89 }
 }
 function beginSpiritPower() {
+  if (sel === 23) {
+    p.landings = Array(ballCount).fill(0)
+    p.arcHits = Array.from({ length: ballCount }, () => new WeakMap())
+  }
+  if (sel === 24) p.refraction = (p.refraction || 0) + 1
   p.inv = max(p.inv, 1.25)
   if (sel === 18) p.iceCast = (p.iceCast || 0) + 1
   if (sel === 20) {
     for (const unit of new Set([G.host || p, ...G.friends])) {
+      if (unit.observer) continue
       if (unit.hp <= 0) {
         unit.hp = ceil(unit.maxhp * 0.5)
         unit.inv = 2.4
@@ -11664,6 +11799,8 @@ function beginSpiritPower() {
   }
 }
 function spiritPulse(d) {
+  if (sel === 23) return reboundPulse(d)
+  if (sel === 24) return refractPulse(d)
   if (sel === 22) return shadePulse(d)
   if (sel === 21) return galaxyPulse(d)
   const a = p.powerAge
@@ -11745,6 +11882,8 @@ function heavenLight(x, y, l) {
   pinions(x, y - 15, 0.53, 4 * l)
 }
 function spiritTalent(q, t) {
+  if (q.id === 23) return reboundArt(q, t)
+  if (q.id === 24) return refractArt(q, t)
   if (q.id === 22) return shadeStrike(q, t)
   if (q.id === 21) return drawGalaxies(q, t)
   if (q.id === 18) {
@@ -11806,6 +11945,12 @@ function spiritTalent(q, t) {
   }
 }
 function elementalShot(s, x, y) {
+  if (s.element === 23) return drawBall(x, y, 6, time)
+  if (s.element === 24) {
+    star(x - s.vx * 0.03, y - s.vy * 0.03, 4, '#fac1ff')
+    cutGem(x, y, 7)
+    return
+  }
   const n = hypot(s.vx, s.vy) || 1,
     u = s.vx / n,
     v = s.vy / n
@@ -11971,6 +12116,494 @@ function spiritAura(id, a) {
     star(0, -57, 4, white)
   }
   for (let j = 0; j < 12; j++) star(38 * cos(a + j * 4), -19 + 30 * sin(a * 2 + j), j % 3 ? 1 : 3, white)
+}
+
+// Flight and refraction use the same clock in the renderer and on the server.
+// There is no need to stream twelve ball positions every tick.
+/* SIM START */
+const ballCount = 12
+const bounceTime = 0.84
+function ballAt(q, i, t) {
+  const cycles = clamp((t - i * 0.055) / bounceTime, 0, 7)
+  const a = ((i + 0.18) * TAU) / ballCount
+  const dist = cycles * (91 + 11 * (i % 3))
+  function mirror(raw, lo, hi) {
+    const size = hi - lo
+    return lo + size - abs(((((raw - lo) % (2 * size)) + 2 * size) % (2 * size)) - size)
+  }
+  const u = cycles % 1
+  return {
+    x: mirror(q.cx + cos(a) * dist, 20, W - 20),
+    y: mirror(q.cy + sin(a) * dist, 50, H - 21),
+    height: 4 * u * (1 - u) * (40 + 5 * (i % 3)),
+    cycles,
+  }
+}
+function reboundPulse(d) {
+  p.pulse = 0.045
+  const hits = p.landings
+  for (let i = 0; i < ballCount; i++) {
+    if (hits[i] === 7) continue
+    const pos = ballAt(p, i, p.powerAge)
+    if (!pos.cycles) continue
+    // Never miss a floor impact, even if a frame skipped the contact time.
+    while (hits[i] < floor(pos.cycles)) {
+      const n = ++hits[i]
+      const hit = ballAt(p, i, i * 0.055 + n * bounceTime)
+      const radius = n === 7 ? 72 : 45
+      for (const z of G.zs)
+        if (z.hp > 0 && near(z, hit, z.r + radius)) {
+          damage(z, (n === 7 ? 174 : 86) * d)
+          z.slow = max(z.slow || 0, 0.28)
+        }
+    }
+    if (pos.cycles >= 7) continue
+    for (const z of G.zs)
+      if (z.hp > 0 && near(z, pos, z.r + 17)) {
+        // Once per target per arc, even on slow or very fast displays.
+        if (p.arcHits[i].get(z) === hits[i]) continue
+        p.arcHits[i].set(z, hits[i])
+        damage(z, 60 * d)
+      }
+  }
+}
+function crystalNodes(t, dir) {
+  const phase = t * (0.47 + 0.09 * t) * (dir || 1),
+    radius = clamp((6.3 - t) / 1.5, 0, 1)
+  const nodes = []
+  for (let i = 0; i < 6; i++) {
+    const a = phase + (i * TAU) / 6
+    nodes.push({ x: W * (0.5 + 0.455 * radius * cos(a)), y: H * (0.5 + 0.427 * radius * sin(a)) })
+  }
+  return nodes
+}
+function refractPulse(d) {
+  p.pulse = 0.12
+  if (p.powerAge >= 6.3) {
+    if (!p.nova) {
+      p.nova = true
+      for (const z of G.zs)
+        if (z.hp > 0) {
+          damage(z, (z.facets?.[p.slot] === p.refraction ? 362 : 196) * d)
+          z.freeze = max(z.freeze || 0, z.boss ? 0.32 : 1.35)
+        }
+      G.shake = 3
+      fx('boom')
+    }
+    return
+  }
+  const nodes = crystalNodes(p.powerAge, p.powerDir)
+  // Three crossing beams. Cap damage to one hit per tick at the intersection.
+  for (const z of G.zs) {
+    if (z.hp <= 0) continue
+    for (let i = 0; i < 3; i++) {
+      const a = nodes[i],
+        b = nodes[i + 3],
+        ux = b.x - a.x,
+        uy = b.y - a.y
+      const k = clamp(((z.x - a.x) * ux + (z.y - a.y) * uy) / max(1, ux * ux + uy * uy), 0, 1)
+      if (hypot(z.x - a.x - ux * k, z.y - a.y - uy * k) > z.r + 12) continue
+      ;(z.facets ??= {})[p.slot] = p.refraction
+      z.slow = max(z.slow || 0, 0.7)
+      damage(z, 46 * d)
+      break
+    }
+  }
+}
+/* SIM END */
+const diamondColors = ['#66fbff', '#ff91fa', '#b8a6ff', '#f9faff', '#459fff', '#ffdb65']
+function cutGem(x, y, r) {
+  ctx.save()
+  ctx.translate(round(x), round(y))
+  ctx.scale(r / 10, r / 10)
+  poly('#4747d9', -11, -3, -6, -9, 6, -9, 11, -3, 0, 11)
+  poly('#86fcff', -10, -3, -5, -8, 5, -8, 10, -3, 0, 9)
+  poly('#3282ed', -10, -3, -4, -3, 0, 9)
+  poly('#865df8', 4, -3, 10, -3, 0, 9)
+  poly('#ebffff', -4, -3, 0, -8, 4, -3, 0, 8)
+  poly('#6bdcff', -4, -3, 4, -3, 0, 6)
+  poly('#fbaaff', 5, -8, 4, -3, 9, -3)
+  line(-9, -3, 9, -3, white)
+  line(-5, -8, 5, -8, white)
+  star(-5, -5, 2, white)
+  ctx.restore()
+}
+function legendBody(id, f, run, blink) {
+  return sprite('legend' + [id, f, run, blink], 70, 74, () => {
+    const phase = (TAU * f) / 8,
+      gem = id === 24
+    for (const side of [-1, 1]) {
+      const step = run ? round(4 * sin(phase) * side) : 0
+      const x = (gem ? 6 : 7) * side + step,
+        y = run ? min(0, round(cos(phase) * 5 * side)) : 0
+      box(x - 4, -16, 9, 14 + y, gem ? '#4359d0' : '#6a361f')
+      box(x - 3, -10, 7, 6 + y, gem ? '#7effff' : '#fff4c4')
+      box(x - 4, -5 + y, gem ? 12 : 11, 4, gem ? '#59c3f8' : '#5c29a0')
+      box(x - 4, -2 + y, gem ? 12 : 11, 2, gem ? '#ddffff' : '#ffbb22')
+      if (gem) {
+        poly('#9a75ef', x - 3, -14, x + 3, -12, x - 2, -3 + y)
+        line(x - 4, -11, x - 4, -4 + y, '#ecffff')
+      } else {
+        box(x - 5, -16, 10, 7, '#ed8615')
+        box(x - 4, -14, 9, 4, '#ffca29')
+        box(x + (side < 0 ? -4 : 3), -14, 2, 5, '#3b267d')
+        box(x - 5, -10, 10, 1, '#fff9d3')
+        box(x - 3, -9, 7, 3 + y, '#8f4b33')
+        box(x - 4, -6 + y, 8, 4, '#fffce7')
+        box(x + 2, -4 + y, 4, 2, white)
+        box(x - 2, -4 + y, 4, 1, '#372767')
+      }
+    }
+    if (gem) {
+      // The body is a single cut crystal with internal reflections.
+      poly('#3b56cb', -14, -23, 0, -30, 14, -23, 10, -11, 0, -7, -11, -12)
+      poly('#82fcff', -13, -23, 0, -26, 13, -23, 0, -9)
+      poly('#9684ff', -10, -22, 2, -16, 0, -9)
+      poly('#edfcff', -6, -19, 0, -22, 7, -19, 0, -12)
+      poly('#60afff', -18, -36, -14, -47, -5, -53, 8, -53, 17, -45, 19, -34, 12, -24, 1, -20, -11, -24)
+      poly('#adffff', -17, -37, -13, -46, -4, -52, 8, -52, 16, -45, 18, -34, 11, -25, 1, -21, -11, -25)
+      poly('#608aff', -16, -36, -12, -44, 0, -39, 17, -44, 13, -30, 2, -22, -10, -26)
+      poly('#eaffff', -12, -46, -4, -52, 1, -43, 8, -52, 14, -45, 1, -40)
+      poly('#8b74ff', -4, -52, 8, -52, 1, -43)
+      poly('#309cf3', -15, -37, -11, -46, 1, -40, -5, -32)
+      poly('#efa5ff', 17, -36, 14, -44, 10, -37, 13, -30)
+      poly('#7858dc', -15, -36, -11, -26, 1, -21, -4, -31)
+      poly('#1f307f', -11, -36, 1, -32, 14, -37, 11, -28, 2, -24, -8, -28)
+      poly('#95ffff', -7, -27, 1, -24, 11, -28, 1, -21)
+      for (const d of [-1, 1]) {
+        ctx.save()
+        ctx.translate(1, -32)
+        ctx.scale(d, 1)
+        if (blink) box(3, 0, 7, 1, white)
+        else {
+          poly('#33ecff', 2, 0, 12, -4, 10, 2, 6, 4, 3, 3)
+          poly(white, 2, 0, 11, -3, 9, 1, 5, 3)
+          star(7, 0, 2, white)
+        }
+        ctx.restore()
+      }
+      star(-11, -45, 4, white)
+      line(-15, -39, -5, -50, white)
+      star(12, -26, 2, white)
+      return
+    }
+    // Gold number 6 kit, close crop and full beard from the reference.
+    ctx.translate(0, -3)
+    const trim = '#392672',
+      gold = '#ffcc24',
+      hair = '#191626'
+    poly(trim, -14, -25, -10, -29, 9, -29, 14, -25, 10, -11, -11, -11)
+    poly('#eb8617', -13, -25, -9, -28, 9, -28, 13, -24, 9, -12, -10, -12)
+    poly(gold, -11, -25, -6, -28, 9, -26, 9, -14, -8, -14)
+    for (const d of [-1, 1]) {
+      box(d < 0 ? -11 : 8, -25, 3, 11, white)
+      box(d < 0 ? -11 : 10, -24, 1, 10, trim)
+      box(d < 0 ? -8 : 6, -23, 2, 7, '#ffeb79')
+    }
+    oval(0, -27, 9, 5, white)
+    oval(0, -27, 8, 4, trim)
+    oval(0, -27, 7, 3, '#633221')
+    box(-7, -22, 3, 1, white)
+    box(5, -22, 2, 2, trim)
+    // Deliberately stepped temples, ears and hairline.
+    poly(
+      '#542b25',
+      -16,
+      -42,
+      -15,
+      -50,
+      -10,
+      -55,
+      10,
+      -55,
+      16,
+      -49,
+      17,
+      -39,
+      14,
+      -31,
+      7,
+      -25,
+      -7,
+      -25,
+      -15,
+      -32,
+    )
+    box(-14, -49, 29, 15, '#8f4e33')
+    box(-11, -51, 24, 18, '#ac6340')
+    box(-8, -50, 20, 11, '#be734a')
+    box(-6, -49, 15, 3, '#ce8455')
+    box(5, -49, 5, 1, '#edaa73')
+    for (const d of [-1, 1]) {
+      oval(d * 16, -38, 3, 4, '#673321')
+      oval(d * 16, -39, 2, 3, '#bf6b3e')
+      box(d * 16 - 1, -40, 2, 3, '#80422f')
+      box(d * 16 - 1, -42, 2, 1, '#efa36a')
+    }
+    poly(
+      hair,
+      -16,
+      -39,
+      -16,
+      -48,
+      -14,
+      -52,
+      -9,
+      -56,
+      -5,
+      -57,
+      7,
+      -57,
+      12,
+      -55,
+      16,
+      -51,
+      16,
+      -40,
+      14,
+      -41,
+      13,
+      -48,
+      10,
+      -52,
+      -8,
+      -52,
+      -12,
+      -49,
+      -14,
+      -41,
+    )
+    poly('#36303c', -14, -49, -13, -52, -7, -55, 7, -55, 12, -53, 14, -50, 10, -52, -8, -52)
+    for (const [a, b] of [
+      [-9, -54],
+      [-5, -55],
+      [-1, -54],
+      [4, -55],
+      [8, -54],
+      [12, -52],
+      [-14, -49],
+      [-13, -47],
+    ])
+      box(a, b, 2, 1, '#61505a')
+    // Brow ridge and warm reflected light around the eyes.
+    for (const d of [-1, 1]) {
+      ctx.save()
+      ctx.translate(1, -39)
+      ctx.scale(d, 1)
+      box(2, -3, 10, 6, '#84442d')
+      box(3, -2, 8, 6, '#66321f')
+      if (blink) box(3, 1, 8, 2, hair)
+      else {
+        box(3, -1, 8, 4, '#fff5dd')
+        box(4, -2, 6, 6, '#fff5dd')
+        const iris = d < 0 ? 4 : 6
+        box(iris, -2, 5, 6, hair)
+        box(iris + 1, 2, 3, 2, '#754029')
+        box(iris + (d < 0 ? 2 : 1), -2, 2, 2, white)
+        box(3, -2, 8, 1, '#32212a')
+      }
+      box(2, -5, 6, 2, hair)
+      box(7, -6, 4, 2, hair)
+      box(11, -5, 2, 2, '#442328')
+      box(2, -4, 2, 2, hair)
+      box(5, 4, 5, 1, '#d98a52')
+      ctx.restore()
+    }
+    // Nose and beard have separate edge highlights to keep the jaw legible.
+    box(0, -39, 2, 5, '#d78b5a')
+    box(-1, -35, 5, 2, '#874029')
+    box(1, -35, 3, 1, '#fac08d')
+    box(-2, -34, 2, 1, '#502320')
+    box(4, -34, 2, 1, '#502320')
+    poly(
+      hair,
+      -15,
+      -42,
+      -12,
+      -38,
+      -11,
+      -34,
+      -7,
+      -31,
+      -4,
+      -32,
+      -2,
+      -33,
+      5,
+      -33,
+      9,
+      -31,
+      12,
+      -33,
+      15,
+      -41,
+      15,
+      -32,
+      12,
+      -27,
+      7,
+      -24,
+      3,
+      -23,
+      -5,
+      -23,
+      -11,
+      -26,
+      -15,
+      -32,
+    )
+    poly('#332634', -14, -36, -10, -31, -7, -30, -5, -26, -10, -28, -13, -31)
+    box(-9, -27, 3, 1, '#50414b')
+    box(-12, -32, 2, 1, '#5f4346')
+    box(9, -29, 2, 1, '#4a3442')
+    box(-3, -25, 3, 1, '#352a37')
+    box(-3, -31, 10, 3, '#814035')
+    box(-2, -31, 8, 1, '#edb28e')
+    box(-2, -30, 8, 1, '#2f1822')
+    box(0, -29, 5, 1, '#e28c6b')
+    box(-1, -27, 6, 1, '#41303b')
+  })
+}
+const facetFrames = []
+function legendAura(id, x, y, s, t) {
+  if (id === 23) {
+    glow(x, y - 22 * s, 46 * s, '#ffbb3a72')
+    ring(x, y, 27 * s, '#ffa327', 0.25, 2)
+    for (let i = 0; i < 8; i++) {
+      const a = t * 2 + (i * TAU) / 8
+      star(x + cos(a) * 32 * s, y + (-19 + sin(a) * 23) * s, i % 3 ? 2 : 4, i % 2 ? sun : '#ae7cff')
+    }
+    return
+  }
+  const f = floor(t * 20) % 60
+  const tex = (facetFrames[f] ??= make(204, 142, () => {
+    ctx.translate(102, 98)
+    const a = (f * TAU) / 60
+    glow(0, -28, 68, '#46daffda')
+    for (let d of [-1, 1]) {
+      ctx.save()
+      ctx.scale(d, 1)
+      for (let j = 0; j < 4; j++) {
+        const u = 51 + 9 * j + 4 * sin(a + j),
+          v = -81 + j * 21 + 4 * cos(a * 2 + j)
+        poly('#9c70fa9e', 10, -17, u, v, u - 14, v + 22, 13, -7)
+        poly('#66edff98', 10, -17, u, v, u - 22, v + 15)
+        line(11, -17, u, v, '#c5feff', 1)
+        star(u, v, 3, white)
+      }
+      ctx.restore()
+    }
+    for (let i = 0; i < 3; i++) {
+      ctx.save()
+      ctx.translate(0, -24)
+      ctx.rotate((i * TAU) / 3 + a * 0.5)
+      ring(0, 0, 58, diamondColors[i] + 'c9', 0.47, 2)
+      for (const d of [-1, 1]) {
+        const b = 2 * a + i
+        cutGem(d * 58 * cos(b), d * 27 * sin(b), 7)
+      }
+      ctx.restore()
+    }
+    for (let i = 0; i < 20; i++) {
+      const k = a + i * 23
+      star(77 * cos(k), -26 + 53 * sin(k * 3), 1 + (i % 3), i % 3 ? white : '#68feff')
+    }
+  }))
+  blit(tex, x - 102 * s, y - 98 * s, s)
+}
+const courtBalls = []
+function drawBall(x, y, r, t) {
+  const f = floor(t * 24) % 24
+  const ball = (courtBalls[f] ??= make(40, 40, () => {
+    ctx.translate(20, 20)
+    oval(0, 0, 19, 19, '#311531')
+    oval(0, 0, 18, 18, '#ae3820')
+    oval(-1, -2, 17, 16, '#fa7222')
+    oval(-4, -6, 12, 10, '#ffae38')
+    ctx.rotate((TAU * f) / 24)
+    const dark = '#4a1d35'
+    line(-17, -1, 16, -1, dark, 2)
+    line(-1, -17, -1, 16, dark, 2)
+    for (let i = -12; i <= 12; i++) {
+      const u = round(7 + 0.035 * i * i)
+      box(-u - 1, i, 2, 2, dark)
+      box(u, i, 2, 2, dark)
+    }
+    ctx.rotate((-TAU * f) / 24)
+    line(-13, -7, -8, -12, '#ffeb98', 2)
+    star(-11, -10, 2, white)
+  }))
+  blit(ball, x - r, y - r, r / 20)
+}
+function reboundArt(q, t) {
+  for (let i = 0; i < ballCount; i++) {
+    const age = t - i * 0.055
+    if (age < 0) continue
+    const b = ballAt(q, i, t),
+      last = floor(b.cycles)
+    if (last) {
+      const phase = (age - last * bounceTime) / 0.33
+      if (phase >= 0 && phase < 1) {
+        const hit = ballAt(q, i, i * 0.055 + last * bounceTime)
+        ctx.save()
+        ctx.globalAlpha *= 1 - phase
+        largeRing(
+          hit.x,
+          hit.y,
+          (last === 7 ? 72 : 45) * sqrt(phase),
+          last === 7 ? '#eb89ff' : '#ffdf4d',
+          4,
+          0.63,
+        )
+        if (last === 7) star(hit.x, hit.y - 10, 18 * (1 - phase), white)
+        ctx.restore()
+      }
+    }
+    if (last >= 7) continue
+    const y = b.y - b.height - 18
+    oval(b.x, b.y, 16 - b.height * 0.13, 4, '#2c164f75')
+    if (!reducedFX) {
+      const old = ballAt(q, i, max(0, t - 0.18))
+      line(old.x - 4, old.y - old.height - 22, b.x - 4, y - 4, i % 2 ? '#af70ff9f' : '#ffe66490', 9)
+    }
+    drawBall(b.x, y, 17, t + i)
+  }
+}
+function refractArt(q, t) {
+  const x = W / 2,
+    y = H / 2,
+    d = hypot(x, y)
+  if (t < 6.3) {
+    const nodes = crystalNodes(t, q.powerDir)
+    for (let i = 0; i < 3; i++) {
+      const a = nodes[i],
+        b = nodes[i + 3]
+      ctx.save()
+      ctx.translate(a.x, a.y)
+      ctx.rotate(atan2(b.y - a.y, b.x - a.x))
+      const len = hypot(b.x - a.x, b.y - a.y)
+      box(0, -11, len, 22, diamondColors[i] + '42')
+      box(0, -4, len, 8, diamondColors[i])
+      box(0, -1, len, 2, white)
+      if (!reducedFX)
+        for (let j = 0; j < 13; j++) star(len * ((j / 13 + t * 0.59) % 1), sin(j + t * 7) * 8, 3, white)
+      ctx.restore()
+    }
+    for (const a of nodes) cutGem(a.x, a.y, 16)
+    cutGem(x, y, 19 + clamp((t - 4.7) / 1.6, 0, 1) * 41)
+  } else {
+    const u = clamp((t - 6.3) / 1.7, 0, 1)
+    ctx.save()
+    ctx.globalAlpha *= 1 - u
+    glow(x, y, d, '#93eaffbc')
+    for (let j = 0; j < 6; j++) largeRing(x, y, d * (u * 1.75 - j * 0.09), diamondColors[j], 4)
+    for (let i = 0; i < (reducedFX ? 12 : 42); i++) {
+      const a = i * 2.4 + t * 0.25,
+        k = d * (0.2 + (i % 7) * 0.16) * sqrt(u)
+      cutGem(x + cos(a) * k, y + sin(a) * k, 6 + (i % 10))
+    }
+    ctx.restore()
+  }
 }
 
 // Cosmetic layers run from the same power clock as damage. The client draws
@@ -12271,7 +12904,7 @@ function castLight(q, t, c) {
 /* SIM START */
 function prepareWave() {
   const w = ++G.wave
-  for (const q of [p, ...G.friends]) q.ghost = false
+  for (const q of [p, ...G.friends]) q.ghost = !!q.observer
   G.night = nightWave(G, w)
   if (!G.mutationBag.length) G.mutationBag = shuffled(mutations)
   G.mutation = G.mutationBag.pop()
@@ -12281,7 +12914,7 @@ function prepareWave() {
   let surge = !G.night && !boss && (w === 3 || w % 4 === 3 || (w > 4 && Math.random() < 0.22))
   const size = round(
     (32 + 6 * w + max(0, w - 4) * 3 + (surge ? 54 + 3 * w : 0)) *
-      (1 + 0.23 * G.friends.length) *
+      (1 + 0.23 * G.friends.filter((q) => !q.observer).length) *
       difficulty().count,
   )
   G.mission = null
@@ -12337,9 +12970,9 @@ function prepareWave() {
   p.y = H / 2 + 8
   if (G.friends.length) {
     const gap = min(W * 0.21, 76)
-    p.y = H / 2 - 14
+    if (G.friends.some((q) => !q.observer)) p.y = H / 2 - 14
     for (let q of G.friends) {
-      q.x = p.x + (q.slot - 2) * gap
+      q.x = q.observer ? p.x + 32 : p.x + (q.slot - 2) * gap
       q.y = p.y + 61
       q.gun = 0
       q.dash = 0
@@ -12375,7 +13008,7 @@ function prepareWave() {
   if (!isGuest()) {
     if (w === 20) G.hint = 'Hard mode unlocked!'
     if (w === 50) G.hint = 'Impossible mode unlocked!'
-    saved.waveBest = max(w, saved.waveBest || 0)
+    recordWave(w)
     save()
     publishTotals()
   }
@@ -12495,7 +13128,7 @@ function castSpecial() {
   p.energy = 0
   p.pulse = 0
   p.powerAge = 0
-  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7][sel]
+  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8][sel]
   // The charge meter stays empty for the entire lockout.
   p.nextPower = G.total + 15
   p.cx = p.x
@@ -13468,6 +14101,8 @@ function flashPoint(unit, a, id) {
     v = sin(a)
   if (id < 18 || id === 20) return { x: unit.x + c * 12, y: unit.y - 10 + v * 12 }
   const dir = c < 0 ? -1 : 1
+  if (id === 23)
+    return { x: unit.x + dir * (9 + 10 * abs(v) + 5 * v) + 24 * c, y: unit.y - 9 + 24 * v - 5 * abs(c) }
   return { x: unit.x + dir * (2 + 17 * abs(v) + 5 * v) + 24 * c, y: unit.y - 14 + 24 * v - 5 * abs(c) }
 }
 function faceDir(unit, a) {
@@ -13841,8 +14476,8 @@ function buy(i) {
     return
   }
   if (!inShop() || G.won || p.hp <= 0) return
-  if (isGuest() && party.order) {
-    personalNotice('Finishing your purchase…')
+  if (isGuest() && party.orders?.length >= 8) {
+    personalNotice('Waiting for the server…')
     return
   }
   if (G.place === i && i) {
@@ -15130,7 +15765,7 @@ function spawn(id, x, y, elite = false, small = false, swarm = false) {
     hp *
       multiplier *
       difficulty().hp *
-      (1 + G.friends.length * 0.29) *
+      (1 + G.friends.filter((q) => !q.observer).length * 0.29) *
       (elite ? 2.15 : 1) *
       (small ? 0.44 : 1),
   )
@@ -15173,9 +15808,9 @@ function spawn(id, x, y, elite = false, small = false, swarm = false) {
   return z
 }
 // Extra arrivals are part of the same quota, even after regular spawns finish.
-function extraHorde(kind, count) {
+function extraHorde(kind, count, ownPaused = false) {
   if (
-    scene !== 'play' ||
+    (scene !== 'play' && !(ownPaused && scene === 'paused' && G.resumeScene === 'play')) ||
     G.won ||
     G.practice ||
     G.cleared >= G.wave ||
@@ -15747,6 +16382,7 @@ function update(dt) {
     G.gift = G.mission = null
     resetInput()
     G.won = 0.79
+    G.fields = []
     G.danger = []
     G.shots = []
     for (let z of G.zs) burst(z.x, z.y - 10, kinds[z.id][5], 6)
@@ -16313,6 +16949,145 @@ function ambientMap() {
   ctx.globalAlpha = 1
 }
 
+// The server stops the ability as soon as its timer expires or the wave is won.
+// Its short visual tail lives in the renderer, independent of wave particles,
+// network snapshot replacement and the paused world clock between waves.
+const recallTime = 0.68
+function trackCasts(players) {
+  const slots = (G.castDisplay ??= [])
+  let sky = null,
+    fading = null
+  for (const q of players) {
+    const key = q.slot ?? 0
+    let a = slots[key]
+    if (a && (q.id !== a.id || q.name !== a.name || a.w !== W || a.h !== H || stage !== a.stage))
+      a = slots[key] = null
+    if (q.powerT > 0 && q.hp > 0 && !q.ghost) {
+      if (!a || (!G.won && (a.end != null || a.cast !== q.nextPower))) {
+        a = slots[key] = { id: q.id, name: q.name, cast: q.nextPower, w: W, h: H, stage }
+      }
+      if (a.end == null) {
+        a.x = q.x
+        a.y = q.y
+        a.cx = q.cx
+        a.cy = q.cy
+        a.powerDir = q.powerDir
+        a.dir = q.dir
+        a.powerT = q.powerT
+        a.trail = q.trail
+        a.powerAge = q.powerAge
+        a.visualAge = q.visualAge ?? q.powerAge
+        if (!G.won) {
+          if (!sky && q.id >= 18 && q.id <= 22) sky = q
+          continue
+        }
+      }
+    }
+    if (!a) continue
+    if (a.end == null) {
+      a.end = time
+      a.image = make(W, H, () => drawTalent(a))
+    }
+    a.progress = clamp((time - a.end) / recallTime, 0, 1)
+    if (a.progress >= 1) {
+      a.image = null
+      if (!G.won || q.powerT <= 0) slots[key] = null
+    } else if (!fading && a.id >= 18 && a.id <= 22) fading = a
+  }
+  if (sky) horizon(sky)
+  else if (fading && fading.progress < 0.64) {
+    ctx.save()
+    ctx.globalAlpha *= (1 - fading.progress / 0.64) ** 2
+    horizon(fading)
+    ctx.restore()
+  }
+  for (const q of players) {
+    const a = slots[q.slot ?? 0]
+    if (a?.end != null) {
+      if (a.image) drawRecall(q, a)
+    } else if (!G.won && q.hp > 0 && !q.ghost) drawTalent(q)
+  }
+}
+function drawRecall(q, a) {
+  const x = q.x,
+    y = q.y - (q.id >= 18 ? 22 : 16)
+  const u = a.progress,
+    sign = a.powerDir || 1
+  const color = q.id === 22 ? '#b8b2df' : heroes[q.id].color
+  const v = min(1, u / 0.86)
+  const size = (1 - v * v) ** 2
+  // Shrink the last actual spell artwork toward the moving caster. Capture it
+  // only once so large spells need one textured draw per frame on the way in.
+  if (size > 0.012) {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(sign * 0.39 * v * v)
+    ctx.scale(size, size)
+    ctx.globalAlpha = 1 - v * v
+    ctx.drawImage(a.image, -a.x, -(a.y - (q.id >= 18 ? 22 : 16)))
+    ctx.restore()
+  }
+  const n = reducedFX ? 5 : busyScreen ? 9 : a.id === 23 ? 12 : 18
+  const span = min(198, min(W, H) * 0.48)
+  ctx.save()
+  ctx.translate(x, y)
+  for (let i = 0; i < n; i++) {
+    const r = clamp((u - (i % 4) * 0.035) / 0.74, 0, 1)
+    if (r <= 0 || r >= 1) continue
+    const t = (TAU * i) / n + (a.visualAge || 0) * 0.3
+    const reach = span * (0.6 + ((i * 7) % 11) * 0.043)
+    let dx = cos(t) * reach,
+      dy = sin(t) * reach * 0.78
+    if (a.id === 23) {
+      const b = ballAt(a, i, a.visualAge)
+      dx = b.x - a.x
+      dy = b.y - b.height - a.y + 4
+    } else if (a.id === 24) {
+      const angle = (i * TAU) / n
+      dx = W * (0.5 + 0.44 * cos(angle)) - a.x
+      dy = H * (0.5 + 0.4 * sin(angle)) - a.y
+    }
+    const spin = sign * (0.3 + 0.95 * r) * r
+    const f = 1 - r * r,
+      tail = min(1, f + 0.09 + 0.16 * r)
+    const ac = cos(spin),
+      as = sin(spin)
+    const px = (dx * ac - dy * as) * f,
+      py = (dy * ac + dx * as) * f
+    const bx = (dx * (ac + 0.12 * as) - dy * (as - 0.12 * ac)) * tail,
+      by = (dy * (ac + 0.12 * as) + dx * (as - 0.12 * ac)) * tail
+    const c = q.id === 24 ? diamondColors[i % 6] : i % 3 ? color : white
+    ctx.globalAlpha = min(1, r * 6, (1 - r) * 9)
+    ctx.strokeStyle = c
+    ctx.lineWidth = i % 3 ? 2 : 1
+    ctx.beginPath()
+    ctx.moveTo(round(bx), round(by))
+    ctx.lineTo(round(px), round(py))
+    ctx.stroke()
+    if (!reducedFX && a.id === 24 && !(i % 3)) cutGem(px, py, 6 * f + 1)
+    else star(px, py, (i % 3 ? 2 : 4) * (0.6 + f * 0.5), i % 2 ? white : c)
+  }
+  if (!reducedFX) glow(0, 0, 36 + 49 * (1 - u), color + '88')
+  ctx.restore()
+}
+function recallFlash(q) {
+  const a = G.castDisplay?.[q.slot ?? 0]
+  if (!a?.image || a.progress < 0.46) return
+  const u = (a.progress - 0.46) / 0.54,
+    x = q.x,
+    y = q.y - (q.id >= 18 ? 22 : 16)
+  const c = q.id === 22 ? '#ddd3ff' : heroes[q.id].color
+  ctx.save()
+  ctx.globalAlpha = sin(Math.PI * u)
+  if (!reducedFX) {
+    largeRing(x, y, 41 * (1 - u) ** 2 + 1, c, 2)
+    if (u > 0.48) largeRing(x, y, (u - 0.48) * 53, white, 1)
+  }
+  star(x, y, round(3 + 9 * sin(Math.PI * u)), c)
+  star(x, y, round(1 + 5 * sin(Math.PI * u)), white)
+  ctx.restore()
+}
+
 const tags = new Map()
 function playerLabel(str, x, y, s, c) {
   if (document.fonts.status !== 'loaded') return label(str, x, y, s, c)
@@ -16343,6 +17118,11 @@ const cashIcon = drawIcon('coin'),
 function drawFX(a) {
   let { type, x, y, u, v, l, c } = a
   ctx.globalAlpha = min(1, l * (type === 'txt' ? 4 : 8))
+  if (type === 'tracer') {
+    line(x - a.dx * 0.044, y - a.dy * 0.044, x, y, c, 3)
+    line(x - a.dx * 0.027, y - a.dy * 0.027, x, y, white, 1)
+    star(x, y, 2, white)
+  }
   if (type === 'field') drawField(a)
   if (type === 'shade') {
     let r = (0.28 - l) * 80
@@ -16468,9 +17248,8 @@ function render() {
   const lights = dark ? lamps() : null
   const mask = dark ? drawBlackout(lights) : null
   if (G.night === 'bloodmoon') drawBloodmoon()
-  const casters = [p, ...G.friends].filter((q) => q.id >= 18 && q.powerT > 0)
-  horizon(casters[0])
-  for (let q of [p, ...G.friends]) drawTalent(q)
+  const players = [p, ...G.friends]
+  if (!G.duel) trackCasts(players)
   for (let h of G.danger) {
     let { x, y, r, t } = h,
       q = 1 - t / h.life
@@ -16569,7 +17348,7 @@ function render() {
     }
   }
   drawLoot()
-  if (party) partyLabels()
+  for (const q of players) recallFlash(q)
   if (G.practice) practiceMarker()
   for (const f of G.fields || []) drawField(fieldArt(f))
   for (let s of G.shots) {
@@ -16627,6 +17406,7 @@ function render() {
       ctx.restore()
     } else drawFX(a)
   }
+  if (party) partyLabels()
   if (G.place && G.cursor) drawBuild(proposed(G.cursor), true)
   else if ((aim || look) && !G.place && scene === 'play') {
     let a = aim || look
@@ -16658,24 +17438,182 @@ function render() {
   ctx.restore()
 }
 
-// Place crowded names in consistent slot order, including on the host.
+// Keep a single pre-rendered bubble per speaker. Only public match chat
+// comes through receiveChat. The messages inbox never feeds this renderer.
+function matchSpeechArt(body, c) {
+  const maxWidth = 130
+  const lines = ['']
+  ctx.font = '12px Game,monospace'
+  const fits = (s) => ctx.measureText(s).width <= maxWidth
+  for (const word of body.trim().split(/\s+/u)) {
+    const current = lines.at(-1)
+    if (current && fits(current + ' ' + word)) {
+      lines[lines.length - 1] += ' ' + word
+      continue
+    }
+    if (current) lines.push('')
+    for (const ch of word) {
+      if (!fits(lines.at(-1) + ch)) lines.push('')
+      lines[lines.length - 1] += ch
+    }
+  }
+  if (lines.length > 4) {
+    lines.length = 4
+    let tail = Array.from(lines[3])
+    while (tail.length && !fits(tail.join('') + '...')) tail.pop()
+    lines[3] = tail.join('') + '...'
+  }
+  const w = 2 * ceil(max(25, ...lines.map((row) => ctx.measureText(row).width)) / 2) + 16,
+    h = lines.length * 13 + 9
+  return make(w, h + 5, () => {
+    box(2, 0, w - 4, h, ink)
+    box(0, 2, w, h - 4, ink)
+    box(2, 2, w - 4, h - 4, '#fffbee')
+    box(2, h - 4, w - 4, 2, c)
+    poly(ink, w / 2 - 6, h - 1, w / 2 + 7, h - 1, w / 2, h + 5)
+    poly(c, w / 2 - 5, h - 3, w / 2 + 6, h - 3, w / 2, h + 2)
+    ctx.textAlign = 'center'
+    ctx.fillStyle = ink
+    ctx.font = '12px Game,monospace'
+    lines.forEach((row, i) => ctx.fillText(row, w / 2, 14 + 13 * i))
+  })
+}
+// Keep the name, message and health bar together. The camera may crop the
+// arena on a tablet, so clamp to the current viewport as well as the map.
+function speechObstacles(now, zoom) {
+  const key = [
+    G.lastMessage,
+    chatOpen,
+    $('peopleHead').getAttribute('aria-expanded'),
+    party.viewport,
+    scene,
+    zoom,
+  ].join('|')
+  let saved = party.labelSpace
+  if (saved?.key === key && now - saved.at < 500) return saved.boxes
+  const boxes = []
+  const viewX = party.zoom ? innerWidth - party.view : (innerWidth - W * zoom) / 2
+  const viewY = party.zoom ? 0 : (innerHeight - H * zoom) / 2
+  for (const id of [
+    'peopleTools',
+    'peopleList',
+    'quickMail',
+    'chatHead',
+    'chats',
+    'message',
+    'intermission',
+  ]) {
+    if (id === 'message' && !G.lastMessage) continue
+    const el = $(id)
+    if (!el || el.hidden) continue
+    const r = el.getBoundingClientRect()
+    if (r.width && r.height)
+      boxes.push({
+        x: ((r.left + r.right) / 2 - viewX) / zoom,
+        w: r.width / (2 * zoom),
+        top: (r.top - viewY) / zoom,
+        bottom: (r.bottom - viewY) / zoom,
+      })
+  }
+  party.labelSpace = { key, at: now, boxes }
+  return boxes
+}
 function partyLabels() {
-  const used = []
+  const used = [],
+    speaking = party.speech,
+    now = performance.now()
+  const scale = party.zoom || 0
+  const vw = scale ? min(W, party.view / scale) : W,
+    vh = scale ? min(H, innerHeight / scale) : H
+  const left = clamp(p.x - vw / 2, 0, W - vw),
+    top = clamp(p.y - vh / 2, 0, H - vh)
+  const players = [p, ...G.friends].sort((a, b) => a.slot - b.slot)
+  const hud = speaking?.size ? speechObstacles(now, scale || min(innerWidth / W, innerHeight / H)) : []
   ctx.font = '11px Game,monospace'
-  for (let q of [p, ...G.friends].sort((a, b) => a.slot - b.slot)) {
+  for (const q of players) {
     const c = G.duel ? duelColors[q.slot] : partyColors[q.slot],
       name = crownName(q.name || 'Player')
-    const w = ctx.measureText(name).width / 2 + 4
-    const x = clamp(q.x, w, W - w)
-    let y = q.y - (q.id >= 21 ? 74 : q.hat || q.id >= 18 ? 59 : 46)
-    for (let k = 0; k < 4 && used.some((b) => abs(x - b.x) < w + b.w && abs(y - b.y) < 12); k++) y -= 13
-    if (y < 16) y = q.y + 17 + q.slot * 11
-    if (abs(y - q.y + 46) > 4) line(q.x, q.y - 40, x, y - 4, c)
-    used.push({ x, y, w })
+    let speech = speaking?.get(q.slot)
+    if (
+      speech &&
+      (q.name !== speech.name || now - speech.start >= speech.life || (party.muted && q !== p))
+    ) {
+      speaking.delete(q.slot)
+      speech = null
+    }
+    const art = speech ? (speech.art ??= matchSpeechArt(speech.text, c)) : null
+    const w = max(16, ctx.measureText(name).width / 2 + 4, (art?.width || 0) / 2)
+    const up = 13 + (art?.height || 0),
+      bottom = top + vh - 9
+    const ceiling = top + (art ? 34 : 15) + up
+    const anchor = q.y - (q.ghost ? 46 : q.id >= 21 ? 74 : q.hat || q.id >= 18 ? 59 : 46)
+    let x = clamp(q.x, left + w + 2, left + vw - w - 2),
+      y = anchor
+    if (!art && y < ceiling) y = q.y + 17
+    if (art && (q.x < left - 15 || q.x > left + vw + 15 || q.y < top || q.y > top + vh + 40)) continue
+    const base = x
+    // Look for a free spot above the speaker first. At the top edge,
+    // move the entire stack beside them with a short pointer.
+    let best = Infinity
+    const trySpot = (cx, cy) => {
+      const xx = clamp(cx, left + w + 2, left + vw - w - 2),
+        yy = clamp(cy, ceiling, bottom)
+      let cost = abs(xx - q.x) + abs(yy - anchor)
+      // Prefer the side away from teammates so a shifted name never looks
+      // like it belongs to the player standing next to the speaker.
+      if (art)
+        for (const other of players) {
+          if (other !== q && abs(xx - other.x) < abs(xx - q.x) && abs(other.y - q.y) < 100) cost += 145
+        }
+      if (art)
+        for (const r of hud)
+          if (abs(xx - left - r.x) < w + r.w + 3 && yy - top + 8 > r.top && yy - top - up < r.bottom + 3)
+            cost += 1000
+      for (const r of used)
+        if (abs(xx - r.x) < w + r.w + 3 && yy + 8 > r.top && yy - up < r.bottom) cost += 800
+      if (art)
+        for (const o of players)
+          if (abs(xx - o.x) < w + 15 && yy + 6 > o.y - (o.id >= 18 ? 59 : 44) && yy - up < o.y + 4)
+            cost += 210
+      if (cost < best) {
+        best = cost
+        x = xx
+        y = yy
+      }
+    }
+    trySpot(x, y)
+    if (best >= 200) {
+      for (const other of used) trySpot(base, other.top - 9)
+      for (const d of [-1, 1]) {
+        trySpot(q.x + d * (w + 20), anchor)
+        for (const r of used) trySpot(r.x + d * (w + r.w + 4), anchor)
+      }
+      if (art)
+        for (const r of hud) {
+          if (abs(base - left - r.x) > w + r.w + 10 || anchor - up > r.bottom + top + 3) continue
+          for (const d of [-1, 1]) {
+            trySpot(q.x + d * (w + 20), top + r.bottom + up + 4)
+            trySpot(left + r.x + d * (w + r.w + 5), anchor)
+          }
+          trySpot(base, top + r.bottom + up + 4)
+        }
+      trySpot(base, q.y + up + 10)
+    }
+    if (abs(x - q.x) > 7 || abs(y - anchor) > 5)
+      line(q.x + clamp(x - q.x, -15, 15), q.y - (q.ghost ? 30 : q.id >= 18 ? 49 : 35), x, y - 4, c)
+    used.push({ x, w, top: y - up, bottom: y + 8 })
     playerLabel(name, x, y, 11, c)
     if (q !== p && q.maxhp) {
       box(x - 13, y + 2, 26, 4, ink)
       box(x - 12, y + 3, (24 * q.hp) / q.maxhp, 2, c)
+    }
+    if (art) {
+      const elapsed = now - speech.start,
+        m = min(1, elapsed / 130)
+      ctx.save()
+      ctx.globalAlpha = min(1, (speech.life - elapsed) / 325)
+      blit(art, x - art.width / 2, y - 13 - art.height + 3 * (1 - m) ** 2)
+      ctx.restore()
     }
   }
 }
@@ -16939,7 +17877,7 @@ function mapDialog(travel = false) {
       }
       buildMap()
       scene = 'rest'
-      G.left = 6
+      G.left = 3
       updateHUD(true)
     }
   }
@@ -17312,7 +18250,7 @@ function hud() {
   $('autoNext').onclick = () => {
     saved.autoStart = !saved.autoStart
     save()
-    G.left = 6
+    G.left = 3
     rest(0)
   }
   $('swapMap').onclick = () => {
@@ -17526,7 +18464,10 @@ function updateHUD(force = false) {
           ? '<em>' + escapeText(G.title.toUpperCase()) + '</em>' + escapeText(G.hint)
           : ''
   if (G.localUntil > performance.now()) msg = escapeText(G.localNote)
-  if (p.hp <= 0 && party) msg = 'Ghost • Float around until the next wave'
+  if (p.hp <= 0 && party)
+    msg = p.observer
+      ? 'Spectating • Move to explore • Lobby to leave'
+      : 'Ghost • Float around until the next wave'
   $('message').style.opacity = msg ? 1 : 0
   if (msg !== G.lastMessage) {
     $('message').innerHTML = msg
@@ -17587,9 +18528,10 @@ function settleWave() {
   G.toastT = 0
   G.intro = 0
   G.chainTime = 0
-  G.left = 6
+  G.left = 3
   for (let q of [p, ...G.friends]) {
     q.ghost = q.hp <= 0
+    if (q.observer) continue
     q.powerT = 0
     q.hp = q.hp > 0 ? min(q.hp + 9 + 3 * (q.skills || drills)[2], q.maxhp) : ceil(q.maxhp * 0.5)
   }
@@ -17643,7 +18585,7 @@ function finish(win, quit = false) {
     high = max(saved.high || 0, ...old.map((v) => v.score)),
     topWave = max(saved.waveBest || 0, ...old.map((v) => v.wave))
   saved.high = max(high, G.score)
-  saved.waveBest = max(topWave, G.wave)
+  recordWave(G.wave)
   saved.best = [...old, { name: saved.name, id: sel, score: G.score, wave: G.wave }]
     .sort((a, b) => b.score - a.score)
     .slice(0, 5)
@@ -18000,7 +18942,7 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && backAction) backAction()
     return
   }
-  if (!$('veil').hidden && $('letterForm')) {
+  if (!$('veil').hidden && ($('letterForm') || $('mailSearch') || $('securityGate'))) {
     if (e.code === 'Escape' && backAction) backAction()
     return
   }
@@ -18059,14 +19001,15 @@ window.addEventListener('keydown', (e) => {
   if (['Space', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
   if (e.code === 'Space' || e.code === 'ShiftLeft') dash()
   if (e.code === 'KeyE') power()
+  if (e.code === 'KeyF' && !G.place) pending = { a: aimAngle(), life: 0.17 }
   if (e.code === 'KeyF' && isGuest() && !G.place) {
     party.input.tap++
     party.flush?.()
   }
-  if (e.code === 'KeyF' && !G.place) pending = { a: aimAngle(), life: 0.17 }
 })
 window.addEventListener('keyup', (e) => {
   delete keys[e.code]
+  if (e.code === 'KeyF' && isGuest()) party.flush?.()
 })
 function point(e) {
   let rect = cv.getBoundingClientRect()
@@ -18093,11 +19036,11 @@ function setTrigger(e, fireStick = false) {
     aim = m
     trigger = { id: e.pointerId }
   }
+  pending = { a: aimAngle(), life: 0.17 }
   if (isGuest()) {
     party.input.tap++
     party.flush?.()
   }
-  pending = { a: aimAngle(), life: 0.17 }
 }
 function steer(e) {
   let x = e.clientX - trigger.x,
@@ -18157,6 +19100,7 @@ function release(e) {
   if (trigger?.id === e.pointerId) {
     trigger = null
     aim = null
+    if (isGuest()) party.flush?.()
   }
 }
 cv.onpointercancel = cv.onpointerup = cv.onlostpointercapture = release
@@ -18332,8 +19276,13 @@ function updateMotion(dt) {
   const vx = last?.[1] || 0,
     vy = last?.[2] || 0
   const changed = m.vx !== vx || m.vy !== vy || m.play !== moving
-  const wait = changed ? 13 : vx || vy || m.dir !== p.dir || abs(m.face - p.face) > 0.05 ? 23 : 220
-  if (live ? now - m.sent < wait || m.ws.bufferedAmount > 4200 : m.request || now - m.sent < 48) return
+  const wait = changed ? 8 : vx || vy || m.dir !== p.dir || abs(m.face - p.face) > 0.05 ? 15 : 195
+  if (
+    live
+      ? now - m.sent < wait || m.ws.bufferedAmount > 4200
+      : m.request || now - m.sent < (changed ? 12 : 33)
+  )
+    return
   const seq = ++m.seq,
     steps = moving ? m.steps : []
   m.history.set(seq, steps)
@@ -18421,7 +19370,7 @@ function followPose(q, s, dt, lead, x0, x1, y0, y1) {
     ms = dt * 1000
   // Keep a little history at turns. When delivery gets uneven, absorb
   // the extra time gradually, independent of packet and display rates.
-  const margin = clamp(8 + s.late * 0.37 + s.jitter * 0.42 - clamp(lead * 0.15, 0, 9), 5, 55)
+  const margin = clamp(4 + s.late * 0.34 + s.jitter * 0.4 - clamp(lead * 0.15, 0, 9), 2, 48)
   const target = now - s.base - margin
   advanceCursor(s, target, ms)
   const a = s.path
@@ -18713,7 +19662,7 @@ function serverBreak(f, enter) {
     return
   }
   if (enter) {
-    G.left = 6
+    G.left = 3
     wavePay()
     if (G.wave === 20) victoryDialog()
   }
@@ -18724,7 +19673,14 @@ function receiveHorde(event) {
     for (const group of event.groups) receiveHorde(group)
     return
   }
-  if (!event || !realMatch() || party || event.runKey !== G.runKey || event.wave !== G.wave) return
+  if (
+    !event ||
+    !realMatch() ||
+    (party && !party.visitHost) ||
+    event.runKey !== G.runKey ||
+    event.wave !== G.wave
+  )
+    return
   if (extraHorde(event.kind, event.count)) fx('start')
 }
 
@@ -19152,6 +20108,7 @@ $('chatMute').onclick = () => {
     chatCount(0)
     $('chats').replaceChildren()
     town.speech = {}
+    party?.speech?.clear()
     chatClose(true)
   }
 }
@@ -19165,7 +20122,7 @@ $('typing').onsubmit = async (e) => {
   }
   let squad = party
   $('words').value = ''
-  chatClose()
+  chatClose(!!squad?.playing)
   try {
     if (squad) await chats(squad, text)
     else {
@@ -19217,7 +20174,24 @@ function receiveChat(squad, messages) {
   for (let m of messages)
     if (m.seq > squad.after) {
       squad.after = m.seq
-      if (!squad.muted || m.slot === squad.slot) chatLine(m.name, m.message, m.slot)
+      if (!squad.muted || m.slot === squad.slot) {
+        const live = squad.playing && m.slot >= 0 && m.slot <= 4 && m.message && (m.age || 0) < 5500
+        // The bubble is the in-game preview. Keep the full transcript behind
+        // the chat button so it doesn't cover what the other player just said.
+        chatLine(m.name, m.message, m.slot, !squad.playing)
+        if (live) {
+          if (!chatOpen && m.slot !== squad.slot) chatCount(chatUnread + 1)
+          // Party snapshots replace character objects many times a second.
+          // Keep the text on the channel, guarded by name as well as seat.
+          const speech = (squad.speech ??= new Map())
+          speech.set(m.slot, {
+            name: m.name,
+            text: m.message,
+            start: performance.now(),
+            life: 5500 - (m.age || 0),
+          })
+        }
+      }
     }
 }
 async function chatLoop(squad) {
@@ -19254,17 +20228,77 @@ function personalNotice(msg) {
   G.localUntil = performance.now() + 1650
   updateHUD(true)
 }
+// Show a pending purchase immediately. The next server snapshot replaces
+// this projection, then replays anything it has not acknowledged yet.
+function previewOrder(order) {
+  const [, i, kind, mod, x, y, rot] = order
+  const cost = quote(i, G.buys, p.tier, kind)
+  if (!Number.isFinite(cost) || G.coins < cost || p.hp <= 0 || G.won) return false
+  if (i >= 1 && i <= 3) {
+    const part = partFor(kind + '-' + mod)
+    if (!part) return false
+    const b = structure({ x, y }, part, rot, drills[3])
+    if (!b.valid) return false
+    b.owner = p.slot
+    G.builds = [...G.builds, b]
+  } else if (!i) p.tier++
+  else if (i === 5) {
+    p.maxhp += 30
+    p.hp = min(p.maxhp, p.hp + 50)
+  } else if (i === 6) p.speed += 12
+  else if (i === 7) p.armor *= 0.88
+  G.buys = G.buys.slice()
+  G.buys[i]++
+  G.coins -= cost
+  return true
+}
 function orderGear(i, b) {
-  if (party.order || p.hp <= 0) return
-  party.nextOrder = (party.nextOrder || 0) + 1
-  party.order = [party.nextOrder, i, b?.kind || 1, b?.mod || 0, b?.x || 0, b?.y || 0, b?.rot || false]
-  personalNotice('Buying ' + (i ? items[i] : weapon(p.tier + 1).name) + '…')
+  if (p.hp <= 0 || party.duel) return
+  const queue = (party.orders ??= [])
+  if (queue.length >= 8) return personalNotice('Waiting for the server…')
+  party.nextOrder = max(party.nextOrder || 0, p.ack || 0) + 1
+  const order = [party.nextOrder, i, b?.kind || 1, b?.mod || 0, b?.x || 0, b?.y || 0, b?.rot || false]
+  if (!previewOrder(order)) return
+  queue.push(order)
+  party.order = queue[0]
+  if (!i) party.flashAt = time
   party.flush?.()
+  fx(i ? 'pick' : 'level')
+  G.bits.push({
+    local: true,
+    type: 'flash',
+    x: b?.x ?? p.x,
+    y: (b?.y ?? p.y) - 9,
+    c: sun,
+    t: -Math.PI / 2,
+    l: 0.1,
+  })
+  personalNotice(
+    i ? (b ? partFor(b.kind + '-' + b.mod)?.name : items[i]) : weapon().name + ' • ' + weapon().desc,
+  )
+}
+function reconcileOrders(changed) {
+  const items = party.orders
+  if (!items?.length) return
+  const acknowledged = p.ack || 0
+  if (changed || p.hp <= 0) items.length = 0
+  let receipt = false
+  while (items.length && items[0][0] <= acknowledged) {
+    items.shift()
+    receipt = true
+  }
+  party.order = items[0] || null
+  for (const order of items) previewOrder(order)
+  if (receipt && !items.length) {
+    G.localNote = p.receipt
+    G.localUntil = performance.now() + 1400
+  }
 }
 // The host validates price, limits and placement once per numbered request.
 // Each player draws from the same earned amount, minus only their own spending.
 /* SIM START */
 function applyGear(q, input) {
+  if (q.observer) return
   if (!q.skills && input.skills && q.hp > 0) {
     const s = (q.skills = input.skills)
     q.speed = 105 + 4.2 * s[0]
@@ -19272,6 +20306,10 @@ function applyGear(q, input) {
     q.maxhp += s[6] * 5
     q.damage += 0.05 * s[5]
     q.starting += 10 * s[7]
+  }
+  if (input.orders?.length) {
+    for (const order of input.orders) applyGear(q, { order })
+    return
   }
   if (!input.order || input.order[0] <= q.ack) return
   const [id, i, kind, mod, x, y, rot] = input.order
@@ -19407,7 +20445,12 @@ function stepFriends(dt) {
     x /= d
     y /= d
     if (q.hp <= 0) {
-      followTeammate(q, dt)
+      // Before the first snapshot a new observer sends zero coordinates.
+      // Never turn that handshake into a move to the corner of the map.
+      if (!followTeammate(q, dt) && q.observer && i.wave === G.wave && i.px > 0 && i.py > 0) {
+        q.x = clamp(i.px, 22, W - 22)
+        q.y = clamp(i.py, 68, H - 23)
+      }
       continue
     }
     q.gun -= dt
@@ -19519,7 +20562,7 @@ function unpackFoe([uid, x, y, b, s, maxhp, hp = maxhp, warp]) {
   }
 }
 const personFields =
-  'name slot id skin hat aura pet effect human ghost hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
+  'name slot id skin hat aura pet effect human ghost observer hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
     ' ',
   )
 function pickFields(obj, fields) {
@@ -19612,7 +20655,8 @@ function partyPacket(squad) {
   const input = {
     ...squad.input,
     order: squad.order,
-    skills: runSkills(),
+    orders: squad.orders?.length > 1 ? squad.orders : undefined,
+    skills: (squad.training ??= runSkills()),
   }
   if (squad.dedicated) {
     input.codec = 1
@@ -19750,19 +20794,19 @@ function networkLoop(squad, readySocket = null) {
     prevInput = '',
     lastScene = '',
     next = 0
-  function send() {
+  function send(urgentInput = false) {
     if (closed || squad !== party || ws.readyState !== 1 || ws.bufferedAmount > 13000) return
     const now = performance.now()
     if (squad.slot || squad.dedicated) {
       // An idle controller only sends a heartbeat.
       const packet = partyPacket(squad)
-      if (now - sent < 16) return
+      if (now - sent < (urgentInput ? 8 : 16)) return
       const { px, py, ...buttons } = packet.input
       // Live movement is already delivered on its own channel. Keep a
       // position heartbeat for fallback without a second stream of every step.
       if (buttons.a != null) buttons.a = round(buttons.a * 90)
       const value = JSON.stringify(liveMovement() ? buttons : packet.input)
-      if (value === prevInput && now - sent < 180) return
+      if (value === prevInput && now - sent < 145) return
       prevInput = value
       const probe = now - (squad.probed || -2000) > 1100 ? (squad.probed = now) : undefined
       if (squad.dedicated) packet.input.seq = squad.outSeq = (squad.outSeq || 0) + 1
@@ -19803,9 +20847,9 @@ function networkLoop(squad, readySocket = null) {
   squad.flush = () => {
     if (closed || (!squad.slot && !squad.dedicated)) return
     clearTimeout(urgent)
-    const wait = 17 - (performance.now() - sent)
-    if (wait <= 0) send()
-    else urgent = setTimeout(send, wait)
+    const wait = 9 - (performance.now() - sent)
+    if (wait <= 0) send(true)
+    else urgent = setTimeout(() => send(true), ceil(wait))
   }
   squad.socketFrame = performance.now()
   ws.onopen = () => {
@@ -20006,7 +21050,7 @@ function applyFrame(f, arrived = performance.now()) {
     resetInput()
     if (!party.duel && !party.visitor) {
       fx('start')
-      saved.waveBest = max(saved.waveBest || 0, f.wave)
+      recordWave(f.wave)
       save()
     }
   }
@@ -20054,6 +21098,7 @@ function applyFrame(f, arrived = performance.now()) {
         ? clamp(prev.visualAge ?? q.powerAge, q.powerAge - 0.05, q.powerAge + 0.07)
         : q.powerAge
     if (q === me) {
+      if (predict && party.localKick > 0) q.kick = max(q.kick || 0, party.localKick)
       if (predict && q.hp > 0 === p.hp > 0) reconcileGuest(q)
     } else if (sameArena && prev && prev.hp > 0 === q.hp > 0 && (!party.duel || predict)) {
       // Keep the two transport clocks separate. If a socket drops we still
@@ -20091,7 +21136,9 @@ function applyFrame(f, arrived = performance.now()) {
   }
   if (f.kills > oldKills) fx('pop')
   for (const sound of f.sounds || []) if (sound !== 'goal') fx(sound)
-  const localBits = G.bits.filter((a) => a.local && a.l > 0)
+  const localBits = G.bits.filter(
+    (a) => a.local && a.l > 0 && sameArena && (!a.untilShot || a.untilShot > (me.shotNo || 0)),
+  )
   if (f.kills > oldKills && oldWave === f.wave) {
     for (const z of f.zs) last.delete(z.uid)
     let n = 0
@@ -20140,20 +21187,24 @@ function applyFrame(f, arrived = performance.now()) {
     const visiting = G.friends.some((q) => q.slot === 4)
     if (visiting !== !!party.ownerHere) {
       party.ownerHere = visiting
-      personalNotice(visiting ? 'jasem joined the match' : 'jasem left the match')
+      personalNotice(
+        visiting
+          ? G.friends.find((q) => q.slot === 4)?.observer
+            ? 'jasem is spectating'
+            : 'jasem joined the match'
+          : 'jasem left the match',
+      )
     }
   }
-  if (party.order && p.ack >= party.order[0]) {
-    party.order = null
-    fx('pick')
-    G.localNote = p.receipt
-    G.localUntil = performance.now() + 1650
-  }
+  reconcileOrders(G.wave !== oldWave)
   if (p.hp <= 0 || G.wave !== oldWave || G.cleared !== oldClear) {
     closeShop()
     G.place = 0
   }
-  if (G.wave !== oldWave) party.order = null
+  if (G.wave !== oldWave) {
+    party.flashAt = 0
+    party.previewCount = p.shotNo || 0
+  }
   if (!party.visitor && G.cleared > G.bankWave) {
     tally(G.kills - (G.lastKills || 0), true)
     creditWave(G.cleared)
@@ -20205,6 +21256,7 @@ function partyCamera() {
 function tweenParty(dt) {
   if (!party.started) return
   moveGuest(dt)
+  party.localKick = max(0, (party.localKick || 0) - dt * 9)
   if (
     scene === 'play' &&
     p.hp > 0 &&
@@ -20215,7 +21267,7 @@ function tweenParty(dt) {
     (keys.KeyF || trigger || pending) &&
     time >= (party.flashAt || 0)
   ) {
-    const a = aimAngle(),
+    const a = pending?.a ?? aimAngle(),
       t = shotPattern(p.tier),
       element = !party.duel && sel >= 18 ? sel : 0,
       c = party.duel ? duelColors[p.slot] : element ? heroes[sel].color : weapon().color
@@ -20225,9 +21277,10 @@ function tweenParty(dt) {
         ? p.burstTime > 0
           ? 0.135
           : 0.24
-        : weapon().cd / (heroes[sel].base === 1 && t ? 1.12 : 1))
+        : (weapon().cd * (sel === 1 && p.powerT > 0 ? 0.46 : 1)) / (heroes[sel].base === 1 && t ? 1.12 : 1))
     pending = null
-    p.kick = 1
+    p.kick = party.localKick = 1
+    faceDir(p, a)
     G.bits.push({
       local: true,
       type: 'flash',
@@ -20239,18 +21292,52 @@ function tweenParty(dt) {
     })
     // The match authority resolves hits. Give a guest instant visual feedback
     // while the input travels there and the result travels back.
-    const len = t === 4 || t === 6 || (!t && heroes[sel].base === 0) ? 360 : 31
-    G.bits.push({
-      local: true,
-      type: 'ray',
-      x: p.x + cos(a) * 10,
-      y: p.y - 10 + sin(a) * 10,
-      u: p.x + cos(a) * len,
-      v: p.y + sin(a) * len,
-      l: 0.052,
-      c,
-      element,
-    })
+    const beam =
+      !party.duel &&
+      (t === 4 || t === 6 || t === -6 || t === -10 || t === -11 || (!t && heroes[sel].base === 0))
+    // Tracers are cosmetic. Only server hits change HP or credit a kill.
+    const offsets = party.duel
+      ? [0]
+      : t === 2
+        ? [-0.29, -0.145, 0, 0.145, 0.29]
+        : t === 6
+          ? [-0.175, 0, 0.175]
+          : t === 1 || t === -3
+            ? [-0.075, 0.075]
+            : [0]
+    const count = max(p.shotNo || 0, party.previewCount || 0) + 1
+    party.previewCount = count
+    for (const offset of offsets) {
+      const u = cos(a + offset),
+        v = sin(a + offset),
+        x = p.x + u * 12,
+        y = p.y - 10 + v * 12
+      if (beam) {
+        G.bits.push({
+          local: true,
+          type: 'ray',
+          x,
+          y,
+          u: x + u * 550,
+          v: y + v * 550,
+          l: 0.075,
+          c,
+          element,
+        })
+      } else {
+        G.bits.push({
+          local: true,
+          type: 'tracer',
+          x,
+          y,
+          dx: u * (t >= 3 ? 512 : 425),
+          dy: v * (t >= 3 ? 512 : 425),
+          l: 0.21,
+          c,
+          untilShot: party.duel ? undefined : count,
+        })
+      }
+    }
     fx(shotSound(p.tier, sel))
   }
   // Interpolate between poses. Carry motion across short delivery gaps,
@@ -20643,8 +21730,7 @@ function duelCourt() {
 }
 
 let blocked = false,
-  newsTimer,
-  casting = false
+  newsTimer
 function announce(text) {
   clearTimeout(newsTimer)
   $('broadcast').hidden = false
@@ -20696,22 +21782,26 @@ function adminPanel() {
     '<div class="row lookup"><input class="pixel entry" placeholder="Type a username" maxlength="14" aria-label="Target player" id="who" autocomplete="off" autocorrect="off" spellcheck="false" aria-controls="suggestList"><button class="pixel" id="findOnline">Online</button><button class="pixel" data-op="inspect">Stats</button></div><div id="suggestList" class="nameGrid" hidden></div><div hidden class="nameGrid" id="playersOnline"></div>'
   const tools = owner
     ? `<section class="controlBlock"><strong>Trophies</strong><div class="row"><input class="pixel entry" placeholder="Amount" type="number" min="0" step="1" aria-label="Amount" id="amount"><button class="pixel" data-op="pay">Give ${ticket()}</button><button class="pixel" data-op="remove">Remove</button><button class="pixel" data-op="set">Set total</button></div></section>`
-    : ''
+    : `<section class="controlBlock"><strong>Give trophies</strong><small>Share up to 5,000,000 every 60 minutes across all players.</small>
+      <small id="helperLimit" role="status">Checking your limit…</small>
+      <div class="row"><input class="pixel entry" placeholder="Amount" id="helperAmount" aria-label="Trophies to give" type="number" min="1" step="1" max="5000000" inputmode="numeric">
+      <button id="helperGift" class="pixel gold" disabled>Give ${ticket()}</button></div>
+      <small>Each payment frees up again one hour later. Your own balance stays the same.</small></section>`
   const moderation = `<section class="controlBlock"><strong>${owner ? 'Moderation' : 'Chat · 5 minutes max'}</strong>
   <div class="row"><input class="pixel entry" id="minutes" placeholder="Minutes" type="number" min="1" max="${owner ? 525600 : 5}" aria-label="Minutes"><button class="pixel" data-op="mute">Mute chat</button><button class="pixel" data-op="unmute">${owner ? 'Unmute' : 'Undo my mute'}</button></div>
   ${owner ? '<div class="row"><input class="pixel entry" id="reason" placeholder="Ban reason" aria-label="Reason" maxlength="140"><button class="pixel" data-op="ban">Timed ban</button><button class="pixel" data-op="unban">Unban</button></div>' : '<small>Use short mutes for chat spam. You can undo your own mutes.</small>'}</section>`
   const roles = owner
-    ? `<section class="controlBlock"><strong>Helpers</strong><small>Helpers can look up stats and mute chat for up to 5 minutes.</small>
+    ? `<section class="controlBlock"><strong>Helpers</strong><small>Helpers can check stats, mute chat for 5 minutes and give up to 5,000,000 trophies per hour.</small>
     <div class="row"><button class="pixel" data-op="grantHelper">Add helper</button><button class="pixel" data-op="revokeHelper">Remove helper</button></div><div id="staffMembers" class="nameGrid"></div></section>`
     : ''
   const server = owner
-    ? `<section class="controlBlock"><strong>Server</strong><button id="restartGames" class="pixel" type="button">Restart games</button><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><button class="pixel" id="liveNow">${realMatch() ? 'Watch matches' : 'Join / Watch'}</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
+    ? `<section class="controlBlock"><strong>Server</strong><button id="restartGames" class="pixel" type="button">Restart games</button><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><button class="pixel" id="liveNow">Live matches</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
     : ''
   const liveTools = owner
     ? `<section class="controlBlock"><strong>Match coins</strong><small>For this survival run only. Pick a player above.</small><div class="row"><input id="coinValue" type="number" value="500" min="1" max="1000000" placeholder="Coins" class="pixel entry" aria-label="Match coins"><button class="pixel" id="giveMatch">Give coins</button></div><div class="row" id="coinQuick">${[100, 500, 2500, 10000].map((n) => '<button class="pixel" data-grant="' + n + '">' + fmt(n) + '</button>').join('')}</div></section>`
     : ''
   const tabs = owner
-    ? `<div id="opsTabs" class="row">${['Match', 'Trophies', 'Moderation', 'Helpers'].map((x) => '<button class="pixel" type="button">' + x + '</button>').join('')}</div>`
+    ? `<div id="opsTabs" class="row">${['Match', 'Trophies', 'Moderation', 'Helpers', 'Accounts'].map((x) => '<button class="pixel" type="button">' + x + '</button>').join('')}</div>`
     : ''
   const state =
     saveStorage === 'device'
@@ -20728,6 +21818,7 @@ function adminPanel() {
     list = $('suggestList')
   let timer,
     seq = 0
+  if (!owner) helperGifts(field, output)
   function names(el, items, empty) {
     el.replaceChildren()
     el.hidden = false
@@ -20866,6 +21957,7 @@ function adminPanel() {
   if (owner) {
     const tabs = [...$('opsTabs').children]
     function switchTools(i) {
+      if (i === 4) return securityPanel()
       tabs.forEach((t, j) => t.setAttribute('aria-pressed', i === j))
       Array.from($('opsGrid').children).forEach((item, k) => (item.hidden = (k < 2 ? 0 : k - 1) !== i))
       $('opsGrid').classList.toggle('single', i > 0)
@@ -20926,11 +22018,20 @@ async function spawnMenu() {
   $('refreshHorde').onclick = spawnMenu
   $('backHorde').onclick = adminPanel
   const el = $('liveList')
+  el.replaceChildren()
   try {
+    const mine = myWave()
+    if (mine) {
+      const b = document.createElement('button')
+      b.id = 'myHorde'
+      b.className = 'pixel gold'
+      b.textContent = 'My match • Wave ' + mine.wave
+      b.onclick = () => chooseHorde(mine)
+      el.append(b)
+    }
     const { live } = await adminCall('list')
     if (!el.isConnected) return
-    el.replaceChildren()
-    if (!live.length) el.textContent = 'Nobody is playing right now.'
+    if (!mine && !live.length) el.textContent = 'No active waves. Start a wave to send zombies.'
     for (const q of live) {
       const b = document.createElement('button')
       b.className = 'pixel'
@@ -20945,6 +22046,17 @@ async function spawnMenu() {
   } catch (error) {
     el.textContent = error.message
   }
+}
+function myWave() {
+  if (
+    !realMatch() ||
+    party?.duel ||
+    G.won ||
+    G.cleared >= G.wave ||
+    !(scene === 'play' || (scene === 'paused' && G.resumeScene === 'play'))
+  )
+    return null
+  return { mine: true, name: 'My match', wave: G.wave, runKey: G.runKey, party: !!party, room: party?.room }
 }
 function chooseHorde(q) {
   const group = [1, 5, 10, 20, 50]
@@ -20969,7 +22081,7 @@ function chooseHorde(q) {
     const el = $('refreshWave')
     el.disabled = true
     try {
-      const data = await adminCall('list')
+      const data = q.mine ? { live: [myWave()].filter(Boolean) } : await adminCall('list')
       if (!el.isConnected || $('veil').hidden) return
       const current = data.live.find((v) => v.name === q.name && v.runKey)
       if (!current) {
@@ -21016,13 +22128,23 @@ function chooseHorde(q) {
     status.textContent = 'Sending…'
     const kind = types[index]
     try {
-      const result = await adminCall('spawn', {
+      if (q.mine && (myWave()?.wave !== q.wave || G.runKey !== q.runKey))
+        throw Error('Wave changed. Refresh the wave.')
+      const result = await adminCall(q.mine ? 'spawnHere' : 'spawn', {
+        room: q.room,
         target: q.name,
         runKey: q.runKey,
         wave: q.wave,
         count,
         kind,
       })
+      if (result.local) {
+        if (!myWave() || G.runKey !== q.runKey || G.wave !== q.wave) throw Error('Wave ended.')
+        result.count = extraHorde(kind, count, true)
+        if (!result.count) throw Error('The wave is full. Try again in a moment.')
+        fx('start')
+        updateHUD(true)
+      }
       status.textContent =
         (result.queued ? 'Queued ' : 'Sent ') +
         result.count +
@@ -21055,7 +22177,7 @@ async function spectateMenu() {
     '<h1>LIVE MATCHES</h1><p>' +
       (realMatch()
         ? 'Return to the lobby to join another match.'
-        : 'Join a live survival wave or watch from the sidelines.') +
+        : 'Spectate to float around as a ghost for the entire match. Join to fight.') +
       '</p><div id="liveList" class="stack"></div><div class="row"><button id="refreshLive" class="pixel">Refresh</button><button class="pixel" id="toPanel">Back</button></div>',
     adminPanel,
   )
@@ -21071,12 +22193,13 @@ async function spectateMenu() {
       const who = document.createElement('span')
       who.textContent = q.name
       const sub = document.createElement('small')
-      sub.textContent = q.runKey ? (q.party ? 'Party' : 'Solo') + ' • Wave ' + q.wave : 'Watch only'
+      sub.textContent = q.runKey ? (q.party ? 'Party' : 'Solo') + ' • Wave ' + q.wave : 'Waiting for a wave'
       who.append(sub)
       const btn = document.createElement('button')
       btn.className = 'pixel'
-      btn.textContent = 'Watch'
-      btn.onclick = () => watchGame(q.name)
+      btn.textContent = 'Spectate'
+      btn.disabled = !q.runKey || realMatch() || !!party
+      btn.onclick = () => joinMatch(q, btn, true)
       row.append(who, btn)
       if (q.runKey && !realMatch() && !party) {
         const join = document.createElement('button')
@@ -21092,144 +22215,49 @@ async function spectateMenu() {
     el.textContent = e.message
   }
 }
-// Spectators receive a compact game-only scene. No canvas captures, chats,
-// device credentials, account information, or other screen content are sent.
-async function shareView() {
-  if (casting || !realMatch()) return
-  casting = true
-  $('watchIndicator').hidden = false
-  try {
-    while (realMatch() && !blocked) {
-      const data = {
-        stage,
-        night: G.night,
-        w: W,
-        h: H,
-        wave: G.wave,
-        left: G.need - G.done,
-        hp: p.hp,
-        people: [p, ...G.friends].map((q) => [
-          q.id,
-          q.x,
-          q.y,
-          q.dir,
-          q.face,
-          q.name || '',
-          q.skin || 0,
-          q.hat || 0,
-          q.pet || 0,
-          q.aura || 0,
-          q.hp,
-        ]),
-        enemies: G.zs.map((q) => [q.id, round(q.x), round(q.y), q.dir, q.scale]),
-        shots: G.shots.slice(-100).map((s) => [round(s.x), round(s.y), s.enemy ? 1 : 0]),
-        builds: G.builds.map((b) => [b.kind, round(b.x), round(b.y)]),
-      }
-      const response = await callServer('observe', { frame: JSON.stringify(data) })
-      if (response.spawn) receiveHorde(response.spawn)
-      if (!response.watching) break
-      await new Promise((r) => setTimeout(r, 165))
-    }
-  } catch {
-  } finally {
-    casting = false
-    $('watchIndicator').hidden = true
-  }
-}
-function watchGame(name) {
+function securityPanel() {
   modal(
-    '<h1>WATCHING ' +
-      escapeText(name) +
-      '</h1><div id="feed" class="stack"><small>Connecting…</small><canvas id="liveMap"></canvas></div><button id="stopWatch" class="pixel">Back to matches</button>',
-    spectateMenu,
-    true,
+    '<h1>ACCOUNT SECURITY</h1><p>Enter your owner code to see who has a login code and who is temporarily locked out.</p><form class="row" id="securityGate"><input id="verifyOwner" class="pixel entry" type="password" aria-label="Owner code" maxlength="128" autocomplete="off" required><button class="pixel gold">Check</button></form><small id="accessHint" role="status">Player codes stay private.</small><div class="stack" id="accountStates"></div><button class="pixel" id="accountBack">Back</button>',
+    adminPanel,
   )
-  const canvas = $('liveMap'),
-    note = $('feed').firstChild
-  $('stopWatch').onclick = spectateMenu
-  let map, mapId
-  const poll = async () => {
-    if (!canvas.isConnected || $('veil').hidden) return
+  $('accountBack').onclick = adminPanel
+  const form = $('securityGate'),
+    hint = $('accessHint'),
+    list = $('accountStates'),
+    field = $('verifyOwner')
+  form.onsubmit = async (e) => {
+    e.preventDefault()
+    if (field.disabled) return
+    const code = field.value
+    field.value = ''
+    field.disabled = true
     try {
-      const { frame } = await adminCall('watch', { target: name })
-      if (frame && canvas.isConnected) {
-        const f = JSON.parse(frame)
-        if (
-          !Number.isInteger(f.w) ||
-          !Number.isInteger(f.h) ||
-          f.w > 3600 ||
-          f.h > 1100 ||
-          f.h < 100 ||
-          f.w < 100 ||
-          !stages[f.stage]
-        )
-          throw Error('Waiting for the arena')
-        note.textContent =
-          stages[f.stage] + ' • Wave ' + f.wave + ' • ' + f.left + ' left • ' + f.hp + ' HP'
-        const original = ctx,
-          previous = parts
-        try {
-          const key = [f.stage, f.w, f.h].join()
-          if (key !== mapId) {
-            map = makeArena(f.stage, f.w, f.h)
-            mapId = key
-            canvas.width = f.w
-            canvas.height = f.h
-          }
-          target(canvas)
-          blit(map, 0, 0)
-          if (f.night === 'bloodmoon') drawBloodmoon(f.w, f.h)
-          const mask =
-            f.night === 'blackout'
-              ? drawBlackout(
-                  f.people
-                    .slice(0, 4)
-                    .filter((row) => row[10] > 0)
-                    .map(([, x, y, dir, face]) => lampFor({ x, y, dir, face }, f.w, f.h)),
-                  f.w,
-                  f.h,
-                )
-              : null
-          for (const [kind, x, y] of f.builds.slice(0, 300))
-            drawBuild({ kind, x, y, dir: 1, face: 0, hp: 1, maxhp: 1 })
-          if (mask) {
-            ctx.save()
-            ctx.clip(mask)
-          }
-          for (const [i, x, y, dir, s] of f.enemies.slice(0, 150))
-            if (kinds[i]) stamp(monster(i, floor(time * 4) % 2), x, y, clamp(s, 0.4, 2), dir === 1 ? 1 : -1)
-          if (mask) ctx.restore()
-          for (const [i, x, y, d, a, n, skin, hat, pet, aura] of f.people.slice(0, 4)) {
-            if (!heroes[i]) continue
-            drawAura(aura, x, y, 0.85, time)
-            hero(i, x, y, 1, time, d === 1 ? 1 : -1, true, a, 0, 0, skin)
-            if (hat) drawHat(hat, x, y, 1, time, i)
-            if (pet) paintPet(pet, x - 18, y + 3, 0.8, time)
-            label(crownName(String(n).slice(0, 14)), x, y - (i >= 21 ? 68 : 49), 11, sun)
-          }
-          for (const [x, y, e] of f.shots.slice(0, 110)) star(x, y - 10, 3, e ? '#ff696f' : sun)
-        } finally {
-          ctx = original
-          parts = previous
-        }
+      const data = await adminCall('accounts', { code })
+      if (!form.isConnected || $('veil').hidden) return
+      form.hidden = true
+      hint.textContent = 'Locked accounts can try again after 15 minutes. Player codes stay private.'
+      for (const item of data.players) {
+        const row = document.createElement('div'),
+          status = document.createElement('em')
+        row.className = 'stat'
+        status.textContent = ['Set code on original device', 'Code set', 'Temporarily locked'][item.state]
+        row.append(document.createTextNode(crownName(item.name)), status)
+        list.append(row)
       }
-    } catch (e) {
-      note.textContent = e.message
-      return
+    } catch (err) {
+      hint.textContent = err.message
+      field.disabled = false
     }
-    setTimeout(poll, 210)
   }
-  poll()
+  field.focus()
 }
-
-// The owner joins as an extra player. No earlier wave, kill or trophy
-// credit is transferred to the visiting account.
-async function joinMatch(row, button) {
+// Spectators use the same movement channel as party members.
+async function joinMatch(row, button, observer = false) {
   if (party || !ownerHere || !inTown()) return
   for (const b of $('liveList').querySelectorAll('button')) b.disabled = true
   button.textContent = 'Joining…'
   try {
-    const info = await adminCall('visit', { ...identity(), target: row.name, runKey: row.runKey })
+    const info = await adminCall('visit', { ...identity(), observer, target: row.name, runKey: row.runKey })
     if (!button.isConnected || $('veil').hidden || party || !inTown()) {
       callServer('leave', { room: info.room }).catch(() => {})
       return
@@ -21259,7 +22287,7 @@ async function joinMatch(row, button) {
   } catch (e) {
     if (!button.isConnected) return
     for (const b of $('liveList').querySelectorAll('button')) b.disabled = false
-    button.textContent = 'Join'
+    button.textContent = observer ? 'Spectate' : 'Join'
     button.parentElement.querySelector('small').textContent = e.message
   }
 }
@@ -21297,7 +22325,9 @@ function welcomeOwner(event) {
     ...q,
     id: q.hero,
     human: true,
-    hp,
+    ghost: !!q.observer,
+    pet: q.observer ? 0 : q.pet,
+    hp: q.observer ? 0 : hp,
     maxhp: hp,
     inv: 2.4,
     damage: 1 + bonus / 100,
@@ -21332,7 +22362,7 @@ function welcomeOwner(event) {
   syncChat()
   chatLoop(squad)
   networkLoop(squad)
-  notice('jasem joined the match')
+  notice(q.observer ? 'jasem is spectating' : 'jasem joined the match')
 }
 function resumeSolo() {
   if (!party?.visitHost) return
@@ -21367,7 +22397,7 @@ function restartBanner(event) {
       resetInput()
       if (realMatch() && !party?.duel && !party?.visitor) {
         bankTrophies()
-        saved.waveBest = max(saved.waveBest || 0, G.wave)
+        recordWave(G.wave)
         saved.kills = (saved.kills || 0) + max(0, G.kills - (G.lastKills || 0))
         G.lastKills = G.kills
         save()
@@ -21377,6 +22407,83 @@ function restartBanner(event) {
     },
     max(0, event.ms - 450),
   )
+}
+
+function helperGifts(field, output) {
+  const give = $('helperGift'),
+    amount = $('helperAmount'),
+    limit = $('helperLimit')
+  let busy = false,
+    remaining = 0,
+    version = 0,
+    pending
+  function render(data) {
+    if (!give.isConnected) return
+    const turn = ++version
+    remaining = data.remaining
+    amount.max = remaining
+    give.disabled = busy || !remaining
+    const until = Date.now() + data.nextIn
+    function tick() {
+      if (!give.isConnected || turn !== version) return
+      const left = Math.ceil((until - Date.now()) / 1000)
+      limit.textContent =
+        fmt(remaining) +
+        ' left to give' +
+        (left > 0 ? ' • More in ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : '')
+      if (left > 0) setTimeout(tick, 1000)
+      else if (data.nextIn) refresh()
+    }
+    tick()
+  }
+  async function refresh() {
+    const turn = ++version
+    try {
+      const data = await adminCall('allowance')
+      if (turn === version) render(data)
+    } catch (e) {
+      if (turn === version && limit.isConnected) limit.textContent = e.message
+    }
+  }
+  give.onclick = async () => {
+    if (busy) return
+    const target = field.value.trim(),
+      n = Number(amount.value)
+    if (!isTag(target)) {
+      output.textContent = 'Choose a username first.'
+      field.focus()
+      return
+    }
+    if (!Number.isInteger(n) || n < 1 || n > remaining) {
+      output.textContent = 'Enter a whole amount from 1 to ' + fmt(remaining) + '.'
+      amount.focus()
+      return
+    }
+    if (!pending || pending.target !== target || pending.amount !== n) {
+      const receipt = Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
+        v.toString(16).padStart(2, '0'),
+      ).join('')
+      pending = { target, amount: n, receipt }
+    }
+    busy = give.disabled = true
+    output.textContent = 'Sending…'
+    try {
+      const data = await adminCall('helperPay', pending)
+      pending = null
+      if (!give.isConnected) return
+      amount.value = ''
+      output.textContent = 'Sent 🏆 ' + fmt(data.paid) + ' to ' + data.recipient
+      render(data)
+    } catch (e) {
+      if (!give.isConnected) return
+      output.textContent = e.message
+      await refresh()
+    } finally {
+      busy = false
+      give.disabled = !remaining
+    }
+  }
+  refresh()
 }
 
 // Both areas use the same center point. The open rooftop extends past the market on each side.
@@ -22371,8 +23478,8 @@ function sendTownMotion(u) {
       dashLeft: u.dashLeft,
     }),
   )
-  u.streamAt = time + (run ? 0.024 : 1.05)
-  u.turnAt = time + 0.017
+  u.streamAt = time + (run ? 0.018 : 1.05)
+  u.turnAt = time + 0.012
   u.wasX = vx
   u.wasY = vy
   u.wasMoving = run
@@ -23305,36 +24412,69 @@ async function claimDaily() {
 
 // A thread is always tied to the signed-in account and one other player.
 const mailCall = (action, target = '', fields = {}) => callServer('mail', { action, target, ...fields })
-function inboxPage(back = leaderboard) {
+$('quickMail').onclick = () => {
+  if (!accountReady || localGame) return
+  chatClose(true)
+  resetInput()
+  if (scene === 'shopping' || G?.sideShop) closeShop()
+  const stop = realMatch() && !party && scene === 'play'
+  if (stop) {
+    G.resumeScene = scene
+    scene = 'paused'
+    stopVoices()
+  }
+  inboxPage(stop ? resume : closeModal)
+}
+function inboxPage(back = leaderboard, search = '') {
   modal(
-    '<h1>MESSAGES</h1><small>Pick a player on the leaderboard to start a chat.</small><div id="mailThreads" class="stack">Loading…</div><button class="pixel" id="backToRank">Leaderboard</button>',
+    '<h1>MESSAGES</h1><input class="pixel entry" id="mailSearch" type="search" aria-label="Search players" placeholder="Search players by username" maxlength="14" autocomplete="off" spellcheck="false"><small id="mailHint">Search for anyone, even if they’re offline.</small><div id="mailThreads" class="stack" aria-live="polite"></div><button class="pixel" id="backToRank">Back</button>',
     back,
   )
   $('backToRank').onclick = back
-  const root = $('mailThreads')
-  mailCall('inbox')
-    .then((data) => {
-      if (!root.isConnected) return
+  const root = $('mailThreads'),
+    input = $('mailSearch')
+  input.value = search
+  let seq = 0,
+    timer
+  async function render(turn) {
+    const prefix = input.value.trim()
+    root.textContent = prefix ? 'Searching…' : 'Loading…'
+    try {
+      const data = prefix ? await mailCall('search', '', { prefix }) : await mailCall('inbox')
+      if (!root.isConnected || turn !== seq) return
       root.replaceChildren()
-      const names = [...new Set([...data.threads.map((q) => q.name), ...data.blocked])]
-      if (!names.length) root.textContent = 'Your inbox is empty.'
+      const names = prefix
+        ? data.names
+        : [...new Set([...data.threads.map((q) => q.name), ...data.blocked])]
+      if (!names.length)
+        root.textContent = prefix ? 'No players found. Try the first few letters.' : 'No conversations yet.'
       for (const name of names) {
-        const r = data.threads.find((row) => row.name === name)
+        const r = data.threads?.find((row) => row.name === name)
         const b = document.createElement('button')
         b.className = 'pixel threadLink'
         b.textContent = crownName(name)
         const note = document.createElement('em')
-        note.textContent = data.blocked.includes(name)
-          ? 'Blocked'
-          : r?.unread
-            ? r.unread + ' new'
-            : 'Open ›'
+        note.textContent = data.blocked?.includes(name) ? 'Blocked' : r?.unread ? r.unread + ' new' : 'Chat'
         b.append(note)
-        b.onclick = () => openLetter(name, () => inboxPage(back))
+        b.onclick = () => openLetter(name, () => inboxPage(back, prefix))
         root.append(b)
       }
-    })
-    .catch((e) => (root.textContent = e.message))
+    } catch (e) {
+      if (turn === seq) root.textContent = e.message
+    }
+  }
+  input.oninput = () => {
+    clearTimeout(timer)
+    root.replaceChildren()
+    timer = setTimeout(render, 140, ++seq)
+  }
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      root.querySelector('button')?.click()
+    }
+  }
+  render(++seq)
 }
 function openLetter(name, back = leaderboard) {
   modal(
@@ -23497,6 +24637,7 @@ function showOwner(active, helper = false) {
   const title = active ? '👑 Admin' : 'Helper'
   if ($('adminDoor').textContent !== title) $('adminDoor').textContent = title
   $('matchAdmin').textContent = active ? 'Admin' : 'Helper'
+  $('watchIndicator').hidden = !realMatch() || !G.friends?.some((q) => q.observer)
   $('matchAdmin').hidden = !(active || helper) || !realMatch()
   $('roll').disabled = accountReady
   $('username').readOnly = accountReady
@@ -23601,7 +24742,7 @@ function recoverPlayer(data, next) {
 }
 function progressData() {
   const out = {}
-  for (const k of 'sel stage collection belt blueprints gear drills hard impossible waveBest high stars kills tutorialDone visitedPlaza best quests autoStart'.split(
+  for (const k of 'sel stage collection belt blueprints gear drills hard impossible waveBest waveRecord high stars kills tutorialDone visitedPlaza best quests autoStart'.split(
     ' ',
   ))
     if (saved[k] !== undefined) out[k] = saved[k]
@@ -24006,6 +25147,7 @@ function publishTotals() {
           r = stats(),
           playing = realMatch()
         if (playing && !party?.duel && !party?.visitor) {
+          recordWave(G.wave)
           r.wave = max(r.wave, G.wave)
           r.kills += G.kills - (G.lastKills || 0)
         }
@@ -24013,7 +25155,7 @@ function publishTotals() {
         const sent = {
           ...r,
           roster: true,
-          inbox: !playing,
+          inbox: true,
           zone:
             G?.practice && scene !== 'home'
               ? 'training'
@@ -24025,7 +25167,7 @@ function publishTotals() {
           spent: c.spent,
           playing,
           runKey: playing ? G.runKey : undefined,
-          room: party?.room,
+          room: party?.visitHost ? undefined : party?.room,
           currentWave: playing && !party?.duel && !party?.visitor ? G.wave : 0,
           active: playing && !party?.duel && scene === 'play' && !G.won,
           revision: saved.revision,
@@ -24054,7 +25196,11 @@ function publishTotals() {
         savePending = false
         saveStorage = data.storage || saveStorage
         refreshPeople(data.roster)
-        if (typeof data.mail === 'boolean') $('board').classList.toggle('unread', data.mail)
+        if (typeof data.mail === 'boolean') {
+          $('board').classList.toggle('unread', data.mail)
+          $('quickMail').classList.toggle('unread', data.mail)
+          $('quickMail').setAttribute('aria-label', data.mail ? 'Messages, new mail' : 'Messages')
+        }
         showSaveState()
         // An older sync can finish after the claim response. Never undo the payment.
         if (data.daily && !acceptDaily(data.daily)) continue
@@ -24093,7 +25239,6 @@ function publishTotals() {
         }
         if (data.spawn) receiveHorde(data.spawn)
         if (data.visit) welcomeOwner(data.visit)
-        if (data.watching && playing) shareView()
       }
     } catch (e) {
       online = false
@@ -24141,6 +25286,16 @@ function spendTrophies(price) {
   showBalance()
   queueMicrotask(publishTotals)
   return true
+}
+function recordWave(w) {
+  const top = stats().wave
+  if (party?.duel || party?.visitor || w < top || w < 1) return
+  // A tie on a harder mode is an improvement. Old records of unknown difficulty
+  // get a label only when the player actually reaches the same wave again.
+  if (w > top || saved.waveRecord?.wave !== w || Number(hard) > saved.waveRecord.mode) {
+    saved.waveRecord = { wave: w, mode: Number(hard) }
+  }
+  saved.waveBest = w
 }
 function creditWave(w) {
   bankTrophies()
@@ -24206,6 +25361,9 @@ function leaderboard(sort = 'wave', page = 0) {
                   ' &nbsp; ' +
                   tag(v.name) +
                   '</span><em>' +
+                  (sort === 'wave' && v.wave
+                    ? '<span class="bestMode">' + (modes[v.mode]?.name || 'Unrecorded') + '</span> '
+                    : '') +
                   fmt(v[sort]) +
                   '</em></div>',
               )
@@ -24360,10 +25518,11 @@ function peopleToggle() {
 }
 // Align chat to the actual width of the online header, even with a folded list.
 const measurePeople = () => {
-  const width = $('peopleTools').offsetWidth
+  const width = Math.max($('peopleTools').offsetWidth, $('quickMail').offsetWidth)
   if (width) document.body.style.setProperty('--rosterHead', width + 'px')
 }
 new ResizeObserver(measurePeople).observe($('peopleTools'))
+new ResizeObserver(measurePeople).observe($('quickMail'))
 $('peopleHead').onclick = () => {
   peopleToggle()
   try {
@@ -24384,6 +25543,7 @@ setInterval(() => {
     $('peopleCount').textContent = 'Connecting…'
   }
   $('peopleTray').hidden = !accountReady || blocked || localGame || (!inTown() && !realMatch())
+  $('watchIndicator').hidden = !realMatch() || !G.friends?.some((q) => q.observer)
   $('matchAdmin').hidden = !(ownerHere || helperHere) || !realMatch()
 }, 280)
 
@@ -24409,7 +25569,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v8.6.0 · ' +
+    'v8.7.1 · ' +
     (inRoom && party.dedicated ? 'Server match · ' : '') +
     transport +
     ping +

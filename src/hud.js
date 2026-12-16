@@ -58,7 +58,7 @@ function hud() {
   $('autoNext').onclick = () => {
     saved.autoStart = !saved.autoStart
     save()
-    G.left = 6
+    G.left = 3
     rest(0)
   }
   $('swapMap').onclick = () => {
@@ -272,7 +272,10 @@ function updateHUD(force = false) {
           ? '<em>' + escapeText(G.title.toUpperCase()) + '</em>' + escapeText(G.hint)
           : ''
   if (G.localUntil > performance.now()) msg = escapeText(G.localNote)
-  if (p.hp <= 0 && party) msg = 'Ghost • Float around until the next wave'
+  if (p.hp <= 0 && party)
+    msg = p.observer
+      ? 'Spectating • Move to explore • Lobby to leave'
+      : 'Ghost • Float around until the next wave'
   $('message').style.opacity = msg ? 1 : 0
   if (msg !== G.lastMessage) {
     $('message').innerHTML = msg
@@ -333,9 +336,10 @@ function settleWave() {
   G.toastT = 0
   G.intro = 0
   G.chainTime = 0
-  G.left = 6
+  G.left = 3
   for (let q of [p, ...G.friends]) {
     q.ghost = q.hp <= 0
+    if (q.observer) continue
     q.powerT = 0
     q.hp = q.hp > 0 ? min(q.hp + 9 + 3 * (q.skills || drills)[2], q.maxhp) : ceil(q.maxhp * 0.5)
   }
@@ -389,7 +393,7 @@ function finish(win, quit = false) {
     high = max(saved.high || 0, ...old.map((v) => v.score)),
     topWave = max(saved.waveBest || 0, ...old.map((v) => v.wave))
   saved.high = max(high, G.score)
-  saved.waveBest = max(topWave, G.wave)
+  recordWave(G.wave)
   saved.best = [...old, { name: saved.name, id: sel, score: G.score, wave: G.wave }]
     .sort((a, b) => b.score - a.score)
     .slice(0, 5)

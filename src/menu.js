@@ -85,7 +85,7 @@ function mapDialog(travel = false) {
       }
       buildMap()
       scene = 'rest'
-      G.left = 6
+      G.left = 3
       updateHUD(true)
     }
   }

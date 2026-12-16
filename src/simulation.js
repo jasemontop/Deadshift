@@ -190,10 +190,11 @@ export function createSimulation(roster, options, motion) {
     const near = [...everyone.values()].find((q) => q.hp > 0) || p
     unit.x = clamp(near.x + (near.x < W / 2 ? 42 : -42), 22, W - 22)
     unit.y = near.y
+    if (row.observer) Object.assign(unit, { observer: true, ghost: true, hp: 0, pet: 0, energy: 0 })
     unit.inv = 2.4
     everyone.set(4, unit)
     G.friends.push(unit)
-    notice('jasem joined the match')
+    notice(row.observer ? 'jasem is spectating' : 'jasem joined the match')
     return true
   }
   function remove(slot) {

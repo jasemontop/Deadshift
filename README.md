@@ -1,12 +1,29 @@
-# Deadshift 8.6.0
+# Deadshift 8.7.1
 
-A pixel-art survival game for keyboard, mouse and touch. Pick one of 23 characters and fight through six maps. Explore the rooftop with friends, spend trophies on permanent upgrades and reach wave 50 to unlock the toughest mode.
+A pixel-art survival game for keyboard, mouse and touch. Pick one of 25 characters and fight through six maps. Explore the rooftop with friends, spend trophies on permanent upgrades and reach wave 50 to unlock the toughest mode.
 
 ## Start playing
 
 - **Solo** — Extract the ZIP and open `index.html`. Pick a character, enter a nickname and choose **Enter Lobby**. Walk with WASD or the arrow keys, tap the ground, or drag on the screen. Press **Play** and choose a difficulty. Your first solo run starts with a short combat lesson. You can skip either tutorial or replay it from **?**.
 - **Parties** — Everyone opens the same online game address. In **Parties**, one person creates a named room. Friends find that name, join, and wait for the host to start. Each person uses their own device or browser profile. The downloaded HTML file and GitHub Pages support solo play. Use the running Node game for multiplayer.
 - **Rewards** — Visit **Characters** for new abilities. Walk up to **Inventory**, **Shop** or **Parties** on the rooftop. Press **E** near a door or counter, or tap a sign. Each stand has a different purpose. **Inventory** previews your outfit and lets you equip cosmetics. Trophies stay with you after a loss.
+
+## New in 8.7.1
+
+- Lebron wears a gold number 6 jersey with a white shooting sleeve. Existing unlocks and Full Court stay the same.
+- Specials spiral back into their caster as they finish, including when the last zombie falls. This animation does no damage and never delays the next wave.
+- In a match, press **/** or tap the chat button. Your message appears over your name. Open chat to read longer messages and see the full conversation. Muting chat hides other players’ speech bubbles.
+
+## New in 8.7.0
+
+- Co-op players see shots and purchases immediately. The server confirms hits, costs and defense placement. It can correct a placement if another player gets there first. If you see “Waiting for the server”, give the pending orders a moment to finish.
+- Choose **Messages** under the online list. Start typing a player's name to find them even if they are offline. The search matches the beginning of their name, including underscores.
+- **Lebron** and **Diamond** cost 75 million trophies each. Lebron's **Full Court** sends 12 basketballs bouncing around the arena. Every ball hits the floor seven times, with an extra burst on its last bounce. Diamond's **Refraction** sweeps three beams across the field. Hit enemies slow down, then take extra damage when the crystals shatter.
+- **Best wave** shows the difficulty. If an older score says **Unrecorded**, reach that wave again to add a difficulty. The harder mode wins a tie.
+- **Auto-start** now counts down for three seconds.
+- **Helper → Give trophies** lets each helper give up to 5,000,000 trophies to other players in a rolling hour. All recipients share that helper's limit. For example, give 3 million at 1 PM and 2 million at 1:15 PM. The first 3 million becomes available at 2 PM, then the other 2 million at 2:15 PM. These are grants. They do not spend the helper's own trophies. A helper cannot pay themselves. The owner keeps separate controls.
+- Owners can spectate as a ghost, spawn zombies in their own active survival wave and check whether accounts have a code set. See the owner controls below.
+- Upload the client and server together. Keep your current database and environment variables. The server creates the helper payment table automatically on startup. No manual migration is needed.
 
 ## New in 8.6.0
 
@@ -39,7 +56,7 @@ A pixel-art survival game for keyboard, mouse and touch. Pick one of 23 characte
 - **Loading** takes one second for a new run and 750 milliseconds for the return to the lobby. Network time and a sleeping Render server can add to that. The page now supports gzip and browser revalidation.
 - **Ghosts** can float around with normal movement controls after a fall. Everyone can see them. They cannot attack, place defenses or collect items. A surviving squad can shop after the wave. Ghosts return with half health for the next wave. Seraph can still revive teammates earlier. If everyone falls, the run ends.
 - **Chat** opens with / or the chat button. Press Enter to send. The minus button hides previews and a badge counts new messages. Scroll up to read earlier messages, then tap **New messages** to return. Live party and duel messages travel over the game connection. HTTP fills in missed messages.
-- **Admin → Match → Join / Watch** lists current matches. Use **Join** during an active solo or party wave, even in a full party. The owner appears as an extra teammate. Leaving a visit returns the owner to the lobby without taking the team's scores or ending its run. A solo visit keeps the original player's device in control and can take a few seconds to connect. Duels are watch-only. Everyone needs the updated Node game.
+- **Admin → Match → Live matches** lists current matches. Use **Join** during an active solo or party wave, even in a full party. The owner appears as an extra teammate. Leaving a visit returns the owner to the lobby without taking the team's scores or ending its run. A solo visit keeps the original player's device in control and can take a few seconds to connect. Live visits are for survival waves. Everyone needs the updated Node game.
 
 ## New in 8.2
 
@@ -118,13 +135,15 @@ Keep the current Render service and domain. Ask players to keep their browser da
 1. Keep your existing GitHub repository and Render web service so the web address stays the same. Extract the ZIP, replace the game files in the repository with the new contents and commit them. Include `duel.mjs`, `arena.mjs`, `simulation.mjs`, `storage.mjs`, `migrate.mjs`, `movement.mjs`, `index.html`, `server.mjs`, `service.mjs`, `daily.json`, `realtime.mjs`, `supabase.mjs`, `leaderboard.sql`, `package.json` and `package-lock.json`. Do not upload the ZIP itself, secrets, your database or `node_modules`.
 2. In **Render → your service → Settings**, set the build command to `npm ci --omit=dev` and start command to `node server.mjs`. Use the Node runtime with environment variable `NODE_VERSION` set to `24`. Keep a single instance. The game and live connections use the same port.
 3. In **Environment**, add **DEADSHIFT_ADMIN_CODE** as a private string. Use the owner code you chose, including any leading zeros. Never put it in GitHub. Keep any existing working database settings. The automatic browser save needs no additional environment variables.
-4. Deploy the latest commit. Refresh all players' tabs after deployment. Deploying ends active matches. Reopen the original game address in each player’s original browser. Confirm that the game’s /health page reports version 8.5.0, dedicated true, connected true and autoRestore true.
+4. Deploy the latest commit. Refresh all players' tabs after deployment. Deploying ends active matches. Reopen the original game address in each player’s original browser. Confirm that the game’s /health page reports version 8.7.1, dedicated true, connected true and autoRestore true.
 
 ## Owner controls
 
 The server reserves **jasem** regardless of capitalization. Register using **Create**. Choose a four-digit game code and enter your separate private server owner code. On a new device select **Log in** with both codes. Keep the server code private and use a long random value. The crown appears automatically.
 
-Use **Admin → Online** to select a name, check their stats or mute their chat for a number of minutes. A mute covers both party chat and the lobby. You can also send a notice, search by exact nickname to give or remove trophies, set a balance, or ban for a number of minutes with a reason. **Unban** lifts a ban early. **Join / Watch → Watch** shows live matches with a short delay. It shows game objects only. Spectating and alerts can take a few seconds to start. The player sees an indicator while you watch.
+Use **Admin → Online** to select a name, check their stats or mute their chat for a number of minutes. A mute covers both party chat and the lobby. You can also send a notice, search by exact nickname to give or remove trophies, set a balance, or ban for a number of minutes with a reason. **Unban** lifts a ban early. From the lobby, choose **Admin → Match → Live matches → Spectate**. Move around as a ghost for the rest of the match. You stay a ghost when a new wave begins. Choose **Join** instead to fight.
+
+In an active survival wave, open **Admin → Match → Spawn zombies → My match**. Choose the enemy type and group size, then send the group. The server limits groups to one per second. Use **Admin → Accounts** and verify your owner code to see login protection and temporary lockouts. Player login codes are stored as one-way hashes and cannot be displayed.
 
 For an existing Render site, add the code to that service. For a new Blueprint deployment enter it when prompted. Claim the owner before sharing the address. A four-digit code provides limited protection. For a public server use a long unpredictable code, protect your browser profile, and use a persistent database. Five failed attempts trigger a 15-minute cooldown. Changing the code requires the original owner browser to verify again.
 
@@ -209,9 +228,9 @@ GitHub Pages only serves static files. The same repository can power a separate 
 
 ## Checking multiplayer performance
 
-- Everyone should open the same Render address and see **v8.6.0** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
+- Everyone should open the same Render address and see **v8.7.1** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
 - During a match, open **Pause → Settings**. **Live movement** means the separate connection for player positions is working. **Movement via HTTP** means the server is still checking movements using the backup connection. **Standard movement** can appear briefly while connecting or on the browser-only preview.
-- **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"dedicated":true`, `"version":"8.5.0"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
+- **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"dedicated":true`, `"version":"8.7.1"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
 - The Node server runs up to 60 simulation steps per second and targets 30 world updates per second during combat. Movement has its own connection. The server sends changes between regular full updates and skips stale frames if a connection is congested. Internet delays and heavy server load can still affect the timing of hits and movement. The private download page offers a browser preview using the older HTTP relay. Use the Render deployment for server matches.
 
 ## Sound settings
@@ -237,7 +256,7 @@ Use the gear icon in the main lobby or **Pause → Settings** during a run. The 
 ## Modes and rewards
 
 - **Normal** pays 1× trophies. Reach wave 20 for **Hard** at 1.3× and wave 50 for **Impossible** at 1.75×. Hard and Impossible also award an extra star every fifth clear. The party host chooses the mode.
-- Clear all zombies to finish a wave. Set up your defenses before pressing **Start wave**. Enable **Auto-start** to run a six-second countdown after each clear. The timer pauses while you place a defense. Every fifth clear also gives you a map choice. Use **Lobby** during a match to return.
+- Clear all zombies to finish a wave. Set up your defenses before pressing **Start wave**. Enable **Auto-start** to run a three-second countdown after each clear. The timer pauses while you place a defense. Every fifth clear also gives you a map choice. Use **Lobby** during a match to return.
 - Watch for optional challenges starting in wave 2. You can collect stars, power up a station, rescue a medic, dash through a gate, lure zombies or take down a marked target. They earn bonus coins and a short boost. Missing one does not cost you the wave.
 - **Special abilities** stay at 0% for 15 seconds after use. Kills, shots and bonuses only count again when the cooldown ends.
 - **Late upgrades** cycle through seven patterns, with Star Loom and Meteor Shower at the end of the first cycle. Afterimage sends discs back through a crowd, Fireflies curves toward enemies, Pinball bounces around the arena and Polar Star casts eight freezing rays.

@@ -95,7 +95,7 @@ function serverBreak(f, enter) {
     return
   }
   if (enter) {
-    G.left = 6
+    G.left = 3
     wavePay()
     if (G.wave === 20) victoryDialog()
   }
@@ -106,6 +106,13 @@ function receiveHorde(event) {
     for (const group of event.groups) receiveHorde(group)
     return
   }
-  if (!event || !realMatch() || party || event.runKey !== G.runKey || event.wave !== G.wave) return
+  if (
+    !event ||
+    !realMatch() ||
+    (party && !party.visitHost) ||
+    event.runKey !== G.runKey ||
+    event.wave !== G.wave
+  )
+    return
   if (extraHorde(event.kind, event.count)) fx('start')
 }

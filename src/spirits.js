@@ -311,10 +311,16 @@ function dragon(q, side, t) {
   return { x: q.x + r * cos(a), y: q.y + r * sin(a) * 0.89 }
 }
 function beginSpiritPower() {
+  if (sel === 23) {
+    p.landings = Array(ballCount).fill(0)
+    p.arcHits = Array.from({ length: ballCount }, () => new WeakMap())
+  }
+  if (sel === 24) p.refraction = (p.refraction || 0) + 1
   p.inv = max(p.inv, 1.25)
   if (sel === 18) p.iceCast = (p.iceCast || 0) + 1
   if (sel === 20) {
     for (const unit of new Set([G.host || p, ...G.friends])) {
+      if (unit.observer) continue
       if (unit.hp <= 0) {
         unit.hp = ceil(unit.maxhp * 0.5)
         unit.inv = 2.4
@@ -326,6 +332,8 @@ function beginSpiritPower() {
   }
 }
 function spiritPulse(d) {
+  if (sel === 23) return reboundPulse(d)
+  if (sel === 24) return refractPulse(d)
   if (sel === 22) return shadePulse(d)
   if (sel === 21) return galaxyPulse(d)
   const a = p.powerAge
@@ -407,6 +415,8 @@ function heavenLight(x, y, l) {
   pinions(x, y - 15, 0.53, 4 * l)
 }
 function spiritTalent(q, t) {
+  if (q.id === 23) return reboundArt(q, t)
+  if (q.id === 24) return refractArt(q, t)
   if (q.id === 22) return shadeStrike(q, t)
   if (q.id === 21) return drawGalaxies(q, t)
   if (q.id === 18) {
@@ -468,6 +478,12 @@ function spiritTalent(q, t) {
   }
 }
 function elementalShot(s, x, y) {
+  if (s.element === 23) return drawBall(x, y, 6, time)
+  if (s.element === 24) {
+    star(x - s.vx * 0.03, y - s.vy * 0.03, 4, '#fac1ff')
+    cutGem(x, y, 7)
+    return
+  }
   const n = hypot(s.vx, s.vy) || 1,
     u = s.vx / n,
     v = s.vy / n

@@ -2,7 +2,7 @@
 /* SIM START */
 function prepareWave() {
   const w = ++G.wave
-  for (const q of [p, ...G.friends]) q.ghost = false
+  for (const q of [p, ...G.friends]) q.ghost = !!q.observer
   G.night = nightWave(G, w)
   if (!G.mutationBag.length) G.mutationBag = shuffled(mutations)
   G.mutation = G.mutationBag.pop()
@@ -12,7 +12,7 @@ function prepareWave() {
   let surge = !G.night && !boss && (w === 3 || w % 4 === 3 || (w > 4 && Math.random() < 0.22))
   const size = round(
     (32 + 6 * w + max(0, w - 4) * 3 + (surge ? 54 + 3 * w : 0)) *
-      (1 + 0.23 * G.friends.length) *
+      (1 + 0.23 * G.friends.filter((q) => !q.observer).length) *
       difficulty().count,
   )
   G.mission = null
@@ -68,9 +68,9 @@ function prepareWave() {
   p.y = H / 2 + 8
   if (G.friends.length) {
     const gap = min(W * 0.21, 76)
-    p.y = H / 2 - 14
+    if (G.friends.some((q) => !q.observer)) p.y = H / 2 - 14
     for (let q of G.friends) {
-      q.x = p.x + (q.slot - 2) * gap
+      q.x = q.observer ? p.x + 32 : p.x + (q.slot - 2) * gap
       q.y = p.y + 61
       q.gun = 0
       q.dash = 0
@@ -106,7 +106,7 @@ function prepareWave() {
   if (!isGuest()) {
     if (w === 20) G.hint = 'Hard mode unlocked!'
     if (w === 50) G.hint = 'Impossible mode unlocked!'
-    saved.waveBest = max(w, saved.waveBest || 0)
+    recordWave(w)
     save()
     publishTotals()
   }

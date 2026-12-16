@@ -1,35 +1,68 @@
 // A thread is always tied to the signed-in account and one other player.
 const mailCall = (action, target = '', fields = {}) => callServer('mail', { action, target, ...fields })
-function inboxPage(back = leaderboard) {
+$('quickMail').onclick = () => {
+  if (!accountReady || localGame) return
+  chatClose(true)
+  resetInput()
+  if (scene === 'shopping' || G?.sideShop) closeShop()
+  const stop = realMatch() && !party && scene === 'play'
+  if (stop) {
+    G.resumeScene = scene
+    scene = 'paused'
+    stopVoices()
+  }
+  inboxPage(stop ? resume : closeModal)
+}
+function inboxPage(back = leaderboard, search = '') {
   modal(
-    '<h1>MESSAGES</h1><small>Pick a player on the leaderboard to start a chat.</small><div id="mailThreads" class="stack">Loading…</div><button class="pixel" id="backToRank">Leaderboard</button>',
+    '<h1>MESSAGES</h1><input class="pixel entry" id="mailSearch" type="search" aria-label="Search players" placeholder="Search players by username" maxlength="14" autocomplete="off" spellcheck="false"><small id="mailHint">Search for anyone, even if they’re offline.</small><div id="mailThreads" class="stack" aria-live="polite"></div><button class="pixel" id="backToRank">Back</button>',
     back,
   )
   $('backToRank').onclick = back
-  const root = $('mailThreads')
-  mailCall('inbox')
-    .then((data) => {
-      if (!root.isConnected) return
+  const root = $('mailThreads'),
+    input = $('mailSearch')
+  input.value = search
+  let seq = 0,
+    timer
+  async function render(turn) {
+    const prefix = input.value.trim()
+    root.textContent = prefix ? 'Searching…' : 'Loading…'
+    try {
+      const data = prefix ? await mailCall('search', '', { prefix }) : await mailCall('inbox')
+      if (!root.isConnected || turn !== seq) return
       root.replaceChildren()
-      const names = [...new Set([...data.threads.map((q) => q.name), ...data.blocked])]
-      if (!names.length) root.textContent = 'Your inbox is empty.'
+      const names = prefix
+        ? data.names
+        : [...new Set([...data.threads.map((q) => q.name), ...data.blocked])]
+      if (!names.length)
+        root.textContent = prefix ? 'No players found. Try the first few letters.' : 'No conversations yet.'
       for (const name of names) {
-        const r = data.threads.find((row) => row.name === name)
+        const r = data.threads?.find((row) => row.name === name)
         const b = document.createElement('button')
         b.className = 'pixel threadLink'
         b.textContent = crownName(name)
         const note = document.createElement('em')
-        note.textContent = data.blocked.includes(name)
-          ? 'Blocked'
-          : r?.unread
-            ? r.unread + ' new'
-            : 'Open ›'
+        note.textContent = data.blocked?.includes(name) ? 'Blocked' : r?.unread ? r.unread + ' new' : 'Chat'
         b.append(note)
-        b.onclick = () => openLetter(name, () => inboxPage(back))
+        b.onclick = () => openLetter(name, () => inboxPage(back, prefix))
         root.append(b)
       }
-    })
-    .catch((e) => (root.textContent = e.message))
+    } catch (e) {
+      if (turn === seq) root.textContent = e.message
+    }
+  }
+  input.oninput = () => {
+    clearTimeout(timer)
+    root.replaceChildren()
+    timer = setTimeout(render, 140, ++seq)
+  }
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      root.querySelector('button')?.click()
+    }
+  }
+  render(++seq)
 }
 function openLetter(name, back = leaderboard) {
   modal(

@@ -27,6 +27,8 @@ function flashPoint(unit, a, id) {
     v = sin(a)
   if (id < 18 || id === 20) return { x: unit.x + c * 12, y: unit.y - 10 + v * 12 }
   const dir = c < 0 ? -1 : 1
+  if (id === 23)
+    return { x: unit.x + dir * (9 + 10 * abs(v) + 5 * v) + 24 * c, y: unit.y - 9 + 24 * v - 5 * abs(c) }
   return { x: unit.x + dir * (2 + 17 * abs(v) + 5 * v) + 24 * c, y: unit.y - 14 + 24 * v - 5 * abs(c) }
 }
 function faceDir(unit, a) {

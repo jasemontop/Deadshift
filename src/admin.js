@@ -1,6 +1,5 @@
 let blocked = false,
-  newsTimer,
-  casting = false
+  newsTimer
 function announce(text) {
   clearTimeout(newsTimer)
   $('broadcast').hidden = false
@@ -52,22 +51,26 @@ function adminPanel() {
     '<div class="row lookup"><input class="pixel entry" placeholder="Type a username" maxlength="14" aria-label="Target player" id="who" autocomplete="off" autocorrect="off" spellcheck="false" aria-controls="suggestList"><button class="pixel" id="findOnline">Online</button><button class="pixel" data-op="inspect">Stats</button></div><div id="suggestList" class="nameGrid" hidden></div><div hidden class="nameGrid" id="playersOnline"></div>'
   const tools = owner
     ? `<section class="controlBlock"><strong>Trophies</strong><div class="row"><input class="pixel entry" placeholder="Amount" type="number" min="0" step="1" aria-label="Amount" id="amount"><button class="pixel" data-op="pay">Give ${ticket()}</button><button class="pixel" data-op="remove">Remove</button><button class="pixel" data-op="set">Set total</button></div></section>`
-    : ''
+    : `<section class="controlBlock"><strong>Give trophies</strong><small>Share up to 5,000,000 every 60 minutes across all players.</small>
+      <small id="helperLimit" role="status">Checking your limit…</small>
+      <div class="row"><input class="pixel entry" placeholder="Amount" id="helperAmount" aria-label="Trophies to give" type="number" min="1" step="1" max="5000000" inputmode="numeric">
+      <button id="helperGift" class="pixel gold" disabled>Give ${ticket()}</button></div>
+      <small>Each payment frees up again one hour later. Your own balance stays the same.</small></section>`
   const moderation = `<section class="controlBlock"><strong>${owner ? 'Moderation' : 'Chat · 5 minutes max'}</strong>
   <div class="row"><input class="pixel entry" id="minutes" placeholder="Minutes" type="number" min="1" max="${owner ? 525600 : 5}" aria-label="Minutes"><button class="pixel" data-op="mute">Mute chat</button><button class="pixel" data-op="unmute">${owner ? 'Unmute' : 'Undo my mute'}</button></div>
   ${owner ? '<div class="row"><input class="pixel entry" id="reason" placeholder="Ban reason" aria-label="Reason" maxlength="140"><button class="pixel" data-op="ban">Timed ban</button><button class="pixel" data-op="unban">Unban</button></div>' : '<small>Use short mutes for chat spam. You can undo your own mutes.</small>'}</section>`
   const roles = owner
-    ? `<section class="controlBlock"><strong>Helpers</strong><small>Helpers can look up stats and mute chat for up to 5 minutes.</small>
+    ? `<section class="controlBlock"><strong>Helpers</strong><small>Helpers can check stats, mute chat for 5 minutes and give up to 5,000,000 trophies per hour.</small>
     <div class="row"><button class="pixel" data-op="grantHelper">Add helper</button><button class="pixel" data-op="revokeHelper">Remove helper</button></div><div id="staffMembers" class="nameGrid"></div></section>`
     : ''
   const server = owner
-    ? `<section class="controlBlock"><strong>Server</strong><button id="restartGames" class="pixel" type="button">Restart games</button><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><button class="pixel" id="liveNow">${realMatch() ? 'Watch matches' : 'Join / Watch'}</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
+    ? `<section class="controlBlock"><strong>Server</strong><button id="restartGames" class="pixel" type="button">Restart games</button><div class="row"><input class="pixel entry" maxlength="140" placeholder="Global message" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><button class="pixel" id="liveNow">Live matches</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
     : ''
   const liveTools = owner
     ? `<section class="controlBlock"><strong>Match coins</strong><small>For this survival run only. Pick a player above.</small><div class="row"><input id="coinValue" type="number" value="500" min="1" max="1000000" placeholder="Coins" class="pixel entry" aria-label="Match coins"><button class="pixel" id="giveMatch">Give coins</button></div><div class="row" id="coinQuick">${[100, 500, 2500, 10000].map((n) => '<button class="pixel" data-grant="' + n + '">' + fmt(n) + '</button>').join('')}</div></section>`
     : ''
   const tabs = owner
-    ? `<div id="opsTabs" class="row">${['Match', 'Trophies', 'Moderation', 'Helpers'].map((x) => '<button class="pixel" type="button">' + x + '</button>').join('')}</div>`
+    ? `<div id="opsTabs" class="row">${['Match', 'Trophies', 'Moderation', 'Helpers', 'Accounts'].map((x) => '<button class="pixel" type="button">' + x + '</button>').join('')}</div>`
     : ''
   const state =
     saveStorage === 'device'
@@ -84,6 +87,7 @@ function adminPanel() {
     list = $('suggestList')
   let timer,
     seq = 0
+  if (!owner) helperGifts(field, output)
   function names(el, items, empty) {
     el.replaceChildren()
     el.hidden = false
@@ -222,6 +226,7 @@ function adminPanel() {
   if (owner) {
     const tabs = [...$('opsTabs').children]
     function switchTools(i) {
+      if (i === 4) return securityPanel()
       tabs.forEach((t, j) => t.setAttribute('aria-pressed', i === j))
       Array.from($('opsGrid').children).forEach((item, k) => (item.hidden = (k < 2 ? 0 : k - 1) !== i))
       $('opsGrid').classList.toggle('single', i > 0)
@@ -282,11 +287,20 @@ async function spawnMenu() {
   $('refreshHorde').onclick = spawnMenu
   $('backHorde').onclick = adminPanel
   const el = $('liveList')
+  el.replaceChildren()
   try {
+    const mine = myWave()
+    if (mine) {
+      const b = document.createElement('button')
+      b.id = 'myHorde'
+      b.className = 'pixel gold'
+      b.textContent = 'My match • Wave ' + mine.wave
+      b.onclick = () => chooseHorde(mine)
+      el.append(b)
+    }
     const { live } = await adminCall('list')
     if (!el.isConnected) return
-    el.replaceChildren()
-    if (!live.length) el.textContent = 'Nobody is playing right now.'
+    if (!mine && !live.length) el.textContent = 'No active waves. Start a wave to send zombies.'
     for (const q of live) {
       const b = document.createElement('button')
       b.className = 'pixel'
@@ -301,6 +315,17 @@ async function spawnMenu() {
   } catch (error) {
     el.textContent = error.message
   }
+}
+function myWave() {
+  if (
+    !realMatch() ||
+    party?.duel ||
+    G.won ||
+    G.cleared >= G.wave ||
+    !(scene === 'play' || (scene === 'paused' && G.resumeScene === 'play'))
+  )
+    return null
+  return { mine: true, name: 'My match', wave: G.wave, runKey: G.runKey, party: !!party, room: party?.room }
 }
 function chooseHorde(q) {
   const group = [1, 5, 10, 20, 50]
@@ -325,7 +350,7 @@ function chooseHorde(q) {
     const el = $('refreshWave')
     el.disabled = true
     try {
-      const data = await adminCall('list')
+      const data = q.mine ? { live: [myWave()].filter(Boolean) } : await adminCall('list')
       if (!el.isConnected || $('veil').hidden) return
       const current = data.live.find((v) => v.name === q.name && v.runKey)
       if (!current) {
@@ -372,13 +397,23 @@ function chooseHorde(q) {
     status.textContent = 'Sending…'
     const kind = types[index]
     try {
-      const result = await adminCall('spawn', {
+      if (q.mine && (myWave()?.wave !== q.wave || G.runKey !== q.runKey))
+        throw Error('Wave changed. Refresh the wave.')
+      const result = await adminCall(q.mine ? 'spawnHere' : 'spawn', {
+        room: q.room,
         target: q.name,
         runKey: q.runKey,
         wave: q.wave,
         count,
         kind,
       })
+      if (result.local) {
+        if (!myWave() || G.runKey !== q.runKey || G.wave !== q.wave) throw Error('Wave ended.')
+        result.count = extraHorde(kind, count, true)
+        if (!result.count) throw Error('The wave is full. Try again in a moment.')
+        fx('start')
+        updateHUD(true)
+      }
       status.textContent =
         (result.queued ? 'Queued ' : 'Sent ') +
         result.count +
@@ -411,7 +446,7 @@ async function spectateMenu() {
     '<h1>LIVE MATCHES</h1><p>' +
       (realMatch()
         ? 'Return to the lobby to join another match.'
-        : 'Join a live survival wave or watch from the sidelines.') +
+        : 'Spectate to float around as a ghost for the entire match. Join to fight.') +
       '</p><div id="liveList" class="stack"></div><div class="row"><button id="refreshLive" class="pixel">Refresh</button><button class="pixel" id="toPanel">Back</button></div>',
     adminPanel,
   )
@@ -427,12 +462,13 @@ async function spectateMenu() {
       const who = document.createElement('span')
       who.textContent = q.name
       const sub = document.createElement('small')
-      sub.textContent = q.runKey ? (q.party ? 'Party' : 'Solo') + ' • Wave ' + q.wave : 'Watch only'
+      sub.textContent = q.runKey ? (q.party ? 'Party' : 'Solo') + ' • Wave ' + q.wave : 'Waiting for a wave'
       who.append(sub)
       const btn = document.createElement('button')
       btn.className = 'pixel'
-      btn.textContent = 'Watch'
-      btn.onclick = () => watchGame(q.name)
+      btn.textContent = 'Spectate'
+      btn.disabled = !q.runKey || realMatch() || !!party
+      btn.onclick = () => joinMatch(q, btn, true)
       row.append(who, btn)
       if (q.runKey && !realMatch() && !party) {
         const join = document.createElement('button')
@@ -448,144 +484,49 @@ async function spectateMenu() {
     el.textContent = e.message
   }
 }
-// Spectators receive a compact game-only scene. No canvas captures, chats,
-// device credentials, account information, or other screen content are sent.
-async function shareView() {
-  if (casting || !realMatch()) return
-  casting = true
-  $('watchIndicator').hidden = false
-  try {
-    while (realMatch() && !blocked) {
-      const data = {
-        stage,
-        night: G.night,
-        w: W,
-        h: H,
-        wave: G.wave,
-        left: G.need - G.done,
-        hp: p.hp,
-        people: [p, ...G.friends].map((q) => [
-          q.id,
-          q.x,
-          q.y,
-          q.dir,
-          q.face,
-          q.name || '',
-          q.skin || 0,
-          q.hat || 0,
-          q.pet || 0,
-          q.aura || 0,
-          q.hp,
-        ]),
-        enemies: G.zs.map((q) => [q.id, round(q.x), round(q.y), q.dir, q.scale]),
-        shots: G.shots.slice(-100).map((s) => [round(s.x), round(s.y), s.enemy ? 1 : 0]),
-        builds: G.builds.map((b) => [b.kind, round(b.x), round(b.y)]),
-      }
-      const response = await callServer('observe', { frame: JSON.stringify(data) })
-      if (response.spawn) receiveHorde(response.spawn)
-      if (!response.watching) break
-      await new Promise((r) => setTimeout(r, 165))
-    }
-  } catch {
-  } finally {
-    casting = false
-    $('watchIndicator').hidden = true
-  }
-}
-function watchGame(name) {
+function securityPanel() {
   modal(
-    '<h1>WATCHING ' +
-      escapeText(name) +
-      '</h1><div id="feed" class="stack"><small>Connecting…</small><canvas id="liveMap"></canvas></div><button id="stopWatch" class="pixel">Back to matches</button>',
-    spectateMenu,
-    true,
+    '<h1>ACCOUNT SECURITY</h1><p>Enter your owner code to see who has a login code and who is temporarily locked out.</p><form class="row" id="securityGate"><input id="verifyOwner" class="pixel entry" type="password" aria-label="Owner code" maxlength="128" autocomplete="off" required><button class="pixel gold">Check</button></form><small id="accessHint" role="status">Player codes stay private.</small><div class="stack" id="accountStates"></div><button class="pixel" id="accountBack">Back</button>',
+    adminPanel,
   )
-  const canvas = $('liveMap'),
-    note = $('feed').firstChild
-  $('stopWatch').onclick = spectateMenu
-  let map, mapId
-  const poll = async () => {
-    if (!canvas.isConnected || $('veil').hidden) return
+  $('accountBack').onclick = adminPanel
+  const form = $('securityGate'),
+    hint = $('accessHint'),
+    list = $('accountStates'),
+    field = $('verifyOwner')
+  form.onsubmit = async (e) => {
+    e.preventDefault()
+    if (field.disabled) return
+    const code = field.value
+    field.value = ''
+    field.disabled = true
     try {
-      const { frame } = await adminCall('watch', { target: name })
-      if (frame && canvas.isConnected) {
-        const f = JSON.parse(frame)
-        if (
-          !Number.isInteger(f.w) ||
-          !Number.isInteger(f.h) ||
-          f.w > 3600 ||
-          f.h > 1100 ||
-          f.h < 100 ||
-          f.w < 100 ||
-          !stages[f.stage]
-        )
-          throw Error('Waiting for the arena')
-        note.textContent =
-          stages[f.stage] + ' • Wave ' + f.wave + ' • ' + f.left + ' left • ' + f.hp + ' HP'
-        const original = ctx,
-          previous = parts
-        try {
-          const key = [f.stage, f.w, f.h].join()
-          if (key !== mapId) {
-            map = makeArena(f.stage, f.w, f.h)
-            mapId = key
-            canvas.width = f.w
-            canvas.height = f.h
-          }
-          target(canvas)
-          blit(map, 0, 0)
-          if (f.night === 'bloodmoon') drawBloodmoon(f.w, f.h)
-          const mask =
-            f.night === 'blackout'
-              ? drawBlackout(
-                  f.people
-                    .slice(0, 4)
-                    .filter((row) => row[10] > 0)
-                    .map(([, x, y, dir, face]) => lampFor({ x, y, dir, face }, f.w, f.h)),
-                  f.w,
-                  f.h,
-                )
-              : null
-          for (const [kind, x, y] of f.builds.slice(0, 300))
-            drawBuild({ kind, x, y, dir: 1, face: 0, hp: 1, maxhp: 1 })
-          if (mask) {
-            ctx.save()
-            ctx.clip(mask)
-          }
-          for (const [i, x, y, dir, s] of f.enemies.slice(0, 150))
-            if (kinds[i]) stamp(monster(i, floor(time * 4) % 2), x, y, clamp(s, 0.4, 2), dir === 1 ? 1 : -1)
-          if (mask) ctx.restore()
-          for (const [i, x, y, d, a, n, skin, hat, pet, aura] of f.people.slice(0, 4)) {
-            if (!heroes[i]) continue
-            drawAura(aura, x, y, 0.85, time)
-            hero(i, x, y, 1, time, d === 1 ? 1 : -1, true, a, 0, 0, skin)
-            if (hat) drawHat(hat, x, y, 1, time, i)
-            if (pet) paintPet(pet, x - 18, y + 3, 0.8, time)
-            label(crownName(String(n).slice(0, 14)), x, y - (i >= 21 ? 68 : 49), 11, sun)
-          }
-          for (const [x, y, e] of f.shots.slice(0, 110)) star(x, y - 10, 3, e ? '#ff696f' : sun)
-        } finally {
-          ctx = original
-          parts = previous
-        }
+      const data = await adminCall('accounts', { code })
+      if (!form.isConnected || $('veil').hidden) return
+      form.hidden = true
+      hint.textContent = 'Locked accounts can try again after 15 minutes. Player codes stay private.'
+      for (const item of data.players) {
+        const row = document.createElement('div'),
+          status = document.createElement('em')
+        row.className = 'stat'
+        status.textContent = ['Set code on original device', 'Code set', 'Temporarily locked'][item.state]
+        row.append(document.createTextNode(crownName(item.name)), status)
+        list.append(row)
       }
-    } catch (e) {
-      note.textContent = e.message
-      return
+    } catch (err) {
+      hint.textContent = err.message
+      field.disabled = false
     }
-    setTimeout(poll, 210)
   }
-  poll()
+  field.focus()
 }
-
-// The owner joins as an extra player. No earlier wave, kill or trophy
-// credit is transferred to the visiting account.
-async function joinMatch(row, button) {
+// Spectators use the same movement channel as party members.
+async function joinMatch(row, button, observer = false) {
   if (party || !ownerHere || !inTown()) return
   for (const b of $('liveList').querySelectorAll('button')) b.disabled = true
   button.textContent = 'Joining…'
   try {
-    const info = await adminCall('visit', { ...identity(), target: row.name, runKey: row.runKey })
+    const info = await adminCall('visit', { ...identity(), observer, target: row.name, runKey: row.runKey })
     if (!button.isConnected || $('veil').hidden || party || !inTown()) {
       callServer('leave', { room: info.room }).catch(() => {})
       return
@@ -615,7 +556,7 @@ async function joinMatch(row, button) {
   } catch (e) {
     if (!button.isConnected) return
     for (const b of $('liveList').querySelectorAll('button')) b.disabled = false
-    button.textContent = 'Join'
+    button.textContent = observer ? 'Spectate' : 'Join'
     button.parentElement.querySelector('small').textContent = e.message
   }
 }
@@ -653,7 +594,9 @@ function welcomeOwner(event) {
     ...q,
     id: q.hero,
     human: true,
-    hp,
+    ghost: !!q.observer,
+    pet: q.observer ? 0 : q.pet,
+    hp: q.observer ? 0 : hp,
     maxhp: hp,
     inv: 2.4,
     damage: 1 + bonus / 100,
@@ -688,7 +631,7 @@ function welcomeOwner(event) {
   syncChat()
   chatLoop(squad)
   networkLoop(squad)
-  notice('jasem joined the match')
+  notice(q.observer ? 'jasem is spectating' : 'jasem joined the match')
 }
 function resumeSolo() {
   if (!party?.visitHost) return
@@ -723,7 +666,7 @@ function restartBanner(event) {
       resetInput()
       if (realMatch() && !party?.duel && !party?.visitor) {
         bankTrophies()
-        saved.waveBest = max(saved.waveBest || 0, G.wave)
+        recordWave(G.wave)
         saved.kills = (saved.kills || 0) + max(0, G.kills - (G.lastKills || 0))
         G.lastKills = G.kills
         save()
@@ -733,4 +676,81 @@ function restartBanner(event) {
     },
     max(0, event.ms - 450),
   )
+}
+
+function helperGifts(field, output) {
+  const give = $('helperGift'),
+    amount = $('helperAmount'),
+    limit = $('helperLimit')
+  let busy = false,
+    remaining = 0,
+    version = 0,
+    pending
+  function render(data) {
+    if (!give.isConnected) return
+    const turn = ++version
+    remaining = data.remaining
+    amount.max = remaining
+    give.disabled = busy || !remaining
+    const until = Date.now() + data.nextIn
+    function tick() {
+      if (!give.isConnected || turn !== version) return
+      const left = Math.ceil((until - Date.now()) / 1000)
+      limit.textContent =
+        fmt(remaining) +
+        ' left to give' +
+        (left > 0 ? ' • More in ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : '')
+      if (left > 0) setTimeout(tick, 1000)
+      else if (data.nextIn) refresh()
+    }
+    tick()
+  }
+  async function refresh() {
+    const turn = ++version
+    try {
+      const data = await adminCall('allowance')
+      if (turn === version) render(data)
+    } catch (e) {
+      if (turn === version && limit.isConnected) limit.textContent = e.message
+    }
+  }
+  give.onclick = async () => {
+    if (busy) return
+    const target = field.value.trim(),
+      n = Number(amount.value)
+    if (!isTag(target)) {
+      output.textContent = 'Choose a username first.'
+      field.focus()
+      return
+    }
+    if (!Number.isInteger(n) || n < 1 || n > remaining) {
+      output.textContent = 'Enter a whole amount from 1 to ' + fmt(remaining) + '.'
+      amount.focus()
+      return
+    }
+    if (!pending || pending.target !== target || pending.amount !== n) {
+      const receipt = Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
+        v.toString(16).padStart(2, '0'),
+      ).join('')
+      pending = { target, amount: n, receipt }
+    }
+    busy = give.disabled = true
+    output.textContent = 'Sending…'
+    try {
+      const data = await adminCall('helperPay', pending)
+      pending = null
+      if (!give.isConnected) return
+      amount.value = ''
+      output.textContent = 'Sent 🏆 ' + fmt(data.paid) + ' to ' + data.recipient
+      render(data)
+    } catch (e) {
+      if (!give.isConnected) return
+      output.textContent = e.message
+      await refresh()
+    } finally {
+      busy = false
+      give.disabled = !remaining
+    }
+  }
+  refresh()
 }

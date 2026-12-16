@@ -54,3 +54,14 @@ ALTER TABLE deadshift_private.letters85 ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE deadshift_private.letters85 FROM PUBLIC;
 ALTER TABLE deadshift_private.blocks85 ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE deadshift_private.blocks85 FROM PUBLIC;
+
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS deadshift_private.helper_payments87 (
+ helper TEXT NOT NULL, receipt TEXT NOT NULL, recipient TEXT NOT NULL,
+ stamp BIGINT NOT NULL, amount INTEGER NOT NULL CHECK(amount BETWEEN 1 AND 5000000),
+ PRIMARY KEY(helper,receipt), CHECK(helper<>recipient)
+);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS helper_payments_time87 ON deadshift_private.helper_payments87(helper,stamp);
+ALTER TABLE deadshift_private.helper_payments87 ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE deadshift_private.helper_payments87 FROM PUBLIC;

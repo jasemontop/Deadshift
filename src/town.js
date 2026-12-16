@@ -416,8 +416,8 @@ function sendTownMotion(u) {
       dashLeft: u.dashLeft,
     }),
   )
-  u.streamAt = time + (run ? 0.024 : 1.05)
-  u.turnAt = time + 0.017
+  u.streamAt = time + (run ? 0.018 : 1.05)
+  u.turnAt = time + 0.012
   u.wasX = vx
   u.wasY = vy
   u.wasMoving = run

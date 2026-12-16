@@ -78,3 +78,16 @@ CREATE INDEX IF NOT EXISTS letters85_new ON letters85(recipient,seen);
 CREATE TABLE IF NOT EXISTS blocks85 (
  player TEXT NOT NULL, blocked TEXT NOT NULL, PRIMARY KEY(player,blocked)
 );
+
+CREATE TABLE IF NOT EXISTS helper_payments87 (
+ helper TEXT NOT NULL, receipt TEXT NOT NULL, recipient TEXT NOT NULL,
+ stamp BIGINT NOT NULL, amount INTEGER NOT NULL CHECK(amount BETWEEN 1 AND 5000000),
+ PRIMARY KEY(helper,receipt), CHECK(helper<>recipient)
+);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS helper_payments_time87 ON helper_payments87(helper,stamp);
+--> statement-breakpoint
+CREATE TRIGGER IF NOT EXISTS credit_helper_payment87 AFTER INSERT ON helper_payments87
+BEGIN
+ UPDATE survivors SET balance=balance+NEW.amount WHERE id=NEW.recipient;
+END;

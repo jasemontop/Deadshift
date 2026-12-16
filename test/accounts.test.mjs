@@ -220,3 +220,91 @@ test('Conflicting or unaffordable saves cannot replace a valid inventory and bal
   assert.equal(actual.stats.wave, 5)
   assert.equal(actual.stats.kills, 20)
 })
+
+test('Search and owner status return only public names and protection states', async () => {
+  const { send, ownerCode } = server()
+  const a = token(),
+    b = token()
+  await send(a, 'claim', { name: 'jasem', pin: '9944', code: ownerCode })
+  await send(b, 'claim', { name: 'Sky_Sea', pin: '7791' })
+  assert.deepEqual((await send(a, 'mail', { action: 'search', prefix: 'sKy_' })).names, ['Sky_Sea'])
+  assert.deepEqual((await send(b, 'mail', { action: 'search', prefix: 'sky' })).names, [])
+  assert((await send(b, 'admin', { action: 'accounts', code: ownerCode })).error)
+  assert((await send(a, 'admin', { action: 'accounts', code: 'wrong' })).error)
+  const status = await send(a, 'admin', { action: 'accounts', code: ownerCode })
+  assert.deepEqual(status, {
+    players: [
+      { name: 'jasem', state: 1 },
+      { name: 'Sky_Sea', state: 1 },
+    ],
+  })
+})
+test('Best wave exposes only its corresponding difficulty and leaves older scores unlabeled', async () => {
+  const { send } = server()
+  const a = token()
+  await send(a, 'claim', { name: 'Reef', pin: '9320' })
+  await send(a, 'sync', {
+    wave: 24,
+    progress: { waveRecord: { wave: 24, mode: 1 }, stars: 3 },
+    revision: 0,
+  })
+  const row = (await send(a, 'board')).list[0]
+  assert.equal(row.mode, 1)
+  assert.equal(row.wave, 24)
+  assert(!('progress' in row))
+  await send(a, 'sync', { wave: 25 })
+  assert(!('mode' in (await send(a, 'board')).list[0]))
+})
+
+test('Each helper has a rolling 5M grant allowance shared across recipients and devices', async () => {
+  const { send, ownerCode, sql } = server()
+  const owner = token(),
+    helper = token(),
+    alt = token(),
+    second = token(),
+    a = token(),
+    b = token()
+  const pin = '1982'
+  await send(owner, 'claim', { name: 'jasem', pin, code: ownerCode })
+  for (const [key, name] of [
+    [helper, 'Sun'],
+    [second, 'Rain'],
+    [a, 'Red'],
+    [b, 'Blue'],
+  ])
+    await send(key, 'claim', { name, pin })
+  await send(alt, 'claim', { name: 'Sun', pin, mode: 'login' })
+  const grant = (target, active = true) =>
+    send(owner, 'admin', { action: active ? 'grantHelper' : 'revokeHelper', target })
+  await grant('Sun')
+  await grant('Rain')
+  const give = (key, target, amount, receipt = token().slice(0, 32)) =>
+    send(key, 'admin', { action: 'helperPay', amount, target, receipt })
+  const check = async (key) => (await send(key, 'admin', { action: 'allowance' })).remaining
+  assert((await give(a, 'Blue', 2)).error)
+  assert((await give(helper, 'SUN', 1)).error)
+  for (const n of [0, -1, 1.5, 5000001, NaN]) assert((await give(helper, 'Red', n)).error)
+  assert.equal(await check(helper), 5000000)
+  const id = token().slice(0, 32)
+  const parallel = await Promise.all([give(helper, 'Red', 3000000, id), give(alt, 'Red', 3000000, id)])
+  assert(parallel.every((row) => row.ok))
+  assert.equal((await send(a, 'resume')).stats.balance, 3000000)
+  assert((await give(alt, 'Blue', 3000000, id)).error)
+  const both = await Promise.all([give(alt, 'Blue', 2000000), give(helper, 'Blue', 2000000)])
+  assert.equal(both.filter((q) => q.ok).length, 1)
+  assert.equal(await check(helper), 0)
+  assert((await give(helper, 'Red', 1)).error)
+  assert.equal((await send(b, 'resume')).stats.balance, 2000000)
+  assert.equal((await send(helper, 'resume')).stats.balance, 0)
+  assert((await give(second, 'Red', 5000000)).ok)
+  await grant('Sun', false)
+  assert((await give(helper, 'Red', 1)).error)
+  await grant('Sun')
+  assert.equal(await check(alt), 0)
+  sql.prepare('UPDATE helper_payments87 SET stamp=? WHERE receipt=?').run(Date.now() - 3600001, id)
+  assert.equal(await check(helper), 3000000)
+  assert((await give(alt, 'Blue', 3000000)).ok)
+  assert((await send(owner, 'admin', { action: 'pay', target: 'Blue', amount: 7000000 })).ok)
+  assert.equal((await send(b, 'resume')).stats.balance, 12000000)
+  assert.equal(await check(alt), 0)
+})

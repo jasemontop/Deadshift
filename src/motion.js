@@ -162,8 +162,13 @@ function updateMotion(dt) {
   const vx = last?.[1] || 0,
     vy = last?.[2] || 0
   const changed = m.vx !== vx || m.vy !== vy || m.play !== moving
-  const wait = changed ? 13 : vx || vy || m.dir !== p.dir || abs(m.face - p.face) > 0.05 ? 23 : 220
-  if (live ? now - m.sent < wait || m.ws.bufferedAmount > 4200 : m.request || now - m.sent < 48) return
+  const wait = changed ? 8 : vx || vy || m.dir !== p.dir || abs(m.face - p.face) > 0.05 ? 15 : 195
+  if (
+    live
+      ? now - m.sent < wait || m.ws.bufferedAmount > 4200
+      : m.request || now - m.sent < (changed ? 12 : 33)
+  )
+    return
   const seq = ++m.seq,
     steps = moving ? m.steps : []
   m.history.set(seq, steps)
@@ -251,7 +256,7 @@ function followPose(q, s, dt, lead, x0, x1, y0, y1) {
     ms = dt * 1000
   // Keep a little history at turns. When delivery gets uneven, absorb
   // the extra time gradually, independent of packet and display rates.
-  const margin = clamp(8 + s.late * 0.37 + s.jitter * 0.42 - clamp(lead * 0.15, 0, 9), 5, 55)
+  const margin = clamp(4 + s.late * 0.34 + s.jitter * 0.4 - clamp(lead * 0.15, 0, 9), 2, 48)
   const target = now - s.base - margin
   advanceCursor(s, target, ms)
   const a = s.path

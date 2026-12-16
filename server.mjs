@@ -114,7 +114,7 @@ const server = createServer(async (req, res) => {
           dedicated: true,
           duels: true,
           ownerJoin: true,
-          version: '8.6.0',
+          version: '8.7.1',
         }),
       )
       return

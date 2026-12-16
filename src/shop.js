@@ -167,8 +167,8 @@ function buy(i) {
     return
   }
   if (!inShop() || G.won || p.hp <= 0) return
-  if (isGuest() && party.order) {
-    personalNotice('Finishing your purchase…')
+  if (isGuest() && party.orders?.length >= 8) {
+    personalNotice('Waiting for the server…')
     return
   }
   if (G.place === i && i) {

@@ -264,10 +264,28 @@ const premium = [
     '#555555',
     50000000,
   ],
+  [
+    'Lebron',
+    'Full Court',
+    'Launch 12 giant basketballs. Each ball hits zombies in its path and lands seven times. The last bounce hits a bigger area.',
+    '#ffae2d',
+    '#a45432',
+    '#ffdd7c',
+    75000000,
+  ],
+  [
+    'Diamond',
+    'Refraction',
+    'Six gems spin across the arena. Their beams slow and mark zombies. When the gems collide, marked zombies take a bigger hit.',
+    '#67f6fc',
+    '#415ed6',
+    '#d7ffff',
+    75000000,
+  ],
 ]
 for (let [i, h] of heroes.entries()) Object.assign(h, { price: 0, bonus: 0, base: i })
 for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries()) {
-  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2][i]
+  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0][i]
   heroes.push({
     ...heroes[base],
     name,
@@ -278,7 +296,7 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     light,
     price,
     base,
-    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175, 150][i],
+    bonus: [10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175, 150, 160, 160][i],
   })
 }
 Object.assign(heroes[18], { gun: 'Ice shard', cd: 0.21, atk: 26 })
@@ -286,6 +304,8 @@ Object.assign(heroes[19], { gun: 'Firebrand', cd: 0.14, atk: 18 })
 Object.assign(heroes[20], { gun: 'Sunstar', cd: 0.24, atk: 33 })
 Object.assign(heroes[21], { gun: 'Pulsar', cd: 0.2, atk: 36 })
 Object.assign(heroes[22], { gun: 'Umbra', cd: 0.19, atk: 31 })
+Object.assign(heroes[23], { gun: 'Fast break', cd: 0.16, atk: 26 })
+Object.assign(heroes[24], { gun: 'Light cutter', cd: 0.21, atk: 41 })
 
 // src/vault.js
 
@@ -536,10 +556,16 @@ function dragon(q, side, t) {
   return { x: q.x + r * cos(a), y: q.y + r * sin(a) * 0.89 }
 }
 function beginSpiritPower() {
+  if (sel === 23) {
+    p.landings = Array(ballCount).fill(0)
+    p.arcHits = Array.from({ length: ballCount }, () => new WeakMap())
+  }
+  if (sel === 24) p.refraction = (p.refraction || 0) + 1
   p.inv = max(p.inv, 1.25)
   if (sel === 18) p.iceCast = (p.iceCast || 0) + 1
   if (sel === 20) {
     for (const unit of new Set([G.host || p, ...G.friends])) {
+      if (unit.observer) continue
       if (unit.hp <= 0) {
         unit.hp = ceil(unit.maxhp * 0.5)
         unit.inv = 2.4
@@ -551,6 +577,8 @@ function beginSpiritPower() {
   }
 }
 function spiritPulse(d) {
+  if (sel === 23) return reboundPulse(d)
+  if (sel === 24) return refractPulse(d)
   if (sel === 22) return shadePulse(d)
   if (sel === 21) return galaxyPulse(d)
   const a = p.powerAge
@@ -621,11 +649,103 @@ function spiritPulse(d) {
   }
 }
 
+// src/legends.js
+
+const ballCount = 12
+const bounceTime = 0.84
+function ballAt(q, i, t) {
+  const cycles = clamp((t - i * 0.055) / bounceTime, 0, 7)
+  const a = ((i + 0.18) * TAU) / ballCount
+  const dist = cycles * (91 + 11 * (i % 3))
+  function mirror(raw, lo, hi) {
+    const size = hi - lo
+    return lo + size - abs(((((raw - lo) % (2 * size)) + 2 * size) % (2 * size)) - size)
+  }
+  const u = cycles % 1
+  return {
+    x: mirror(q.cx + cos(a) * dist, 20, W - 20),
+    y: mirror(q.cy + sin(a) * dist, 50, H - 21),
+    height: 4 * u * (1 - u) * (40 + 5 * (i % 3)),
+    cycles,
+  }
+}
+function reboundPulse(d) {
+  p.pulse = 0.045
+  const hits = p.landings
+  for (let i = 0; i < ballCount; i++) {
+    if (hits[i] === 7) continue
+    const pos = ballAt(p, i, p.powerAge)
+    if (!pos.cycles) continue
+    // Never miss a floor impact, even if a frame skipped the contact time.
+    while (hits[i] < floor(pos.cycles)) {
+      const n = ++hits[i]
+      const hit = ballAt(p, i, i * 0.055 + n * bounceTime)
+      const radius = n === 7 ? 72 : 45
+      for (const z of G.zs)
+        if (z.hp > 0 && near(z, hit, z.r + radius)) {
+          damage(z, (n === 7 ? 174 : 86) * d)
+          z.slow = max(z.slow || 0, 0.28)
+        }
+    }
+    if (pos.cycles >= 7) continue
+    for (const z of G.zs)
+      if (z.hp > 0 && near(z, pos, z.r + 17)) {
+        // Once per target per arc, even on slow or very fast displays.
+        if (p.arcHits[i].get(z) === hits[i]) continue
+        p.arcHits[i].set(z, hits[i])
+        damage(z, 60 * d)
+      }
+  }
+}
+function crystalNodes(t, dir) {
+  const phase = t * (0.47 + 0.09 * t) * (dir || 1),
+    radius = clamp((6.3 - t) / 1.5, 0, 1)
+  const nodes = []
+  for (let i = 0; i < 6; i++) {
+    const a = phase + (i * TAU) / 6
+    nodes.push({ x: W * (0.5 + 0.455 * radius * cos(a)), y: H * (0.5 + 0.427 * radius * sin(a)) })
+  }
+  return nodes
+}
+function refractPulse(d) {
+  p.pulse = 0.12
+  if (p.powerAge >= 6.3) {
+    if (!p.nova) {
+      p.nova = true
+      for (const z of G.zs)
+        if (z.hp > 0) {
+          damage(z, (z.facets?.[p.slot] === p.refraction ? 362 : 196) * d)
+          z.freeze = max(z.freeze || 0, z.boss ? 0.32 : 1.35)
+        }
+      G.shake = 3
+      fx('boom')
+    }
+    return
+  }
+  const nodes = crystalNodes(p.powerAge, p.powerDir)
+  // Three crossing beams. Cap damage to one hit per tick at the intersection.
+  for (const z of G.zs) {
+    if (z.hp <= 0) continue
+    for (let i = 0; i < 3; i++) {
+      const a = nodes[i],
+        b = nodes[i + 3],
+        ux = b.x - a.x,
+        uy = b.y - a.y
+      const k = clamp(((z.x - a.x) * ux + (z.y - a.y) * uy) / max(1, ux * ux + uy * uy), 0, 1)
+      if (hypot(z.x - a.x - ux * k, z.y - a.y - uy * k) > z.r + 12) continue
+      ;(z.facets ??= {})[p.slot] = p.refraction
+      z.slow = max(z.slow || 0, 0.7)
+      damage(z, 46 * d)
+      break
+    }
+  }
+}
+
 // src/waves.js
 
 function prepareWave() {
   const w = ++G.wave
-  for (const q of [p, ...G.friends]) q.ghost = false
+  for (const q of [p, ...G.friends]) q.ghost = !!q.observer
   G.night = nightWave(G, w)
   if (!G.mutationBag.length) G.mutationBag = shuffled(mutations)
   G.mutation = G.mutationBag.pop()
@@ -635,7 +755,7 @@ function prepareWave() {
   let surge = !G.night && !boss && (w === 3 || w % 4 === 3 || (w > 4 && Math.random() < 0.22))
   const size = round(
     (32 + 6 * w + max(0, w - 4) * 3 + (surge ? 54 + 3 * w : 0)) *
-      (1 + 0.23 * G.friends.length) *
+      (1 + 0.23 * G.friends.filter((q) => !q.observer).length) *
       difficulty().count,
   )
   G.mission = null
@@ -691,9 +811,9 @@ function prepareWave() {
   p.y = H / 2 + 8
   if (G.friends.length) {
     const gap = min(W * 0.21, 76)
-    p.y = H / 2 - 14
+    if (G.friends.some((q) => !q.observer)) p.y = H / 2 - 14
     for (let q of G.friends) {
-      q.x = p.x + (q.slot - 2) * gap
+      q.x = q.observer ? p.x + 32 : p.x + (q.slot - 2) * gap
       q.y = p.y + 61
       q.gun = 0
       q.dash = 0
@@ -729,7 +849,7 @@ function prepareWave() {
   if (!isGuest()) {
     if (w === 20) G.hint = 'Hard mode unlocked!'
     if (w === 50) G.hint = 'Impossible mode unlocked!'
-    saved.waveBest = max(w, saved.waveBest || 0)
+    recordWave(w)
     save()
     publishTotals()
   }
@@ -849,7 +969,7 @@ function castSpecial() {
   p.energy = 0
   p.pulse = 0
   p.powerAge = 0
-  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7][sel]
+  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8][sel]
   // The charge meter stays empty for the entire lockout.
   p.nextPower = G.total + 15
   p.cx = p.x
@@ -1436,6 +1556,8 @@ function flashPoint(unit, a, id) {
     v = sin(a)
   if (id < 18 || id === 20) return { x: unit.x + c * 12, y: unit.y - 10 + v * 12 }
   const dir = c < 0 ? -1 : 1
+  if (id === 23)
+    return { x: unit.x + dir * (9 + 10 * abs(v) + 5 * v) + 24 * c, y: unit.y - 9 + 24 * v - 5 * abs(c) }
   return { x: unit.x + dir * (2 + 17 * abs(v) + 5 * v) + 24 * c, y: unit.y - 14 + 24 * v - 5 * abs(c) }
 }
 function faceDir(unit, a) {
@@ -2277,7 +2399,7 @@ function spawn(id, x, y, elite = false, small = false, swarm = false) {
     hp *
       multiplier *
       difficulty().hp *
-      (1 + G.friends.length * 0.29) *
+      (1 + G.friends.filter((q) => !q.observer).length * 0.29) *
       (elite ? 2.15 : 1) *
       (small ? 0.44 : 1),
   )
@@ -2320,9 +2442,9 @@ function spawn(id, x, y, elite = false, small = false, swarm = false) {
   return z
 }
 // Extra arrivals are part of the same quota, even after regular spawns finish.
-function extraHorde(kind, count) {
+function extraHorde(kind, count, ownPaused = false) {
   if (
-    scene !== 'play' ||
+    (scene !== 'play' && !(ownPaused && scene === 'paused' && G.resumeScene === 'play')) ||
     G.won ||
     G.practice ||
     G.cleared >= G.wave ||
@@ -2771,6 +2893,7 @@ function update(dt) {
     G.gift = G.mission = null
     resetInput()
     G.won = 0.79
+    G.fields = []
     G.danger = []
     G.shots = []
     for (let z of G.zs) burst(z.x, z.y - 10, kinds[z.id][5], 6)
@@ -2870,9 +2993,10 @@ function settleWave() {
   G.toastT = 0
   G.intro = 0
   G.chainTime = 0
-  G.left = 6
+  G.left = 3
   for (let q of [p, ...G.friends]) {
     q.ghost = q.hp <= 0
+    if (q.observer) continue
     q.powerT = 0
     q.hp = q.hp > 0 ? min(q.hp + 9 + 3 * (q.skills || drills)[2], q.maxhp) : ceil(q.maxhp * 0.5)
   }
@@ -2915,6 +3039,7 @@ function arenaState() {
 // src/party.js
 
 function applyGear(q, input) {
+  if (q.observer) return
   if (!q.skills && input.skills && q.hp > 0) {
     const s = (q.skills = input.skills)
     q.speed = 105 + 4.2 * s[0]
@@ -2922,6 +3047,10 @@ function applyGear(q, input) {
     q.maxhp += s[6] * 5
     q.damage += 0.05 * s[5]
     q.starting += 10 * s[7]
+  }
+  if (input.orders?.length) {
+    for (const order of input.orders) applyGear(q, { order })
+    return
   }
   if (!input.order || input.order[0] <= q.ack) return
   const [id, i, kind, mod, x, y, rot] = input.order
@@ -3011,7 +3140,7 @@ function unpackFoe([uid, x, y, b, s, maxhp, hp = maxhp, warp]) {
   }
 }
 const personFields =
-  'name slot id skin hat aura pet effect human ghost hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
+  'name slot id skin hat aura pet effect human ghost observer hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
     ' ',
   )
 function pickFields(obj, fields) {
@@ -3335,10 +3464,11 @@ function jobText(m) {
     const near = [...everyone.values()].find((q) => q.hp > 0) || p
     unit.x = clamp(near.x + (near.x < W / 2 ? 42 : -42), 22, W - 22)
     unit.y = near.y
+    if (row.observer) Object.assign(unit, { observer: true, ghost: true, hp: 0, pet: 0, energy: 0 })
     unit.inv = 2.4
     everyone.set(4, unit)
     G.friends.push(unit)
-    notice('jasem joined the match')
+    notice(row.observer ? 'jasem is spectating' : 'jasem joined the match')
     return true
   }
   function remove(slot) {

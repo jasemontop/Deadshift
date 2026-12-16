@@ -42,7 +42,7 @@ const bannedReply = (row) => ({ error: 'Banned', until: Number(row.banned), reas
 function progressText(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null
   const copy = {}
-  for (const field of 'sel stage collection belt blueprints gear drills hard impossible waveBest high stars kills tutorialDone visitedPlaza best quests autoStart'.split(
+  for (const field of 'sel stage collection belt blueprints gear drills hard impossible waveBest waveRecord high stars kills tutorialDone visitedPlaza best quests autoStart'.split(
     ' ',
   )) {
     if (Object.hasOwn(data, field)) copy[field] = data[field]
@@ -80,12 +80,23 @@ async function profileRequest(db, b, id, now, sq, all) {
     const sort = ['wave', 'balance', 'kills'].includes(b.sort) ? b.sort : 'wave'
     const page = bound(b.page, 0, 1000000)
     const rows = await query(
-      'SELECT name,wave,kills,balance FROM survivors ORDER BY ' +
+      (sort === 'wave'
+        ? 'SELECT s.name,s.wave,s.kills,s.balance,a.progress FROM survivors s LEFT JOIN accounts75 a ON a.id=s.id ORDER BY s.'
+        : 'SELECT name,wave,kills,balance FROM survivors ORDER BY ') +
         sort +
         ' DESC,handle ASC LIMIT 26 OFFSET ?',
       page * 25,
     )
-    return { list: rows.slice(0, 25), more: rows.length > 25, page, storage: db.storage || 'hosted' }
+    const list = rows.slice(0, 25).map(({ name, wave, kills, balance, progress }) => {
+      const score = { name, wave, kills, balance }
+      if (sort === 'wave' && progress)
+        try {
+          const record = JSON.parse(progress).waveRecord
+          if (record?.wave === wave && [0, 1, 2].includes(record.mode)) score.mode = record.mode
+        } catch {}
+      return score
+    })
+    return { list, more: rows.length > 25, page, storage: db.storage || 'hosted' }
   }
   let u = await lookup()
   if (Number(u?.banned) > now) return bannedReply(u)
@@ -268,6 +279,19 @@ async function profileRequest(db, b, id, now, sq, all) {
   if (!u) return fail('Choose your username first.')
   // Never expose profile keys. Authorize each conversation from the session.
   if (b.op === 'mail') {
+    if (b.action === 'search') {
+      const prefix = String(b.prefix || '')
+        .trim()
+        .toLowerCase()
+      if (!validTag(prefix)) return { names: [] }
+      const rows = await query(
+        'SELECT name FROM survivors WHERE substr(handle,1,?)=? AND id<>? ORDER BY handle LIMIT 20',
+        prefix.length,
+        prefix,
+        id,
+      )
+      return { names: rows.map((r) => r.name) }
+    }
     if (b.action === 'inbox') {
       const rows = await query(
         `SELECT s.name, max(m.seq) AS latest,
@@ -416,8 +440,98 @@ async function profileRequest(db, b, id, now, sq, all) {
   if (b.op === 'admin') {
     const isOwner = await owner(u)
     const isHelper = !isOwner && (await helper(u))
+    if (isHelper && ['allowance', 'helperPay'].includes(b.action)) {
+      const limit = 5000000,
+        hour = 3600000
+      async function allowance() {
+        const row = await first(
+          'SELECT COALESCE(SUM(amount),0) AS spent, MIN(stamp) AS oldest FROM helper_payments87 WHERE helper=? AND stamp>?',
+          id,
+          now - hour,
+        )
+        return {
+          remaining: Math.max(0, limit - Number(row.spent)),
+          nextIn: row.oldest == null ? 0 : Math.max(1, Number(row.oldest) + hour - now),
+        }
+      }
+      if (b.action === 'allowance') return allowance()
+      const n = b.amount
+      if (!Number.isInteger(n) || n < 1 || n > limit) return fail('Give between 1 and 5,000,000 trophies.')
+      if (typeof b.receipt !== 'string' || !/^[a-f0-9]{32}$/.test(b.receipt))
+        return fail('Please reopen the helper desk.')
+      if (!validTag(b.target)) return fail('Choose a player first.')
+      const other = await first('SELECT id,name FROM survivors WHERE handle=?', b.target.toLowerCase())
+      if (!other) return fail('Player not found.')
+      if (other.id === id) return fail('Choose someone other than yourself.')
+      // Lock both rows in a stable order. A later payment then sees any newly
+      // committed receipt, even when the helper has two signed-in devices.
+      if (db.scores) {
+        await query('SELECT id FROM survivors WHERE id IN (?,?) ORDER BY id FOR UPDATE', id, other.id)
+      }
+      // SQLite serializes the conditional insert and its credit trigger.
+      // PostgreSQL credits the recipient inside the same transaction below.
+      const sent = await first(
+        `INSERT INTO helper_payments87(helper,receipt,recipient,stamp,amount)
+        SELECT ?,?,?,?,?
+        WHERE EXISTS (SELECT 1 FROM survivors WHERE id=? AND seal=? AND banned<=?)
+          AND EXISTS (SELECT 1 FROM survivors WHERE id=? AND balance<=?)
+          AND (SELECT COALESCE(SUM(amount),0) FROM helper_payments87 WHERE helper=? AND stamp>?)<=?
+        ON CONFLICT(helper,receipt) DO NOTHING RETURNING amount`,
+        id,
+        b.receipt,
+        other.id,
+        now,
+        n,
+        id,
+        u.seal,
+        now,
+        other.id,
+        999999999 - n,
+        id,
+        now - hour,
+        limit - n,
+      )
+      if (sent && db.scores) await write('UPDATE survivors SET balance=balance+? WHERE id=?', n, other.id)
+      const state = await allowance()
+      if (!sent) {
+        const prior = await first(
+          'SELECT recipient,amount FROM helper_payments87 WHERE helper=? AND receipt=?',
+          id,
+          b.receipt,
+        )
+        if (!prior) {
+          if (n > state.remaining)
+            return fail(
+              'You have ' + state.remaining.toLocaleString('en-US') + ' trophies left to give this hour.',
+            )
+          return fail('Check your helper role or choose a smaller amount.')
+        }
+        if (prior.recipient !== other.id || prior.amount !== n)
+          return fail('This payment was already used.')
+      }
+      return { ok: true, paid: n, recipient: other.name, ...state }
+    }
     if (!isOwner && !(isHelper && ['suggest', 'online', 'inspect', 'mute', 'unmute'].includes(b.action)))
       return fail('Owner only.')
+    if (b.action === 'accounts') {
+      // Only show account protection state. Never return or log a credential.
+      const attempt = await first(
+        'UPDATE accounts75 SET failures=CASE WHEN attempts_at<=? THEN 1 ELSE failures+1 END,attempts_at=CASE WHEN attempts_at<=? THEN ? ELSE attempts_at END WHERE id=? AND (attempts_at<=? OR failures<5) RETURNING failures',
+        now - 900000,
+        now - 900000,
+        now,
+        id,
+        now - 900000,
+      )
+      if (!attempt) return fail('Too many tries. Wait 15 minutes.')
+      if (typeof b.code !== 'string' || b.code !== db.pin) return fail('Enter your owner code again.')
+      await write('UPDATE accounts75 SET failures=0 WHERE id=?', id)
+      const rows = await query(
+        "SELECT s.name, CASE WHEN a.id IS NULL OR a.salt LIKE 'device:%' THEN 0 WHEN a.failures>=5 AND a.attempts_at>? THEN 2 ELSE 1 END AS state FROM survivors s LEFT JOIN accounts75 a ON a.id=s.id ORDER BY s.handle",
+        now - 900000,
+      )
+      return { players: rows.map((r) => ({ name: r.name, state: Number(r.state) })) }
+    }
     if (b.action === 'suggest') {
       const q = String(b.prefix || '')
         .trim()
@@ -467,6 +581,10 @@ async function profileRequest(db, b, id, now, sq, all) {
           now - 12000,
         ),
       }
+    if (b.action === 'spawnHere') {
+      if (!db.relay?.spawnHere) return fail('Open the Render game to send zombies.')
+      return db.relay.spawnHere(id, b, now)
+    }
     if (b.action === 'list') {
       const rows = await all(
         'SELECT id,name FROM live6 WHERE playing=1 AND ts>? AND id<>? ORDER BY name LIMIT 100',
@@ -488,7 +606,8 @@ async function profileRequest(db, b, id, now, sq, all) {
       const player = {
         name: u.name,
         slot: 4,
-        hero: bound(b.hero, 0, 22),
+        observer: b.observer === true,
+        hero: bound(b.hero, 0, 24),
         skin: bound(b.skin, 0, 23),
         hat: bound(b.hat, 0, 13),
         aura: bound(b.aura, 0, 20),
@@ -510,21 +629,11 @@ async function profileRequest(db, b, id, now, sq, all) {
     if (b.action === 'spawn') {
       if (!db.relay) return fail('Open the Node game server to send zombies.')
       const row = await sq(
-        'SELECT id FROM live6 WHERE lower(name)=? AND playing=1 AND ts>? AND id<>?',
+        'SELECT id FROM live6 WHERE lower(name)=? AND playing=1 AND ts>?',
         target,
         now - 12000,
-        id,
       ).first()
       return row ? db.relay.spawn(row.id, b, now) : fail('That player is no longer in a match.')
-    }
-    if (b.action === 'watch') {
-      const row = await sq(
-        'UPDATE live6 SET watch=? WHERE lower(name)=? AND ts>? AND playing=1 RETURNING scene',
-        now + 3500,
-        target,
-        now - 12000,
-      ).first()
-      return row ? { frame: row.scene } : fail('That match has ended.')
     }
     const other = await first(
       'SELECT id,handle,seal,wave,kills,balance,banned FROM survivors WHERE handle=?',
@@ -696,15 +805,14 @@ async function profileRequest(db, b, id, now, sq, all) {
             : b.zone === 'training'
               ? 'Training'
               : 'Lobby'
-    const live = await sq(
-      "INSERT INTO live6(id,name,ts,playing,place,scene) VALUES(?,?,?,?,?,'') ON CONFLICT(id) DO UPDATE SET ts=excluded.ts,name=excluded.name,playing=excluded.playing,place=excluded.place,scene=CASE WHEN excluded.playing=0 OR watch<? THEN '' ELSE scene END RETURNING watch",
+    await sq(
+      'INSERT INTO live6(id,name,ts,playing,place) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET ts=excluded.ts,name=excluded.name,playing=excluded.playing,place=excluded.place',
       id,
       u.name,
       now,
       playing,
       place,
-      now,
-    ).first()
+    ).run()
     const news = await sq("SELECT stamp,body FROM news6 WHERE k='world' AND stamp>? ", now - 45000).first()
     return {
       name: u.name,
@@ -732,7 +840,6 @@ async function profileRequest(db, b, id, now, sq, all) {
       restart: db.relay?.restarting?.(now),
       credit: db.relay?.credit?.(id),
       visit: db.relay?.visitRequest(id, now),
-      watching: !!playing && live.watch > now,
     }
   }
   return { verified: u.name }
@@ -849,7 +956,7 @@ export async function handle(db, b, link = null) {
       bound(b.y * 100, 20700, bottom * 100) / 100,
       b.dir === -1 ? -1 : 1,
       b.run ? 1 : 0,
-      bound(b.hero, 0, 22),
+      bound(b.hero, 0, 24),
       bound(b.skin, 0, 23),
       bound(b.hat, 0, 13),
       bound(b.pet, 0, 23),
@@ -907,22 +1014,15 @@ export async function handle(db, b, link = null) {
       realtime: !!db.realtime,
     }
   }
-  if (b.op === 'observe') {
-    const data = typeof b.frame === 'string' ? b.frame : ''
-    if (data.length > 58000) return fail('Frame too large.')
-    const result = await sq(
-      'UPDATE live6 SET scene=? WHERE id=? AND playing=1 AND watch>?',
-      data,
-      id,
-      now,
-    ).run()
-    return { watching: !!result.meta.changes, spawn: db.relay?.command(id, now) }
-  }
   let name = ''
   if (!['push', 'pull', 'move', 'leave', 'lobby', 'chat', 'list', 'launch', 'invite'].includes(b.op)) {
     // Commit a new identity and its session together. Inventory and spending
     // are also a unit on PostgreSQL, even if the web process is interrupted.
-    const atomic = db.scores?.transaction && (b.op === 'claim' || (b.op === 'sync' && b.progress))
+    const atomic =
+      db.scores?.transaction &&
+      (b.op === 'claim' ||
+        (b.op === 'sync' && b.progress) ||
+        (b.op === 'admin' && b.action === 'helperPay'))
     const result = atomic
       ? await db.scores.transaction((query) =>
           profileRequest({ ...db, scores: { query } }, b, id, now, sq, all),
@@ -932,7 +1032,7 @@ export async function handle(db, b, link = null) {
     name = result.verified
   }
   let room = String(b.room || '').toUpperCase(),
-    hero = bound(b.hero, 0, 22),
+    hero = bound(b.hero, 0, 24),
     skin = bound(b.skin, 0, 23),
     pet = bound(b.pet, 0, 23)
   skin += 100 * bound(b.hat, 0, 13) + 10000 * bound(b.aura, 0, 20)
@@ -1040,9 +1140,10 @@ export async function handle(db, b, link = null) {
       cast: bound(input.cast, 0, 999999),
       tap: bound(input.tap, 0, 999999),
     }
-    if (Array.isArray(input.order) && input.order.length === 7) {
-      const [seq, slot, kind, mod, x, y, rot] = input.order
-      safe.order = [
+    function validatedOrder(order) {
+      if (!Array.isArray(order) || order.length !== 7 || !order.slice(0, 6).every(Number.isFinite)) return
+      const [seq, slot, kind, mod, x, y, rot] = order
+      return [
         bound(seq, 1, 1e6),
         bound(slot, 0, 7),
         bound(kind, 1, 3),
@@ -1051,6 +1152,11 @@ export async function handle(db, b, link = null) {
         bound(y, 0, 1100),
         !!rot,
       ]
+    }
+    safe.order = validatedOrder(input.order)
+    if (Array.isArray(input.orders) && input.orders.length <= 8) {
+      safe.orders = input.orders.map(validatedOrder).filter(Boolean)
+      if (safe.orders.length) safe.order = safe.orders[0]
     }
     if (Array.isArray(input.skills) && [8, 12].includes(input.skills.length))
       safe.skills = input.skills.map((v, i) => bound(v, 0, i < 5 ? 3 : 4))
@@ -1082,6 +1188,15 @@ export async function handle(db, b, link = null) {
       now - age,
     ).first()
     if (!me) return fail('This is a party-only chat.')
+    // Include elapsed age so older history never appears as live speech.
+    // The clock on the player's device need not match the server.
+    const visibleLine = ({ seq, slot, name, message, ts }) => ({
+      seq,
+      slot,
+      name,
+      message,
+      age: Math.max(0, now - ts),
+    })
     let text = String(b.text || '')
       .replace(/[\u0000-\u001f\u202a-\u202e]/g, ' ')
       .trim()
@@ -1103,22 +1218,24 @@ export async function handle(db, b, link = null) {
       ).run()
       if (db.relay?.partyChat) {
         const lines = await all(
-          'SELECT seq,slot,name,message FROM messages WHERE room=? AND ts>? ORDER BY seq DESC LIMIT 4',
+          'SELECT seq,slot,name,message,ts FROM messages WHERE room=? AND ts>? ORDER BY seq DESC LIMIT 4',
           room,
           now - 600000,
         )
-        db.relay.partyChat(room, lines.reverse())
+        db.relay.partyChat(room, lines.reverse().map(visibleLine))
       }
     }
     return {
       messages: (
         await all(
-          'SELECT seq,slot,name,message FROM messages WHERE room=? AND seq>? AND ts>? ORDER BY seq DESC LIMIT 30',
+          'SELECT seq,slot,name,message,ts FROM messages WHERE room=? AND seq>? AND ts>? ORDER BY seq DESC LIMIT 30',
           room,
           Math.max(db.relay?.chatFloor?.(room, id) || 0, bound(b.after, 0, Number.MAX_SAFE_INTEGER)),
           now - 600000,
         )
-      ).reverse(),
+      )
+        .reverse()
+        .map(visibleLine),
     }
   }
   if (b.op === 'invite') {

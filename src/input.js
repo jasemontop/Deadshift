@@ -19,7 +19,7 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && backAction) backAction()
     return
   }
-  if (!$('veil').hidden && $('letterForm')) {
+  if (!$('veil').hidden && ($('letterForm') || $('mailSearch') || $('securityGate'))) {
     if (e.code === 'Escape' && backAction) backAction()
     return
   }
@@ -78,14 +78,15 @@ window.addEventListener('keydown', (e) => {
   if (['Space', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
   if (e.code === 'Space' || e.code === 'ShiftLeft') dash()
   if (e.code === 'KeyE') power()
+  if (e.code === 'KeyF' && !G.place) pending = { a: aimAngle(), life: 0.17 }
   if (e.code === 'KeyF' && isGuest() && !G.place) {
     party.input.tap++
     party.flush?.()
   }
-  if (e.code === 'KeyF' && !G.place) pending = { a: aimAngle(), life: 0.17 }
 })
 window.addEventListener('keyup', (e) => {
   delete keys[e.code]
+  if (e.code === 'KeyF' && isGuest()) party.flush?.()
 })
 function point(e) {
   let rect = cv.getBoundingClientRect()
@@ -112,11 +113,11 @@ function setTrigger(e, fireStick = false) {
     aim = m
     trigger = { id: e.pointerId }
   }
+  pending = { a: aimAngle(), life: 0.17 }
   if (isGuest()) {
     party.input.tap++
     party.flush?.()
   }
-  pending = { a: aimAngle(), life: 0.17 }
 }
 function steer(e) {
   let x = e.clientX - trigger.x,
@@ -176,6 +177,7 @@ function release(e) {
   if (trigger?.id === e.pointerId) {
     trigger = null
     aim = null
+    if (isGuest()) party.flush?.()
   }
 }
 cv.onpointercancel = cv.onpointerup = cv.onlostpointercapture = release

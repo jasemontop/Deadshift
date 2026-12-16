@@ -267,3 +267,31 @@ test('Star upgrades and training apply exactly once per player on a party server
   assert.equal(guest.coins, 30)
   assert.equal(host.coins, 0)
 })
+
+test('Three rapid purchases survive retransmission and only charge the guest once', () => {
+  const game = createSimulation(roster, options, createMovement())
+  game.grantCoins(1, 10000)
+  const orders = [
+    [1, 0],
+    [2, 0],
+    [3, 6],
+  ]
+  for (let seq = 1; seq <= 4; seq++) game.controls(1, { orders, wave: 1, seq }, seq * 30)
+  const [host, guest] = game.frame(0).people
+  assert.equal(guest.ack, 3)
+  assert.equal(guest.tier, 2)
+  assert.equal(guest.buys[6], 1)
+  assert.equal(guest.coins, 10000 - 235)
+  assert.equal(host.tier, 0)
+  assert.equal(host.coins, 0)
+})
+test('An owner who spectates a server match can move but cannot fight or buy', () => {
+  const game = createSimulation(roster, options, createMovement())
+  assert(game.addOwner({ slot: 4, name: 'jasem', hero: 24, observer: true }))
+  game.controls(4, { seq: 1, wave: 1, fire: true, order: [1, 0], skills: [3, 3, 3, 3, 3, 3, 3, 3] }, 100)
+  const q = game.frame(0).people.find((q) => q.slot === 4)
+  assert(q.ghost && q.observer)
+  assert.equal(q.hp, 0)
+  assert.equal(q.tier, 0)
+  assert(!q.shotNo)
+})

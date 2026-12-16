@@ -178,10 +178,14 @@ export function startArena(players, options, motion, now) {
       if (game.phase !== 'rest' || previous.phase !== 'rest' || at - refresh >= 145) publish(at)
     }
   }
+  const acknowledgements = new Map()
   function controls(slot, input, at) {
     if (at < begin) input = { skills: input.skills, seq: input.seq }
     game.controls(slot, input, at)
-    if (previous.wave !== game.wave || (game.phase === 'rest' && input.order)) {
+    const lastOrder = input.orders?.at(-1)?.[0] ?? input.order?.[0] ?? 0
+    const purchase = lastOrder > (acknowledgements.get(slot) || 0)
+    if (previous.wave !== game.wave || (purchase && (game.phase === 'rest' || at - refresh >= 9))) {
+      if (purchase) acknowledgements.set(slot, lastOrder)
       limits(at)
       publish(at)
     }

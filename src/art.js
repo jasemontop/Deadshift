@@ -799,6 +799,7 @@ function fringe(id) {
   }
 }
 function person(id, t, run, blink) {
+  if (id >= 23) return legendBody(id, t, run, blink)
   if (id === 22) return shadeBody(t, run, blink)
   if (id === 21) return quasarBody(t, run, blink)
   if (id >= 18) return spiritBody(id, t, run, blink)
@@ -925,7 +926,9 @@ function hero(
     blink = (t + 0.13 * id) % 3.1 < 0.13,
     bob = run ? [0, 1, 2, 1, 0, 1, 2, 1][f] : f < 4 ? 0 : 1
   let yy = y - bob * s
-  if (id === 22) {
+  if (id >= 23) {
+    if (!reducedFX) legendAura(id, x, yy, s, time)
+  } else if (id === 22) {
     if (!reducedFX) shadeAura(x, yy, s, time)
   } else if (id === 21) {
     if (!reducedFX) quasarAura(x, yy - 27 * s, s, time)

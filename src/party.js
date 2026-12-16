@@ -422,6 +422,7 @@ $('chatMute').onclick = () => {
     chatCount(0)
     $('chats').replaceChildren()
     town.speech = {}
+    party?.speech?.clear()
     chatClose(true)
   }
 }
@@ -435,7 +436,7 @@ $('typing').onsubmit = async (e) => {
   }
   let squad = party
   $('words').value = ''
-  chatClose()
+  chatClose(!!squad?.playing)
   try {
     if (squad) await chats(squad, text)
     else {
@@ -487,7 +488,24 @@ function receiveChat(squad, messages) {
   for (let m of messages)
     if (m.seq > squad.after) {
       squad.after = m.seq
-      if (!squad.muted || m.slot === squad.slot) chatLine(m.name, m.message, m.slot)
+      if (!squad.muted || m.slot === squad.slot) {
+        const live = squad.playing && m.slot >= 0 && m.slot <= 4 && m.message && (m.age || 0) < 5500
+        // The bubble is the in-game preview. Keep the full transcript behind
+        // the chat button so it doesn't cover what the other player just said.
+        chatLine(m.name, m.message, m.slot, !squad.playing)
+        if (live) {
+          if (!chatOpen && m.slot !== squad.slot) chatCount(chatUnread + 1)
+          // Party snapshots replace character objects many times a second.
+          // Keep the text on the channel, guarded by name as well as seat.
+          const speech = (squad.speech ??= new Map())
+          speech.set(m.slot, {
+            name: m.name,
+            text: m.message,
+            start: performance.now(),
+            life: 5500 - (m.age || 0),
+          })
+        }
+      }
     }
 }
 async function chatLoop(squad) {
@@ -524,17 +542,77 @@ function personalNotice(msg) {
   G.localUntil = performance.now() + 1650
   updateHUD(true)
 }
+// Show a pending purchase immediately. The next server snapshot replaces
+// this projection, then replays anything it has not acknowledged yet.
+function previewOrder(order) {
+  const [, i, kind, mod, x, y, rot] = order
+  const cost = quote(i, G.buys, p.tier, kind)
+  if (!Number.isFinite(cost) || G.coins < cost || p.hp <= 0 || G.won) return false
+  if (i >= 1 && i <= 3) {
+    const part = partFor(kind + '-' + mod)
+    if (!part) return false
+    const b = structure({ x, y }, part, rot, drills[3])
+    if (!b.valid) return false
+    b.owner = p.slot
+    G.builds = [...G.builds, b]
+  } else if (!i) p.tier++
+  else if (i === 5) {
+    p.maxhp += 30
+    p.hp = min(p.maxhp, p.hp + 50)
+  } else if (i === 6) p.speed += 12
+  else if (i === 7) p.armor *= 0.88
+  G.buys = G.buys.slice()
+  G.buys[i]++
+  G.coins -= cost
+  return true
+}
 function orderGear(i, b) {
-  if (party.order || p.hp <= 0) return
-  party.nextOrder = (party.nextOrder || 0) + 1
-  party.order = [party.nextOrder, i, b?.kind || 1, b?.mod || 0, b?.x || 0, b?.y || 0, b?.rot || false]
-  personalNotice('Buying ' + (i ? items[i] : weapon(p.tier + 1).name) + '…')
+  if (p.hp <= 0 || party.duel) return
+  const queue = (party.orders ??= [])
+  if (queue.length >= 8) return personalNotice('Waiting for the server…')
+  party.nextOrder = max(party.nextOrder || 0, p.ack || 0) + 1
+  const order = [party.nextOrder, i, b?.kind || 1, b?.mod || 0, b?.x || 0, b?.y || 0, b?.rot || false]
+  if (!previewOrder(order)) return
+  queue.push(order)
+  party.order = queue[0]
+  if (!i) party.flashAt = time
   party.flush?.()
+  fx(i ? 'pick' : 'level')
+  G.bits.push({
+    local: true,
+    type: 'flash',
+    x: b?.x ?? p.x,
+    y: (b?.y ?? p.y) - 9,
+    c: sun,
+    t: -Math.PI / 2,
+    l: 0.1,
+  })
+  personalNotice(
+    i ? (b ? partFor(b.kind + '-' + b.mod)?.name : items[i]) : weapon().name + ' • ' + weapon().desc,
+  )
+}
+function reconcileOrders(changed) {
+  const items = party.orders
+  if (!items?.length) return
+  const acknowledged = p.ack || 0
+  if (changed || p.hp <= 0) items.length = 0
+  let receipt = false
+  while (items.length && items[0][0] <= acknowledged) {
+    items.shift()
+    receipt = true
+  }
+  party.order = items[0] || null
+  for (const order of items) previewOrder(order)
+  if (receipt && !items.length) {
+    G.localNote = p.receipt
+    G.localUntil = performance.now() + 1400
+  }
 }
 // The host validates price, limits and placement once per numbered request.
 // Each player draws from the same earned amount, minus only their own spending.
 /* SIM START */
 function applyGear(q, input) {
+  if (q.observer) return
   if (!q.skills && input.skills && q.hp > 0) {
     const s = (q.skills = input.skills)
     q.speed = 105 + 4.2 * s[0]
@@ -542,6 +620,10 @@ function applyGear(q, input) {
     q.maxhp += s[6] * 5
     q.damage += 0.05 * s[5]
     q.starting += 10 * s[7]
+  }
+  if (input.orders?.length) {
+    for (const order of input.orders) applyGear(q, { order })
+    return
   }
   if (!input.order || input.order[0] <= q.ack) return
   const [id, i, kind, mod, x, y, rot] = input.order
@@ -677,7 +759,12 @@ function stepFriends(dt) {
     x /= d
     y /= d
     if (q.hp <= 0) {
-      followTeammate(q, dt)
+      // Before the first snapshot a new observer sends zero coordinates.
+      // Never turn that handshake into a move to the corner of the map.
+      if (!followTeammate(q, dt) && q.observer && i.wave === G.wave && i.px > 0 && i.py > 0) {
+        q.x = clamp(i.px, 22, W - 22)
+        q.y = clamp(i.py, 68, H - 23)
+      }
       continue
     }
     q.gun -= dt
@@ -789,7 +876,7 @@ function unpackFoe([uid, x, y, b, s, maxhp, hp = maxhp, warp]) {
   }
 }
 const personFields =
-  'name slot id skin hat aura pet effect human ghost hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
+  'name slot id skin hat aura pet effect human ghost observer hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
     ' ',
   )
 function pickFields(obj, fields) {
@@ -882,7 +969,8 @@ function partyPacket(squad) {
   const input = {
     ...squad.input,
     order: squad.order,
-    skills: runSkills(),
+    orders: squad.orders?.length > 1 ? squad.orders : undefined,
+    skills: (squad.training ??= runSkills()),
   }
   if (squad.dedicated) {
     input.codec = 1
@@ -1020,19 +1108,19 @@ function networkLoop(squad, readySocket = null) {
     prevInput = '',
     lastScene = '',
     next = 0
-  function send() {
+  function send(urgentInput = false) {
     if (closed || squad !== party || ws.readyState !== 1 || ws.bufferedAmount > 13000) return
     const now = performance.now()
     if (squad.slot || squad.dedicated) {
       // An idle controller only sends a heartbeat.
       const packet = partyPacket(squad)
-      if (now - sent < 16) return
+      if (now - sent < (urgentInput ? 8 : 16)) return
       const { px, py, ...buttons } = packet.input
       // Live movement is already delivered on its own channel. Keep a
       // position heartbeat for fallback without a second stream of every step.
       if (buttons.a != null) buttons.a = round(buttons.a * 90)
       const value = JSON.stringify(liveMovement() ? buttons : packet.input)
-      if (value === prevInput && now - sent < 180) return
+      if (value === prevInput && now - sent < 145) return
       prevInput = value
       const probe = now - (squad.probed || -2000) > 1100 ? (squad.probed = now) : undefined
       if (squad.dedicated) packet.input.seq = squad.outSeq = (squad.outSeq || 0) + 1
@@ -1073,9 +1161,9 @@ function networkLoop(squad, readySocket = null) {
   squad.flush = () => {
     if (closed || (!squad.slot && !squad.dedicated)) return
     clearTimeout(urgent)
-    const wait = 17 - (performance.now() - sent)
-    if (wait <= 0) send()
-    else urgent = setTimeout(send, wait)
+    const wait = 9 - (performance.now() - sent)
+    if (wait <= 0) send(true)
+    else urgent = setTimeout(() => send(true), ceil(wait))
   }
   squad.socketFrame = performance.now()
   ws.onopen = () => {
@@ -1276,7 +1364,7 @@ function applyFrame(f, arrived = performance.now()) {
     resetInput()
     if (!party.duel && !party.visitor) {
       fx('start')
-      saved.waveBest = max(saved.waveBest || 0, f.wave)
+      recordWave(f.wave)
       save()
     }
   }
@@ -1324,6 +1412,7 @@ function applyFrame(f, arrived = performance.now()) {
         ? clamp(prev.visualAge ?? q.powerAge, q.powerAge - 0.05, q.powerAge + 0.07)
         : q.powerAge
     if (q === me) {
+      if (predict && party.localKick > 0) q.kick = max(q.kick || 0, party.localKick)
       if (predict && q.hp > 0 === p.hp > 0) reconcileGuest(q)
     } else if (sameArena && prev && prev.hp > 0 === q.hp > 0 && (!party.duel || predict)) {
       // Keep the two transport clocks separate. If a socket drops we still
@@ -1361,7 +1450,9 @@ function applyFrame(f, arrived = performance.now()) {
   }
   if (f.kills > oldKills) fx('pop')
   for (const sound of f.sounds || []) if (sound !== 'goal') fx(sound)
-  const localBits = G.bits.filter((a) => a.local && a.l > 0)
+  const localBits = G.bits.filter(
+    (a) => a.local && a.l > 0 && sameArena && (!a.untilShot || a.untilShot > (me.shotNo || 0)),
+  )
   if (f.kills > oldKills && oldWave === f.wave) {
     for (const z of f.zs) last.delete(z.uid)
     let n = 0
@@ -1410,20 +1501,24 @@ function applyFrame(f, arrived = performance.now()) {
     const visiting = G.friends.some((q) => q.slot === 4)
     if (visiting !== !!party.ownerHere) {
       party.ownerHere = visiting
-      personalNotice(visiting ? 'jasem joined the match' : 'jasem left the match')
+      personalNotice(
+        visiting
+          ? G.friends.find((q) => q.slot === 4)?.observer
+            ? 'jasem is spectating'
+            : 'jasem joined the match'
+          : 'jasem left the match',
+      )
     }
   }
-  if (party.order && p.ack >= party.order[0]) {
-    party.order = null
-    fx('pick')
-    G.localNote = p.receipt
-    G.localUntil = performance.now() + 1650
-  }
+  reconcileOrders(G.wave !== oldWave)
   if (p.hp <= 0 || G.wave !== oldWave || G.cleared !== oldClear) {
     closeShop()
     G.place = 0
   }
-  if (G.wave !== oldWave) party.order = null
+  if (G.wave !== oldWave) {
+    party.flashAt = 0
+    party.previewCount = p.shotNo || 0
+  }
   if (!party.visitor && G.cleared > G.bankWave) {
     tally(G.kills - (G.lastKills || 0), true)
     creditWave(G.cleared)
@@ -1475,6 +1570,7 @@ function partyCamera() {
 function tweenParty(dt) {
   if (!party.started) return
   moveGuest(dt)
+  party.localKick = max(0, (party.localKick || 0) - dt * 9)
   if (
     scene === 'play' &&
     p.hp > 0 &&
@@ -1485,7 +1581,7 @@ function tweenParty(dt) {
     (keys.KeyF || trigger || pending) &&
     time >= (party.flashAt || 0)
   ) {
-    const a = aimAngle(),
+    const a = pending?.a ?? aimAngle(),
       t = shotPattern(p.tier),
       element = !party.duel && sel >= 18 ? sel : 0,
       c = party.duel ? duelColors[p.slot] : element ? heroes[sel].color : weapon().color
@@ -1495,9 +1591,10 @@ function tweenParty(dt) {
         ? p.burstTime > 0
           ? 0.135
           : 0.24
-        : weapon().cd / (heroes[sel].base === 1 && t ? 1.12 : 1))
+        : (weapon().cd * (sel === 1 && p.powerT > 0 ? 0.46 : 1)) / (heroes[sel].base === 1 && t ? 1.12 : 1))
     pending = null
-    p.kick = 1
+    p.kick = party.localKick = 1
+    faceDir(p, a)
     G.bits.push({
       local: true,
       type: 'flash',
@@ -1509,18 +1606,52 @@ function tweenParty(dt) {
     })
     // The match authority resolves hits. Give a guest instant visual feedback
     // while the input travels there and the result travels back.
-    const len = t === 4 || t === 6 || (!t && heroes[sel].base === 0) ? 360 : 31
-    G.bits.push({
-      local: true,
-      type: 'ray',
-      x: p.x + cos(a) * 10,
-      y: p.y - 10 + sin(a) * 10,
-      u: p.x + cos(a) * len,
-      v: p.y + sin(a) * len,
-      l: 0.052,
-      c,
-      element,
-    })
+    const beam =
+      !party.duel &&
+      (t === 4 || t === 6 || t === -6 || t === -10 || t === -11 || (!t && heroes[sel].base === 0))
+    // Tracers are cosmetic. Only server hits change HP or credit a kill.
+    const offsets = party.duel
+      ? [0]
+      : t === 2
+        ? [-0.29, -0.145, 0, 0.145, 0.29]
+        : t === 6
+          ? [-0.175, 0, 0.175]
+          : t === 1 || t === -3
+            ? [-0.075, 0.075]
+            : [0]
+    const count = max(p.shotNo || 0, party.previewCount || 0) + 1
+    party.previewCount = count
+    for (const offset of offsets) {
+      const u = cos(a + offset),
+        v = sin(a + offset),
+        x = p.x + u * 12,
+        y = p.y - 10 + v * 12
+      if (beam) {
+        G.bits.push({
+          local: true,
+          type: 'ray',
+          x,
+          y,
+          u: x + u * 550,
+          v: y + v * 550,
+          l: 0.075,
+          c,
+          element,
+        })
+      } else {
+        G.bits.push({
+          local: true,
+          type: 'tracer',
+          x,
+          y,
+          dx: u * (t >= 3 ? 512 : 425),
+          dy: v * (t >= 3 ? 512 : 425),
+          l: 0.21,
+          c,
+          untilShot: party.duel ? undefined : count,
+        })
+      }
+    }
     fx(shotSound(p.tier, sel))
   }
   // Interpolate between poses. Carry motion across short delivery gaps,

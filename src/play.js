@@ -182,7 +182,7 @@ function spawn(id, x, y, elite = false, small = false, swarm = false) {
     hp *
       multiplier *
       difficulty().hp *
-      (1 + G.friends.length * 0.29) *
+      (1 + G.friends.filter((q) => !q.observer).length * 0.29) *
       (elite ? 2.15 : 1) *
       (small ? 0.44 : 1),
   )
@@ -225,9 +225,9 @@ function spawn(id, x, y, elite = false, small = false, swarm = false) {
   return z
 }
 // Extra arrivals are part of the same quota, even after regular spawns finish.
-function extraHorde(kind, count) {
+function extraHorde(kind, count, ownPaused = false) {
   if (
-    scene !== 'play' ||
+    (scene !== 'play' && !(ownPaused && scene === 'paused' && G.resumeScene === 'play')) ||
     G.won ||
     G.practice ||
     G.cleared >= G.wave ||
@@ -799,6 +799,7 @@ function update(dt) {
     G.gift = G.mission = null
     resetInput()
     G.won = 0.79
+    G.fields = []
     G.danger = []
     G.shots = []
     for (let z of G.zs) burst(z.x, z.y - 10, kinds[z.id][5], 6)
