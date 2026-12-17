@@ -1,4 +1,4 @@
-# Deadshift 8.9.3
+# Deadshift 8.9.4
 
 A pixel-art survival game for keyboard, mouse and touch. Pick one of 29 public characters and fight through six maps. Explore the rooftop with friends, spend trophies on permanent upgrades and reach wave 50 to unlock the toughest mode.
 
@@ -8,6 +8,13 @@ A pixel-art survival game for keyboard, mouse and touch. Pick one of 29 public c
 - **Parties** — Everyone opens the same online game address. In **Parties**, one person creates a named room. Friends find that name, join, and wait for the host to start. Each person uses their own device or browser profile. The downloaded HTML file and GitHub Pages support solo play. Use the running Node game for multiplayer.
 - **Rewards** — Visit **Characters** for new abilities. Walk up to **Inventory**, **Shop** or **Parties** on the rooftop. Press **E** near a door or counter, or tap a sign. Each stand has a different purpose. **Inventory** previews your outfit and lets you equip cosmetics. Trophies stay with you after a loss.
 
+## New in 8.9.4
+
+- When your special finishes, wait 15 seconds. Fight to fill the meter from 0% to 100% before using it again. Dreadlord still uses hold and release.
+- All four survival modes have tougher enemies, faster reinforcements and more elites.
+- Find 35 new items in crates. Each rarity has a new gun skin, pet, kill effect, hat and aura.
+- In the owner panel choose a player, open Gifts and send stars or unlock a character. Gifts arrive on the next sync, including after the player signs back in. Giving Dreadlord never grants an admin role.
+
 ## New in 8.9.3
 
 - Tap **E** or the flame button once for characters priced above 25M. Their specials last 10 seconds, including time between waves. Dreadlord still uses hold and release.
@@ -15,7 +22,7 @@ A pixel-art survival game for keyboard, mouse and touch. Pick one of 29 public c
 ## New in 8.9.2
 
 - Open **Characters → Highest price** to find **Revenant** for 1B trophies and **Aureus** for 2.5B. Grave March sends eight ghost scythes through enemies and steals health. King's Decree pins the horde in gold, then smashes the arena and heals the team.
-- **Dreadlord** is exclusive to the verified owner. Hold E or the flame button to keep Hellgate active, even in Endless. Release to close it. Use Auto start to chain waves while holding E. The owner can recast any survival special immediately.
+- **Dreadlord** is available to the verified owner and players they gift it to. Hold E or the flame button to keep Hellgate active, even in Endless. Release to close it. Use Auto start to chain waves while holding E.
 - Open **Admin → Match → Equip Colossus** to switch to a triple beam. Restore your regular gun from the same button. This lasts for the run. **Spawn zombies → Bosses** offers 1 or 50, limited by available room in the wave.
 - The owner's **Bang** button sends a full-screen text or image for 3.2 seconds with the Vine Boom recording. It respects the sound settings. Dismiss with the X or Escape. **Send all** stays available for normal announcements.
 - Each blue armor bar blocks one hit. Crushers, Wreckers, elites and bosses have armor. Endless starts with 40 enemies, ramps up every six seconds and keeps the same trophy bonuses.
@@ -174,7 +181,7 @@ Keep the current Render service and domain. Ask players to keep their browser da
 1. Keep your existing GitHub repository and Render web service so the web address stays the same. Extract the ZIP, replace the game files in the repository with the new contents and commit them. Include `duel.mjs`, `arena.mjs`, `simulation.mjs`, `storage.mjs`, `migrate.mjs`, `movement.mjs`, `index.html`, `server.mjs`, `service.mjs`, `daily.json`, `realtime.mjs`, `supabase.mjs`, `leaderboard.sql`, `package.json` and `package-lock.json`. Do not upload the ZIP itself, secrets, your database or `node_modules`.
 2. In **Render → your service → Settings**, set the build command to `npm ci --omit=dev` and start command to `node server.mjs`. Use the Node runtime with environment variable `NODE_VERSION` set to `24`. Keep a single instance. The game and live connections use the same port.
 3. In **Environment**, add **DEADSHIFT_ADMIN_CODE** as a private string. Use the owner code you chose, including any leading zeros. Never put it in GitHub. Keep any existing working database settings. The automatic browser save needs no additional environment variables.
-4. Deploy the latest commit. Refresh all players' tabs after deployment. Deploying ends active matches. Reopen the original game address in each player’s original browser. Confirm that the game’s /health page reports version 8.9.3, dedicated true, connected true and autoRestore true.
+4. Deploy the latest commit. Refresh all players' tabs after deployment. Deploying ends active matches. Reopen the original game address in each player’s original browser. Confirm that the game’s /health page reports version 8.9.4, dedicated true, connected true and autoRestore true.
 
 ## Owner controls
 
@@ -267,9 +274,9 @@ GitHub Pages only serves static files. The same repository can power a separate 
 
 ## Checking multiplayer performance
 
-- Everyone should open the same Render address and see **v8.9.3** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
+- Everyone should open the same Render address and see **v8.9.4** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
 - During a match, open **Pause → Settings**. **Live movement** means the separate connection for player positions is working. **Movement via HTTP** means the server is still checking movements using the backup connection. **Standard movement** can appear briefly while connecting or on the browser-only preview.
-- **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"dedicated":true`, `"version":"8.9.3"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
+- **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"dedicated":true`, `"version":"8.9.4"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
 - The Node server runs up to 60 simulation steps per second and targets 30 world updates per second during combat. Movement has its own connection. The server sends changes between regular full updates and skips stale frames if a connection is congested. Internet delays and heavy server load can still affect the timing of hits and movement. The private download page offers a browser preview using the older HTTP relay. Use the Render deployment for server matches.
 
 ## Sound settings
@@ -297,7 +304,7 @@ Use the gear icon in the main lobby or **Pause → Settings** during a run. The 
 - **Normal** pays 1× trophies. Reach wave 20 for **Hard** at 1.3× and wave 50 for **Impossible** at 1.75×. Hard and Impossible also award an extra star every fifth clear. The party host chooses the mode.
 - Clear all zombies to finish a wave. Set up your defenses before pressing **Start wave**. Enable **Auto-start** to run a three-second countdown after each clear. The timer pauses while you place a defense. Every fifth clear also gives you a map choice. Use **Lobby** during a match to return.
 - Watch for optional challenges starting in wave 2. You can collect stars, power up a station, rescue a medic, dash through a gate, lure zombies or take down a marked target. They earn bonus coins and a short boost. Missing one does not cost you the wave.
-- **Special abilities** stay at 0% for 15 seconds after use. Kills, shots and bonuses only count again when the cooldown ends.
+- **Special abilities** stay at 0% for 15 seconds after the effect ends. Kills, shots and bonuses only count again when the cooldown ends.
 - **Late upgrades** cycle through seven patterns, with Star Loom and Meteor Shower at the end of the first cycle. Afterimage sends discs back through a crowd, Fireflies curves toward enemies, Pinball bounces around the arena and Polar Star casts eight freezing rays.
 - **Defenses** — Visit the Shop and open the Defenses stand. Drag any owned defense picture into one of your four slots. Or tap an item and then tap a slot. Already equipped items swap places. There are 40 options. Owning a blueprint unlocks it permanently. Spend run coins to place it in a match.
 - **Training** — Each skill has three levels. Each level adds 4% walking speed, 5% more special charge per kill, 3 more HP after a wave, 8% more defense HP or a 0.15 second shorter dash cooldown, depending on which skill you choose. Your training applies to you in solo and party matches.
@@ -317,7 +324,7 @@ Use the gear icon in the main lobby or **Pause → Settings** during a run. The 
 - **Prismatic** has a 1% chance of Impossible while both Impossible and other rarities remain. Completed rarities drop out of the pool. Once you own all 102 cosmetics, the crate screen shows **Complete**.
 - **Elite auras** are in the shared crate collection. You can also unlock them directly for 9.5M, 18M and 35M trophies. Find them under **Inventory → Auras → Elite auras**.
 
-- **Index** tracks all 102 cosmetics across 23 skins, 23 kill effects, 23 pets, 13 hats and 20 auras. **Inventory** shows your unlocked items and your four defense slots. Choose an unlocked item to equip or remove it. Pets hover nearby and help a little. Every pet deals the same damage at the same speed.
+- **Index** tracks all 137 cosmetics across 30 skins, 30 kill effects, 30 pets, 20 hats and 27 auras. **Inventory** shows your unlocked items and your four defense slots. Choose an unlocked item to equip or remove it. Pets hover nearby and help a little. Every pet deals the same damage at the same speed.
 - The podium button opens the rankings. The three tabs show highest wave reached, total kills and current trophy balance after purchases or owner adjustments. Records and quests are on the same screen. No submission step is needed.
 - On iPad, open the hosted game in Safari and use **Share → Add to Home Screen**. Landscape offers more space. Touch controls also work in portrait.
 

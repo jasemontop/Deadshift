@@ -8553,3 +8553,58 @@ body:has(#hud:not([hidden])) #mailPop {
     transition: none;
   }
 }
+
+#giftDesk .row {
+  width: 100%;
+  flex-wrap: nowrap;
+  gap: 1rem;
+}
+#giftDesk .entry {
+  min-width: 0;
+  flex: 1;
+  width: 0;
+  color: #fff;
+  text-align: left;
+}
+#giftDesk option {
+  background: #201935;
+  color: white;
+}
+#giftDesk button {
+  flex: 0 0 auto;
+}
+#giftDesk strong {
+  color: #ffda65;
+}
+@media (max-width: 650px) {
+  #opsTabs button {
+    flex: 1 0 27%;
+    padding-inline: 0.3rem;
+  }
+  #giftDesk .pixel {
+    font-size: 2.1rem;
+  }
+}
+#ops #giftDesk .row button {
+  flex: 0 0 auto;
+}
+#ops #giftDesk #giveStars {
+  min-width: 10rem;
+}
+#ops #giftPick {
+  font-family: inherit;
+  font-size: 2.5rem;
+  padding: 0.5rem;
+  min-height: 5rem;
+  background: #18142e;
+}
+@media (max-width: 650px) {
+  #ops #giftDesk .row:has(#giftPick) {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  #ops #giftPick {
+    width: 100%;
+    font-size: 2.4rem;
+  }
+}

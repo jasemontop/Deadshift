@@ -228,15 +228,24 @@ function adminPanel() {
   const liveTools = owner
     ? `<section class="controlBlock">${realMatch() && !party?.duel && !G.practice && !p.observer ? '<button class="pixel" id="siegeButton">' + (p.colossus ? 'Restore my gun' : 'Equip Colossus') + '</button>' : ''}<strong>Match coins</strong><small>For this survival run only. Pick a player above.</small><div class="row"><input id="coinValue" type="text" value="500" autocomplete="off" placeholder="Coins" class="pixel entry" aria-label="Match coins"><button class="pixel" id="giveMatch">Give coins</button></div><div class="row" id="coinQuick">${[100, 500, 2500, 10000].map((n) => '<button class="pixel" data-grant="' + n + '">' + fmt(n) + '</button>').join('')}</div></section>`
     : ''
+  const gifts = owner
+    ? `<section class="controlBlock" id="giftDesk">
+    <strong>Send a gift</strong>
+    <small>Choose a username above. Gifts stay on their account, even if they’re offline.</small>
+    <div class="row"><input id="giftCount" class="pixel entry" type="text" inputmode="text" autocomplete="off" placeholder="Stars · 1K" aria-label="Stars to give"><button class="pixel gold" id="giveStars">Give ★</button></div>
+    <div class="row"><select id="giftPick" class="pixel entry" aria-label="Character to give"><option value="">Choose character</option>${heroes.map((h, i) => '<option value="' + i + '">' + h.name + (i === 29 ? ' • Custom' : '') + '</option>').join('')}</select><button class="pixel" id="giveHero">Give character</button></div>
+    <small id="giftHint">The player can equip their gift in Characters.</small>
+    </section>`
+    : ''
   const tabs = owner
-    ? `<div id="opsTabs" class="row">${['Match', 'Trophies', 'Moderation', 'Helpers', 'Accounts'].map((x) => '<button class="pixel" type="button">' + x + '</button>').join('')}</div>`
+    ? `<div id="opsTabs" class="row">${['Match', 'Trophies', 'Gifts', 'Moderation', 'Helpers', 'Accounts'].map((x) => '<button class="pixel" type="button">' + x + '</button>').join('')}</div>`
     : ''
   const state =
     saveStorage === 'device'
       ? 'Browser saves only · Rankings and roles reset on restart.'
       : 'Shared saves connected'
   modal(
-    `<h1>${banner}</h1><div id="ops"><small id="opsInfo">${party?.playing ? 'Your match is still live.' : owner ? state : 'Find a player by name.'}</small>${player}<div class="nameGrid" id="squadPicks" hidden></div><em id="adminResult" role="status">Select a player to get started</em>${tabs}<div id="opsGrid">${liveTools}${server}${tools}${moderation}${roles}</div></div>`,
+    `<h1>${banner}</h1><div id="ops"><small id="opsInfo">${party?.playing ? 'Your match is still live.' : owner ? state : 'Find a player by name.'}</small>${player}<div class="nameGrid" id="squadPicks" hidden></div><em id="adminResult" role="status">Select a player to get started</em>${tabs}<div id="opsGrid">${liveTools}${server}${tools}${gifts}${moderation}${roles}</div></div>`,
     closeControls,
     owner,
   )
@@ -435,8 +444,71 @@ function adminPanel() {
     }
   if (owner) {
     const tabs = [...$('opsTabs').children]
+    const giftPick = $('giftPick'),
+      count = $('giftCount')
+    giftPick.onchange = () => {
+      $('giftHint').textContent =
+        giftPick.value === '29'
+          ? 'Includes Hellgate. Admin controls stay private.'
+          : 'The player can equip their gift in Characters.'
+    }
+    let pendingGift
+    async function sendGift(character) {
+      const target = field.value.trim()
+      if (!isTag(target)) {
+        output.textContent = 'Choose a username first.'
+        field.focus()
+        return
+      }
+      const hero = character ? +giftPick.value : null
+      const amount = character ? 0 : readCash(count.value)
+      if (character && !giftPick.value) {
+        output.textContent = 'Pick a character.'
+        return
+      }
+      if (!character && (!Number.isSafeInteger(amount) || amount < 1)) {
+        output.textContent = 'Enter a whole number of stars, like 500 or 2K.'
+        return
+      }
+      if (
+        !pendingGift ||
+        pendingGift.target !== target ||
+        pendingGift.hero !== hero ||
+        pendingGift.amount !== amount
+      ) {
+        const receipt = Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
+          v.toString(16).padStart(2, '0'),
+        ).join('')
+        pendingGift = { receipt, target, hero, amount }
+      }
+      const turn = ++seq
+      const buttons = [$('giveStars'), $('giveHero')]
+      for (const b of buttons) b.disabled = true
+      list.hidden = box.hidden = true
+      output.textContent = 'Sending…'
+      try {
+        const result = await adminCall(character ? 'giftHero' : 'giftStars', pendingGift)
+        pendingGift = null
+        if (target.toLowerCase() === saved.onlineName.toLowerCase()) publishTotals()
+        if (!output.isConnected || turn !== seq) return
+        if (character) {
+          giftPick.value = ''
+          giftPick.onchange()
+        } else count.value = ''
+        const label = character ? heroes[hero].name : exactCash(amount) + ' ★'
+        output.textContent = result.already
+          ? target + ' already owns ' + label
+          : 'Sent ' + label + ' to ' + target
+      } catch (e) {
+        if (turn === seq) output.textContent = e.message
+      } finally {
+        for (const b of buttons) b.disabled = false
+      }
+    }
+    $('giveStars').onclick = () => sendGift(false)
+    $('giveHero').onclick = () => sendGift(true)
     function switchTools(i) {
-      if (i === 4) return securityPanel()
+      if (i === 5) return securityPanel()
       tabs.forEach((t, j) => t.setAttribute('aria-pressed', i === j))
       Array.from($('opsGrid').children).forEach((item, k) => (item.hidden = (k < 2 ? 0 : k - 1) !== i))
       $('opsGrid').classList.toggle('single', i > 0)

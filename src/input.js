@@ -30,7 +30,7 @@ function holdingGate() {
 function pressGate(key) {
   if (
     sel !== 29 ||
-    !ownerHere ||
+    !owns(29) ||
     party?.duel ||
     p.hp <= 0 ||
     G.won ||

@@ -59,14 +59,23 @@ test('Star training boosts the casting player and stays inactive outside the abi
   assert.equal(far.hp, 100)
   a.shoot(0)
   assert.equal(a.G.shots[0].n, 33)
-  a.p.powerT = 0
+  a.endSpecial(a.p, 0)
   a.shoot(0)
   assert.equal(a.G.shots.at(-1).n, 25)
   a.chargeSpecial(a.p, 100)
   assert.equal(a.p.energy, 0)
-  a.G.total += 15
+  a.tickSpecialClock(a.p, 14999)
+  a.chargeSpecial(a.p, 100)
+  assert.equal(a.p.energy, 0)
+  a.tickSpecialClock(a.p, 15000)
   a.chargeSpecial(a.p, 1)
   assert.equal(a.p.energy, 1)
+  a.chargeSpecial(a.p, 98)
+  a.castSpecial()
+  assert.equal(a.p.powerT, 0)
+  a.chargeSpecial(a.p, 1)
+  a.castSpecial()
+  assert(a.p.powerT > 0)
 })
 test('Seraph finishes with one global strike and Shade slows distant groups', () => {
   for (const id of [20, 22]) {

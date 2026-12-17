@@ -75,3 +75,14 @@ CREATE TABLE IF NOT EXISTS deadshift_private.helper_payments87 (
 CREATE INDEX IF NOT EXISTS helper_payments_time87 ON deadshift_private.helper_payments87(helper,stamp);
 ALTER TABLE deadshift_private.helper_payments87 ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE deadshift_private.helper_payments87 FROM PUBLIC;
+
+CREATE TABLE IF NOT EXISTS deadshift_private.player_gifts94(
+ recipient TEXT NOT NULL,
+ receipt TEXT NOT NULL,
+ stars BIGINT NOT NULL DEFAULT 0 CHECK(stars>=0),
+ hero INTEGER CHECK(hero BETWEEN 0 AND 29),
+ PRIMARY KEY(recipient,receipt),
+ UNIQUE(recipient,hero)
+);
+ALTER TABLE deadshift_private.player_gifts94 ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE deadshift_private.player_gifts94 FROM PUBLIC;

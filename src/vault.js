@@ -24,6 +24,13 @@ const sets = [
   ['Rime', 0, '#54e6ff', '#1a398f', 'Ice veins', 'Crystal break', 'Snow cub'],
   ['Pyre', 0, '#ff4b25', '#80113d', 'Magma flow', 'Volcano', 'Flare imp'],
   ['Seraph', 0, '#ffe46d', '#7251b3', 'Sunlit pearl', 'Daybreak', 'Cherub'],
+  ['Stereo', 0, '#ff9752', '#d73547', 'Heat tape', 'Bass drop', 'Snapper'],
+  ['Orchard', 0, '#a1ff78', '#158864', 'Sugarvine', 'Leaf cyclone', 'Mochi frog'],
+  ['Lagoon', 0, '#53eaff', '#1857ca', 'Tidal glass', 'Riptide', 'Axolotl'],
+  ['Festival', 0, '#ff78cf', '#963bde', 'Cherry dusk', 'Petal blades', 'Kitsune'],
+  ['Thunder', 0, '#ffdf58', '#e56808', 'High voltage', 'Thunderbolt', 'Storm hawk'],
+  ['Eclipse', 0, '#ff354d', '#710c71', 'Blood eclipse', 'Event collapse', 'Ash drake'],
+  ['Zenith', 0, '#87fff4', '#8940fa', 'Aurora engine', 'Starfall', 'Astral lynx'],
 ]
 const slots = ['skin', 'effect', 'pet', 'hat', 'aura']
 function tint(i) {
@@ -31,6 +38,7 @@ function tint(i) {
 }
 /* SIM END */
 function petSprite(i, f = 0) {
+  if (i >= 24) return festivalPet(i - 24, f)
   return sprite('pet' + i + '.' + f, 30, 29, () => {
     let [, cost, c, d] = sets[i - 1],
       l = white
@@ -116,6 +124,15 @@ spectra[20] = ['#fa91ff', '#864cff', '#475cff', '#52fff3', '#f1fffe', '#ffe26a',
 spectra[21] = ['#3684ff', '#46dcff', '#e8ffff', '#7bcaff', '#3778fb']
 spectra[22] = ['#d31125', '#ff5131', '#ffe765', '#ff8922', '#ff3136']
 spectra[23] = ['#fff5a3', '#ffcb56', '#fffdda', '#ffc485', '#d4c6ff']
+spectra.push(
+  ['#ff7042', '#ffd072', '#fff4c4', '#f84665'],
+  ['#54f699', '#dcff70', '#42fbd9', '#269572'],
+  ['#1d64ff', '#2eeaff', '#efffff', '#70b8ff', '#776bff'],
+  ['#fc407a', '#ff96c9', '#ffe6ff', '#ac48ff', '#6735dd'],
+  ['#fe8121', '#ffea4e', '#fff9e5', '#62fbff', '#3365fc'],
+  ['#5c0b65', '#de003a', '#ff585e', '#fff5c9', '#ff1243', '#bd17c7'],
+  ['#ff40c2', '#ff9770', '#fffe75', '#7effa0', '#56fff6', '#559bff', '#a163ff', '#f698ff'],
+)
 function chroma(i, offset = 0, phase = floor(time * 8)) {
   const row = spectra[i]
   return row[(phase + offset + row.length * 99) % row.length]
@@ -178,6 +195,13 @@ function paintWeapon(img, skin) {
               x + abs(5 - y) * 2,
               x * 2 + sin(y) * 4,
               abs(x - 13) + abs(y - 5),
+              x - 2 * y,
+              ((x % 10) - 5) ** 2 / 3 + y,
+              x + 4 * sin(y * 0.8 + x * 0.32),
+              abs((x % 14) - 7) + abs((y % 10) - 5),
+              x + (y % 6 < 3 ? y : -y),
+              3 * sqrt((x - 14) ** 2 + (y - 8) ** 2),
+              x + 4 * sin(x * 0.32 + y * 0.35) - 2 * y,
             ][skin - 8]
             val = chroma(skin, floor(z / (skin === 20 ? 2 : 3)), phase)
             if (skin >= 15 && (x + y + phase * 2) % 7 === 0) val = '#fffdfe'
@@ -194,6 +218,7 @@ function paintWeapon(img, skin) {
 }
 function finisher(x, y, i, t) {
   if (!sets[i - 1]) return
+  if (i >= 24) return festivalFinish(x, y, i - 24, t)
   if (i >= 21) return spiritFinish(x, y, i, t)
   if (i > 7) return rareBurst(x, y, i, t)
   const r = 4 + t * (24 + levels[i - 1] * 9),
@@ -289,7 +314,8 @@ function crate(i, opened = false) {
 const auraFrames = new Map()
 function drawAura(id, x, y, s, t) {
   if (reducedFX && ctx.canvas === cv) return
-  if (!Number.isInteger(id) || id < 1 || id > 20) return
+  if (!Number.isInteger(id) || id < 1 || id > 27) return
+  if (id >= 21) return festivalAura(id - 21, x, y, s, t)
   const frame = floor(t * 15) % 36,
     key = id * 36 + frame
   let art = auraFrames.get(key)
@@ -446,4 +472,360 @@ function drawAura(id, x, y, s, t) {
     auraFrames.set(key, art)
   }
   blit(art, x - 66 * s, y - 81 * s, s)
+}
+
+// Seven animated collections. Build the pixel layers only once per pose.
+function festivalPet(rank, frame) {
+  return sprite('festivalPet' + rank + ':' + frame, 62, 45, () => {
+    const [, , c, d] = sets[23 + rank],
+      light = spectra[24 + rank][2],
+      edge = '#1d1334'
+    const flick = frame * 3
+    for (const side of [-1, 1]) {
+      ctx.save()
+      ctx.scale(side, 1)
+      if (rank === 0) {
+        for (let j = 0; j < 3; j++) line(6, -7 + j * 2, 13 - j, -4 + j * 2, c, 2)
+        const y = -16 + frame * 3
+        line(8, -6, 15, y, d, 3)
+        oval(15, y, 5, 5, d)
+        poly(c, 10, y - 1, 10, y - 8, 15, y - 4, 20, y - 8, 20, y, 15, y + 3)
+        box(11, y - 4, 3, 2, white)
+      } else if (rank === 1) {
+        oval(9, -2, 6, 3, d)
+        oval(11, -3, 4, 2, c)
+        oval(7, -16, 6, 6, c)
+        oval(7, -16, 4, 4, white)
+        oval(7, -15, 2, 3, edge)
+        box(6, -17, 1, 1, white)
+      } else if (rank === 2) {
+        for (let j = 0; j < 3; j++) {
+          const dy = -21 + 7 * j + flick
+          line(8, -11, 18, dy, '#ff6cad', 3)
+          oval(19, dy, 3, 3, '#ffbcf0')
+          box(18, dy - 1, 3, 1, white)
+        }
+      } else if (rank === 3) {
+        for (let j = 0; j < 3; j++) {
+          const y = -26 + 10 * j + flick,
+            u = 19 + j * 2
+          poly(d, 4, -4, u - 6, y + 2, u, y, 19, y + 10, 9, -2)
+          poly(c, 6, -4, u - 6, y + 4, u - 1, y + 2, u - 5, y + 10)
+          poly(white, u - 6, y + 2, u, y, u - 3, y + 6)
+        }
+        poly(c, 2, -15, 11, -27, 13, -10)
+        poly(edge, 6, -14, 10, -22, 11, -13)
+      } else {
+        const wing = rank === 4
+        for (let j = 0; j < (rank === 6 ? 5 : 4); j++) {
+          const x = 29 - j * 3,
+            y = -29 + j * 7 + flick * 2
+          const shade = rank === 6 ? spectra[30][j] : c
+          poly(d, 6, -16, x, y - 3, x - 3, y + 5, 8, -4)
+          poly(shade, 7, -13, x, y - 3, x - 6, y + 4, 9, -8)
+          line(9, -12, x - 4, y, wing ? white : light, 1)
+        }
+        if (rank !== 4) {
+          poly(d, 4, -17, 14, -30, 12, -16, 17, -12, 6, -8)
+          poly(c, 7, -16, 13, -27, 10, -13)
+          line(10, -20, 13, -27, white)
+        }
+      }
+      ctx.restore()
+    }
+    const fur = rank === 5 ? '#311732' : rank === 6 ? '#efffff' : c
+    oval(0, -8, 11, 8, d)
+    oval(0, -10, 11, 7, fur)
+    oval(0, -5, 7, 4, rank === 5 ? d : light)
+    if (rank === 1) {
+      line(-3, -8, 0, -6, d, 1)
+      line(1, -6, 4, -8, d, 1)
+      return
+    }
+    for (const side of [-1, 1]) {
+      const dx = side * 5
+      if (rank < 3) {
+        oval(dx, -10, 2, 3, edge)
+        box(dx - 1, -12, 2, 2, white)
+      } else {
+        ctx.save()
+        ctx.scale(side, 1)
+        poly(edge, 1, -10, 10, -15, 8, -8, 4, -7)
+        line(4, -10, 8, -12, rank === 5 ? '#ff3e47' : rank === 6 ? '#00ffff' : white, 2)
+        ctx.restore()
+      }
+      box(dx - 2, -2, 4, 3, fur)
+    }
+    if (rank === 4) poly('#ff8706', -4, -8, 4, -8, 0, -3)
+    else poly(edge, -2, -7, 2, -7, 0, -5)
+    if (rank === 6) {
+      ring(0, -27 + flick, 9, '#ffee83', 0.32, 2)
+      star(0, -18, 4, '#a73dff')
+    }
+    if (rank === 5) star(0, -15, 3, '#ff313f')
+  })
+}
+
+function festivalHat(rank, x, y, s, t) {
+  const phase = floor(t * 8) % 8
+  const hat = sprite('festivalHat' + rank + ':' + phase, 68, 48, () => {
+    const [, , c, d] = sets[23 + rank],
+      k = round(2 * sin((phase * TAU) / 8))
+    if (rank === 0) {
+      oval(0, -4, 13, 6, d)
+      box(-13, -7, 26, 5, c)
+      box(-12, -1, 25, 3, '#212744')
+      box(-9, -1, 16, 1, '#75faff')
+      for (const side of [-1, 1]) box(side * 14 - 2, -4, 5, 6, c)
+      star(7, -2, 3, white)
+    } else if (rank === 1) {
+      oval(0, -2, 15, 4, d)
+      oval(0, -5, 12, 6, c)
+      line(0, -7, k, -18, d, 2)
+      oval(k - 4, -17, 6, 3, c)
+      oval(k + 5, -19, 6, 3, '#41ed97')
+      for (let j = -1; j <= 1; j++) {
+        star(j * 8, -4, 3, white)
+        box(j * 8, -4, 2, 2, '#ffad1c')
+      }
+    } else {
+      for (const side of [-1, 1]) {
+        ctx.save()
+        ctx.scale(side, 1)
+        if (rank === 2)
+          for (let j = 0; j < 3; j++) {
+            poly(d, 5, -4, 23 - j * 3, -19 + 6 * j + k, 14, -1)
+            line(8, -4, 22 - j * 3, -19 + 6 * j + k, c, 2)
+          }
+        if (rank === 3) {
+          poly(d, 0, 0, 13, -20, 16, -6, 11, 1)
+          poly(white, 0, 0, 12, -18, 14, -7, 10, -1)
+          poly(c, 6, -8, 11, -15, 11, -9)
+          line(4, -4, 11, -7, '#c52259', 2)
+          line(14, -4, 18, -2, c, 2)
+        }
+        if (rank === 4) {
+          poly(d, 3, -2, 24, -24 + k, 20, -12, 27, -14, 15, -2)
+          poly(c, 5, -3, 24, -24 + k, 15, -9, 24, -12, 14, -3)
+          line(6, -4, 18, -16 + k, white, 2)
+          box(10, -5, 6, 6, '#262050')
+          box(12, -4, 3, 4, '#89ffff')
+        }
+        if (rank === 5) {
+          poly('#321139', 5, -1, 9, -12, 19, -14, 27, -30, 26, -11, 14, 0)
+          poly(c, 6, -2, 16, -12, 20, -12, 27, -30, 24, -11, 13, -2)
+          line(9, -5, 22, -12, '#ff9788', 1)
+          for (let j = 0; j < 3; j++) line(16 + j * 3, -10 - j * 3, 17 + j * 3, -7 - j * 3, d, 2)
+        }
+        if (rank === 6) {
+          for (let j = 0; j < 4; j++) {
+            const u = 30 - j * 5,
+              v = -25 + j * 4 + k
+            poly(spectra[30][j + 2], 2, -6, u, v, u - 4, v + 7, 9, -2)
+            line(6, -6, u - 3, v + 2, white, 1)
+          }
+          star(22, -22 - k, 4, white)
+        }
+        ctx.restore()
+      }
+      if (rank !== 3) {
+        oval(0, -3, 12, 4, d)
+        box(-11, -4, 22, 2, c)
+        const h = 8 + rank * 2
+        poly(c, 0, -h - k, 6, -6, 0, 1, -6, -6)
+        poly(white, 0, -h + 4 - k, 3, -6, 0, -3, -3, -6)
+        if (rank === 6) {
+          ring(0, -24 - k, 18, '#ffd67b', 0.23, 2)
+          star(0, -25 - k, 5, white)
+        }
+      }
+    }
+  })
+  if (rank > 2) glow(x, y - 7 * s, 30 * s, sets[23 + rank][2] + '91')
+  stamp(hat, x, y, s)
+}
+
+function festivalAura(rank, x, y, s, t) {
+  const frame = floor(t * 14) % 32,
+    key = 'festivalAura' + rank + ':' + frame
+  let art = auraFrames.get(key)
+  if (!art) {
+    art = make(196, 162, () => {
+      ctx.translate(98, 120)
+      const [, , c, d] = sets[23 + rank],
+        k = (frame * TAU) / 32,
+        w = sin(k * 2),
+        r = 33 + rank * 6
+      glow(0, -28, r + 21, c + '8c')
+      ring(0, 1, r - 4, c + 'bd', 0.22, 2)
+      for (const side of [-1, 1]) {
+        ctx.save()
+        ctx.scale(side, 1)
+        if (rank === 0) {
+          for (let j = 0; j < 8; j++) {
+            const h = 3 + floor(5 + 5 * sin(j * 2 + k * 3))
+            for (let a = 0; a < h; a++)
+              box(13 + 4 * j, -3 - a * 3, 3, 2, a === h - 1 ? white : a > 6 ? '#ffed63' : a > 3 ? c : d)
+          }
+        } else if (rank === 1) {
+          for (let j = 0; j < 11; j++) {
+            const u = (frame / 32 + j / 11) % 1,
+              dx = 25 + 15 * sin(u * 5 + j * 3),
+              dy = -u * 68
+            if (j % 2) {
+              glow(dx, dy, 10, '#eeff70ee')
+              star(dx, dy, 3, white)
+            } else {
+              poly(c, dx - 4, dy + 3, dx, dy - 5, dx + 7, dy - 6, dx + 3, dy + 1)
+              line(dx - 3, dy + 3, dx + 4, dy - 4, d)
+            }
+          }
+        } else if (rank === 2) {
+          for (let j = 0; j < 3; j++) {
+            const h = 34 + 11 * j + 5 * sin(k + j),
+              u = 35 + 7 * j
+            poly(d, 5, 0, u, -14, u + 6, -h + 8, u - 6, -h, u - 10, -h + 9, u - 4, -h + 5, u - 3, -20)
+            poly(c, 10, 1, u + 3, -19, u + 3, -h + 5, u - 2, -h, u, -22)
+            oval(u, -h + 7, 6, 4, white)
+            oval(u - 6, -h + 6, 3, 3, c)
+          }
+        } else if (rank === 3) {
+          for (let j = 0; j < 3; j++) {
+            const u = 32 + j * 14,
+              v = -39 - 20 * sin(k + j * 1.7)
+            glow(u, v, 22, c + 'e0')
+            box(u - 5, v - 10, 11, 4, d)
+            oval(u, v, 7, 9, c)
+            box(u - 3, v - 7, 6, 14, '#ffdfa1')
+            box(u - 4, v + 8, 9, 3, d)
+            line(u, v + 11, u + w * 3, v + 20, c, 2)
+          }
+        } else if (rank === 4) {
+          for (let j = 0; j < 3; j++) {
+            const u = 33 + 13 * j,
+              v = -85 + 10 * j + 6 * w
+            for (const [width, col] of [
+              [5, d],
+              [3, c],
+              [1, white],
+            ]) {
+              const bend = u + round(8 * sin(k * 4 + j))
+              line(u, v, bend - 15, v + 36, col, width)
+              line(bend - 15, v + 36, u + 4, -46 + j * 5, col, width)
+              line(u + 4, -46 + j * 5, 22 + j * 7, 0, col, width)
+            }
+          }
+        } else {
+          // Sweep individual feathers around an eclipse or a moving rainbow.
+          for (let j = 0; j < 7; j++) {
+            const u = 87 - 6 * j,
+              v = -90 + j * 13 + 7 * w
+            const col = rank === 6 ? spectra[30][(j + floor(frame / 4)) % 8] : j % 2 ? c : '#dc2077'
+            poly(
+              rank === 6 ? '#392072' : '#250d35',
+              11,
+              -18,
+              u - 26,
+              v + 4,
+              u,
+              v - 8,
+              u - 7,
+              v + 12,
+              22,
+              -9,
+            )
+            poly(col, 13, -17, u - 20, v + 4, u, v - 8, u - 15, v + 11)
+            line(19, -18, u - 8, v, rank === 6 ? white : '#ff6c83', 2)
+          }
+        }
+        ctx.restore()
+      }
+      if (rank >= 4) {
+        ring(0, -35, r - 4, c, 1, 2)
+        if (rank === 5) {
+          oval(0, -63, 30, 30, '#ff3338')
+          oval(4, -66, 28, 28, '#170e2f')
+          ring(0, -63, 32, '#ff8c34')
+        }
+        for (let j = 0; j < 18; j++) {
+          const a = (j * TAU) / 18 + k,
+            u = cos(a) * r,
+            v = -35 + sin(a) * r
+          star(u, v, j % 3 ? 3 : 6, rank === 6 ? chroma(30, j, floor(frame / 4)) : white)
+        }
+      }
+      for (let j = 0; j < 10; j++) {
+        const u = (frame / 32 + j * 0.7) % 1
+        star((r + 6) * sin(14 * j + u * 2), 7 - (60 + rank * 6) * u, round(3 * sin(Math.PI * u)), white)
+      }
+    })
+    auraFrames.set(key, art)
+  }
+  blit(art, x - 98 * s, y - 120 * s, s)
+}
+
+// Reuse impact frames across the horde, including during multi-kills.
+function festivalFinish(x, y, rank, t) {
+  const frame = clamp(floor(t * 18), 0, 17),
+    key = 'festivalKill' + rank + ':' + frame
+  let art = atlas.get(key)
+  if (!art) {
+    art = make(192, 190, () => {
+      ctx.translate(96, 105)
+      const [, , c, d] = sets[23 + rank],
+        age = frame / 18,
+        k = sqrt(age),
+        r = (34 + rank * 8) * k + 4
+      glow(0, 0, 65, c + 'bf')
+      ring(0, 0, r, c, rank === 2 ? 0.46 : 0.84, 2)
+      if (rank === 0) ring(0, 0, r * 0.72, '#fff6bd', 0.84)
+      if (rank === 4)
+        for (const [col, w] of [
+          [d, 10],
+          [c, 7],
+          [white, 3],
+        ]) {
+          line(18, -99, -9, -43, col, w)
+          line(-9, -43, 13, -53, col, w)
+          line(13, -53, 0, 0, col, w)
+        }
+      if (rank === 5) {
+        const h = round((1 - age) * 36)
+        oval(0, 0, h, h, '#180c2c')
+        ring(0, 0, h, c, 1, 3)
+        ring(0, 0, h + 13, '#fff8bb', 0.27, 2)
+      }
+      for (let j = 0; j < 10 + rank * 2; j++) {
+        const a = (TAU * j) / (10 + rank * 2) + k * (rank === 1 ? 2 : rank === 5 ? -2 : 0.65)
+        const u = r * cos(a),
+          v = r * sin(a) * 0.83
+        const tone = rank === 6 ? chroma(30, j, frame) : j % 2 ? c : d
+        if (rank === 1 || rank === 3) {
+          ctx.save()
+          ctx.translate(u, v)
+          ctx.rotate(a + age * 4)
+          poly(tone, 0, -10, 6, -2, 2, 6, -4, 8, -5, -1)
+          line(0, -5, 0, 6, white)
+          ctx.restore()
+        } else if (rank === 2) {
+          ring(u, v, 3 + (j % 6), c)
+          star(u - 2, v - 2, 2, white)
+        } else {
+          const tail = rank === 6 ? 0.18 : 0.67
+          line(u * tail, v * tail, u, v, tone, j % 2 ? 3 : 5)
+          line(u * tail, v * tail, u, v, white)
+          star(u, v, j % 3 ? 2 : 5, white)
+        }
+      }
+      if (rank === 6) {
+        star(0, 0, round(78 * (1 - age)), white)
+        ring(0, 0, r * 0.7, '#fff299', 1, 2)
+      } else if (rank !== 5) star(0, 0, round(19 * (1 - age)), white)
+    })
+    atlas.set(key, art)
+  }
+  ctx.save()
+  ctx.globalAlpha *= clamp((1 - t) * 2, 0, 1)
+  blit(art, x - 96, y - 105)
+  ctx.restore()
 }

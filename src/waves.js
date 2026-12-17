@@ -88,10 +88,10 @@ function prepareWave() {
   }
   G.inferno = false
   for (const q of [p, ...G.friends])
-    if (q.sovereign && !q.observer) {
+    if (!q.observer && (q.id === 29 || (w === 1 && q.sovereign))) {
       q.energy = 100
     }
-  if (surge) for (let q of [p, ...G.friends]) chargeSpecial(q, 100)
+  if (surge) for (let q of [p, ...G.friends]) if (!q.nextPower) chargeSpecial(q, 100)
   G.title = boss
     ? kinds[G.boss.id][0]
     : surge
@@ -218,16 +218,17 @@ function spawnGroup() {
       id,
       clamp(x, -14, W + 14),
       clamp(y, 17, H + 19),
-      !swarm && (endless ? rand() < min(0.43, 0.058 + 0.019 * w) : w >= 4 && rand() < min(0.17, w * 0.009)),
+      !swarm &&
+        (endless ? rand() < min(0.48, 0.075 + 0.022 * w) : w >= 3 && rand() < min(0.24, 0.02 + w * 0.012)),
       swarm,
       swarm,
     )
   }
   G.spawnT = endless
-    ? max(0.29, 0.57 - w * 0.025)
+    ? max(0.27, 0.51 - w * 0.025)
     : crowd
-      ? rand(1.45, 2.15)
-      : rand(0.95, 1.5) / min(1.6, 1 + w * 0.026)
+      ? rand(1.28, 1.86)
+      : rand(0.84, 1.32) / min(1.6, 1 + w * 0.026)
 }
 function waveEvents(dt) {
   if (G.bits.length > 720) G.bits = G.bits.slice(-570)

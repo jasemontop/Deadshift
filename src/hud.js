@@ -307,7 +307,7 @@ function updateHUD(force = false) {
     false,
     100 * max(0, 1 - p.dashWait / 2.45),
   )
-  const timed = timedSpecial(sel) && p.powerT > 0
+  const timed = sel !== 29 && p.powerT > 0
   state(
     'super',
     timed
@@ -319,12 +319,12 @@ function updateHUD(force = false) {
             ? 'Hold for fire'
             : 'Hold E'
         : coolSeconds()
-          ? 'Special ' + coolSeconds() + 's'
+          ? 'Cooldown ' + coolSeconds() + 's'
           : p.energy >= 100
             ? heroes[sel].power
             : 'Special ' + floor(p.energy) + '%',
     !timed && p.energy >= 100 && !coolSeconds(),
-    timed ? p.powerT * 10 : p.energy,
+    timed ? (100 * p.powerT) / (timedSpecial(sel) ? 10 : castTimeline[sel]) : p.energy,
   )
   let msg = G.won
     ? '<em>WAVE CLEAR!</em>'
@@ -411,7 +411,7 @@ function settleWave() {
   for (let q of [p, ...G.friends]) {
     q.ghost = q.hp <= 0
     if (q.observer) continue
-    if (!q.specialEnd) q.powerT = 0
+    if (!q.specialEnd && q.powerT > 0) endSpecial(q, specialClock())
     q.hp = q.hp > 0 ? min(q.hp + 9 + 3 * (q.skills || drills)[2], q.maxhp) : ceil(q.maxhp * 0.5)
   }
 }

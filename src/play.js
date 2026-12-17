@@ -317,8 +317,7 @@ function hurt(d, q = p) {
   }
   if (q.hp === 0) {
     q.move = false
-    q.specialEnd = 0
-    q.powerT = 0
+    if (q.powerT > 0) endSpecial(q, specialClock())
     if (q === p) {
       G.place = 0
       resetInput()

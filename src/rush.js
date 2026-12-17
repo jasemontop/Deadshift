@@ -9,12 +9,19 @@ const rushPlans = [
   ['Twin streams', 'Two groups are closing in. Watch for a gap.'],
 ]
 function coolSeconds(q = p) {
-  if (q.sovereign) return 0
-  return ceil(max(0, (q.nextPower || 0) - G.total))
+  return q.id === 29 ? 0 : ceil(q.cooldown || 0)
 }
 function chargeSpecial(q, amount) {
-  if (coolSeconds(q) || q.hp <= 0) return
+  if (q.powerT > 0 || coolSeconds(q) || q.hp <= 0) return
   q.energy = min(100, q.energy + amount)
+}
+function endSpecial(q, now) {
+  q.specialEnd = 0
+  q.powerT = 0
+  if (q.id === 29) return
+  q.energy = 0
+  q.cooldown = 15
+  q.coolEnd = now + 15000
 }
 function specialBoost(id) {
   if (id >= 27) return [2.65, 3.25, 6][id - 27]
@@ -39,30 +46,38 @@ function timedSpecial(id) {
 }
 // Read an absolute deadline even when combat is stopped between waves.
 function tickSpecialClock(q, now) {
+  if (q.coolEnd) {
+    q.cooldown = max(0, (q.coolEnd - now) / 1000)
+    if (!q.cooldown) q.coolEnd = 0
+  }
   if (!q.specialEnd) return
   q.powerT = clamp((q.specialEnd - now) / 1000, 0, 10)
   q.powerAge = castTimeline[q.id] * (1 - q.powerT / 10)
-  if (!q.powerT) q.specialEnd = 0
+  if (!q.powerT) {
+    const end = q.specialEnd
+    endSpecial(q, end)
+    q.cooldown = max(0, (q.coolEnd - now) / 1000)
+  }
 }
 function castSpecial() {
-  if (G.won || (timedSpecial(sel) && p.powerT > 0)) return
+  if (G.won || p.powerT > 0) return
   if (coolSeconds()) {
     notice('Cooldown • ' + coolSeconds() + 's')
     return
   }
-  if (p.energy < 100 && !p.sovereign) {
+  if (p.energy < 100 && sel !== 29) {
     notice('Fight to charge ' + heroes[sel].power)
     return
   }
-  p.energy = p.sovereign ? 100 : 0
+  p.energy = sel === 29 ? 100 : 0
   p.pulse = 0
   p.powerAge = 0
   if (timedSpecial(sel)) {
     p.specialEnd = specialClock() + 10000
     p.powerT = 10
   } else p.powerT = castTimeline[sel]
-  // The charge meter stays empty for the entire lockout.
-  p.nextPower = p.sovereign ? G.total : G.total + 15
+  // Stable cast identifier for hit tracking, quests and animation.
+  p.nextPower = G.total + 15
   p.cx = p.x
   p.cy = p.y
   p.trail = []
@@ -127,6 +142,7 @@ function pulseSpecial(dt) {
   if (!p.specialEnd) {
     p.powerAge += dt
     p.powerT -= dt
+    if (p.powerT <= 0) endSpecial(p, specialClock())
   }
   p.pulse -= dt
   let c = heroes[sel].color,

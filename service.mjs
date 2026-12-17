@@ -75,19 +75,21 @@ function selectedHero(input, canUseDemon = false) {
   const id = bound(input, 0, 29)
   return id === 29 && !canUseDemon ? 1 : id
 }
-function progressText(data, sovereign = false) {
+function progressText(data, demon = false) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null
   const copy = {}
-  for (const field of 'sel stage collection belt blueprints gear drills hard impossible waveBest waveRecord high stars kills tutorialDone visitedPlaza best quests trail xp endless autoStart'.split(
+  for (const field of 'sel stage collection belt blueprints gear drills hard impossible waveBest waveRecord high stars giftStars kills tutorialDone visitedPlaza best quests trail xp endless autoStart'.split(
     ' ',
   )) {
     if (Object.hasOwn(data, field)) copy[field] = data[field]
   }
-  if ('sel' in copy) copy.sel = selectedHero(copy.sel, sovereign)
+  if ('sel' in copy) copy.sel = selectedHero(copy.sel, demon)
   if (Array.isArray(copy.collection?.owned))
     copy.collection = {
       ...copy.collection,
-      owned: copy.collection.owned.filter((i) => Number.isInteger(i) && i >= 0 && i < 29),
+      owned: copy.collection.owned.filter(
+        (i) => Number.isInteger(i) && i >= 0 && (i < 29 || (i === 29 && demon)),
+      ),
     }
   if (copy.trail)
     copy.trail = {
@@ -121,14 +123,30 @@ async function profileRequest(db, b, id, now, sq, all) {
     if (n === null) return 0
     return db.scores ? n : Math.min(n, Number.MAX_SAFE_INTEGER)
   }
+  // The gift ledger never overwrites a player's in-flight save. A single
+  // indexed lookup returns permanent unlocks and the lifetime star credit.
+  const heroList = db.scores ? "string_agg(CAST(hero AS TEXT), ',')" : "group_concat(hero, ',')"
+  const giftFields = `(SELECT ${heroList} FROM player_gifts94 WHERE recipient=s.id) AS giftlist,
+    (SELECT COALESCE(SUM(stars),0) FROM player_gifts94 WHERE recipient=s.id) AS giftstars`
+  const gifts = (row) => ({
+    heroes: row.giftlist ? row.giftlist.split(',').map(Number) : [],
+    stars: Number(row.giftstars || 0),
+  })
   const lookup = () =>
     b.op === 'sync'
       ? first(
-          'SELECT s.*,a.revision AS currentrev FROM survivors s JOIN accounts75 a ON a.id=s.id WHERE s.id=?' +
+          'SELECT s.*,a.revision AS currentrev,' +
+            giftFields +
+            ' FROM survivors s JOIN accounts75 a ON a.id=s.id WHERE s.id=?' +
             (db.scores && b.progress ? ' FOR UPDATE OF s,a' : ''),
           id,
         )
-      : first('SELECT * FROM survivors WHERE id=?', id)
+      : first(
+          'SELECT s.*' +
+            (b.op === 'resume' || b.hero === 29 ? ',' + giftFields : '') +
+            ' FROM survivors s WHERE s.id=?',
+          id,
+        )
   const adminSeal = () => digestId('owner/' + id + '/' + db.pin)
   const owner = async (u) => !!(db.pin && u?.handle === 'jasem' && u.seal && u.seal === (await adminSeal()))
   // The role lives on the account. It is never restored from a player's
@@ -178,12 +196,10 @@ async function profileRequest(db, b, id, now, sq, all) {
           ' AS metric FROM survivors s LEFT JOIN accounts75 a ON a.id=s.id ORDER BY metric DESC,s.handle ASC LIMIT 26 OFFSET ?',
         page * 25,
       )
-      const list = rows
-        .slice(0, 25)
-        .map(({ name, metric }) => ({
-          name,
-          [sort]: sort === 'level' ? playerLevel(metric) : Number(metric),
-        }))
+      const list = rows.slice(0, 25).map(({ name, metric }) => ({
+        name,
+        [sort]: sort === 'level' ? playerLevel(metric) : Number(metric),
+      }))
       return { list, more: rows.length > 25, storage: db.storage || 'hosted' }
     }
     const rows = await query(
@@ -379,6 +395,7 @@ async function profileRequest(db, b, id, now, sq, all) {
       admin,
       helper: await helper(u),
       badges: await badgeNames(),
+      gifts: gifts(u),
       progress: JSON.parse(a.progress),
       revision: a.revision,
       stats: { balance: u.balance, kills: u.kills, wave: u.wave, earned: u.earned, spent: u.spent },
@@ -734,11 +751,11 @@ async function profileRequest(db, b, id, now, sq, all) {
         observer: b.observer === true,
         hero: selectedHero(b.hero, true),
         sovereign: !b.observer,
-        skin: bound(b.skin, 0, 23),
-        hat: bound(b.hat, 0, 13),
-        aura: bound(b.aura, 0, 20),
-        pet: bound(b.pet, 0, 23),
-        effect: bound(b.effect, 0, 23),
+        skin: bound(b.skin, 0, 30),
+        hat: bound(b.hat, 0, 20),
+        aura: bound(b.aura, 0, 27),
+        pet: bound(b.pet, 0, 30),
+        effect: bound(b.effect, 0, 30),
       }
       const joined = await db.relay.visit(row, b.runKey, id, player, now)
       return { ...joined, realtime: !!db.realtime }
@@ -766,6 +783,44 @@ async function profileRequest(db, b, id, now, sq, all) {
       target,
     )
     if (!other) return fail('Player not found.')
+    if (b.action === 'giftStars' || b.action === 'giftHero') {
+      if (!isOwner) return fail('Owner only.')
+      if (!/^[a-f0-9]{32}$/.test(b.receipt || '')) return fail('Reopen the gift panel.')
+      const hero = b.action === 'giftHero' ? b.hero : null
+      const stars = b.action === 'giftStars' ? b.amount : 0
+      if (b.action === 'giftHero' && (!Number.isInteger(hero) || hero < 0 || hero > 29))
+        return fail('Choose a character.')
+      if (b.action === 'giftStars' && (!Number.isSafeInteger(stars) || stars < 1))
+        return fail('Enter a positive whole number of stars.')
+      const account = await first('SELECT progress FROM accounts75 WHERE id=?', other.id)
+      if (!account) return fail('That player needs to create an account first.')
+      const progress = JSON.parse(account.progress)
+      if (
+        hero !== null &&
+        (hero < 3 || (hero === 29 && target === 'jasem') || progress.collection?.owned?.includes(hero))
+      )
+        return { already: true }
+      const added = await first(
+        'INSERT INTO player_gifts94(recipient,receipt,stars,hero) SELECT ?,?,?,? WHERE (SELECT COALESCE(SUM(stars),0) FROM player_gifts94 WHERE recipient=?)<=? ON CONFLICT DO NOTHING RETURNING receipt',
+        other.id,
+        b.receipt,
+        stars,
+        hero,
+        other.id,
+        Number.MAX_SAFE_INTEGER - stars,
+      )
+      if (!added) {
+        const old = await first(
+          'SELECT stars,hero FROM player_gifts94 WHERE recipient=? AND receipt=?',
+          other.id,
+          b.receipt,
+        )
+        if (!old && hero !== null) return { already: true }
+        if (!old || Number(old.stars) !== stars || old.hero !== hero)
+          return fail('Check the gift amount or reopen Gifts.')
+      }
+      return { ok: true, stars, hero }
+    }
     if (b.action === 'grantHelper' || b.action === 'revokeHelper') {
       if (target === 'jasem') return fail('The owner role is permanent.')
       const grant = b.action === 'grantHelper'
@@ -892,7 +947,7 @@ async function profileRequest(db, b, id, now, sq, all) {
     if (!b.progress && Number.isInteger(b.revision) && b.revision !== u.currentrev)
       return { conflict: true }
     if (b.progress) {
-      const body = progressText(b.progress, await owner(u))
+      const body = progressText(b.progress, (await owner(u)) || gifts(u).heroes.includes(29))
       if (!body) return fail('Save too large.')
       const updated = await first(
         'UPDATE accounts75 SET progress=?,revision=revision+1 WHERE id=? AND revision=? RETURNING revision',
@@ -941,7 +996,11 @@ async function profileRequest(db, b, id, now, sq, all) {
     const badges = recentLevels.get(scope)
     if (b.showLevels) {
       if (badges.size > 500) for (const [name, rec] of badges) if (rec.expires < now) badges.delete(name)
-      badges.set(u.name, { level: bound(b.level, 1, Number.MAX_SAFE_INTEGER), expires: now + 15000 })
+      badges.set(u.name, {
+        demon: gifts(u).heroes.includes(29),
+        level: bound(b.level, 1, Number.MAX_SAFE_INTEGER),
+        expires: now + 15000,
+      })
     }
     const playing = b.playing ? 1 : 0
     const place = playing
@@ -976,6 +1035,7 @@ async function profileRequest(db, b, id, now, sq, all) {
     return {
       name: u.name,
       revision,
+      gifts: gifts(u),
       ...(await staffInfo(u)),
       storage: db.storage || 'hosted',
       mail: b.inbox === true ? !!newest : undefined,
@@ -999,7 +1059,7 @@ async function profileRequest(db, b, id, now, sq, all) {
       visit: db.relay?.visitRequest(id, now),
     }
   }
-  return { verified: u.name, sovereign: await owner(u) }
+  return { verified: u.name, sovereign: await owner(u), demon: gifts(u).heroes.includes(29) }
 }
 
 export async function handle(db, b, link = null) {
@@ -1118,13 +1178,16 @@ export async function handle(db, b, link = null) {
       bound(b.y * 100, 20700, bottom * 100) / 100,
       b.dir === -1 ? -1 : 1,
       b.run ? 1 : 0,
-      selectedHero(b.hero, person.name === 'jasem'),
-      bound(b.skin, 0, 23),
-      bound(b.hat, 0, 13),
-      bound(b.pet, 0, 23),
+      selectedHero(
+        b.hero,
+        person.name === 'jasem' || recentLevels.get(db.sessions || db)?.get(person.name)?.demon,
+      ),
+      bound(b.skin, 0, 30),
+      bound(b.hat, 0, 20),
+      bound(b.pet, 0, 30),
       bound(b.vx, -430, 430),
       bound(b.vy, -430, 430),
-      bound(b.aura, 0, 20),
+      bound(b.aura, 0, 27),
       bound(b.dashLeft, 0, 170),
     ])
     const self = {
@@ -1177,7 +1240,8 @@ export async function handle(db, b, link = null) {
     }
   }
   let name = '',
-    sovereign = false
+    sovereign = false,
+    demon = false
   if (!['push', 'pull', 'move', 'leave', 'lobby', 'chat', 'list', 'launch', 'invite'].includes(b.op)) {
     // Commit a new identity and its session together. Inventory and spending
     // are also a unit on PostgreSQL, even if the web process is interrupted.
@@ -1194,14 +1258,15 @@ export async function handle(db, b, link = null) {
     if (!result.verified) return result
     name = result.verified
     sovereign = result.sovereign
+    demon = result.demon
   }
   let room = String(b.room || '').toUpperCase(),
-    hero = selectedHero(b.hero, sovereign),
-    skin = bound(b.skin, 0, 23),
-    pet = bound(b.pet, 0, 23)
-  skin += 100 * bound(b.hat, 0, 13) + 10000 * bound(b.aura, 0, 20)
+    hero = selectedHero(b.hero, sovereign || demon),
+    skin = bound(b.skin, 0, 30),
+    pet = bound(b.pet, 0, 30)
+  skin += 100 * bound(b.hat, 0, 20) + 10000 * bound(b.aura, 0, 27)
   const pass = String(b.password || '').slice(0, 48),
-    effect = bound(b.effect, 0, 23)
+    effect = bound(b.effect, 0, 30)
   if (b.op === 'list') {
     let list = await all(
       "SELECT r.code,r.title,r.stage,(r.secret!='') AS locked,m.name AS host,(SELECT count(*) FROM members u WHERE u.room=r.code AND u.ts>?) AS size FROM rooms r JOIN members m ON m.room=r.code AND m.slot=0 WHERE r.mode='lobby' AND r.ts>? ORDER BY r.ts DESC LIMIT 40",
@@ -1528,7 +1593,14 @@ export async function handle(db, b, link = null) {
         : await sq(sql, crown.user, 'jasem').first()
       crown.sovereign = !!row?.seal && row.seal === (await digestId('owner/' + crown.user + '/' + db.pin))
     }
-    for (const q of players) q.hero = selectedHero(q.hero, q.sovereign)
+    for (const q of players) {
+      if (q.hero !== 29) continue
+      const sql = 'SELECT hero FROM player_gifts94 WHERE recipient=? AND hero=29'
+      q.demon =
+        !!q.sovereign ||
+        !!(db.scores ? (await db.scores.query(sql, [q.user]))[0] : await sq(sql, q.user).first())
+      q.hero = selectedHero(q.hero, q.demon)
+    }
     db.relay?.launch(room, id, players.map(unpack), now, options)
     return { dedicated: !!options, players: players.map(({ user, ...q }) => unpack(q)) }
   }

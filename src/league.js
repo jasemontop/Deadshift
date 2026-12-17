@@ -53,7 +53,7 @@ async function callServer(op, data = {}) {
 function showOwner(active, helper = false) {
   if ((helperHere || ownerHere) && !helper && !active && !$('veil').hidden && $('ops')) closeControls()
   ownerHere = !!active
-  if (!ownerHere && sel === 29 && accountReady) {
+  if (!owns(29) && sel === 29 && accountReady) {
     sel = saved.sel = 1
     pageIndex = 0
   }
@@ -164,9 +164,37 @@ function recoverPlayer(data, next) {
   $('username').value = name
   identify(next, data.exists ? 'login' : 'restore', true)
 }
+// Store the acknowledged total in the same save as the spendable balance.
+function receiveGifts(data) {
+  const gifts = data.gifts
+  if (!gifts) return false
+  const notices = []
+  const delta = gifts.stars - (saved.giftStars || 0)
+  if (delta > 0) {
+    saved.stars = (saved.stars || 0) + delta
+    saved.giftStars = gifts.stars
+    notices.push('+' + exactCash(delta) + ' stars')
+  }
+  demonGift = gifts.heroes.includes(29)
+  for (const id of gifts.heroes) {
+    if (!heroes[id] || account().owned.includes(id)) continue
+    account().owned.push(id)
+    notices.push(heroes[id].name + ' unlocked')
+  }
+  if (!notices.length) return false
+  save()
+  addAlert('Gift from jasem', notices.join(' · '), true)
+  if (realMatch()) notice('Gift • ' + notices.join(' · '))
+  if (scene === 'home') {
+    showBalance()
+    if ($('starBalance') && !$('veil').hidden) trainingPage(true, backAction || closeModal)
+    if ($('rewardGrid') && $('heroFilter') && !$('veil').hidden) survivorShop()
+  }
+  return true
+}
 function progressData() {
   const out = {}
-  for (const k of 'sel stage collection belt blueprints gear drills hard impossible waveBest waveRecord high stars kills tutorialDone visitedPlaza best quests trail xp endless autoStart'.split(
+  for (const k of 'sel stage collection belt blueprints gear drills hard impossible waveBest waveRecord high stars giftStars kills tutorialDone visitedPlaza best quests trail xp endless autoStart'.split(
     ' ',
   ))
     if (saved[k] !== undefined) out[k] = saved[k]
@@ -459,6 +487,7 @@ async function resumeAccount(next = enterTown, fresh = false) {
         localStorage.removeItem(closedSave(saved.name))
       } catch {}
     accountReady = true
+    receiveGifts(data)
     syncBadges(data)
     watchAlerts(data)
     showOwner(data.admin, data.helper)
@@ -626,6 +655,7 @@ function publishTotals() {
         savePending = false
         saveStorage = data.storage || saveStorage
         syncBadges(data)
+        if (receiveGifts(data)) pendingSync = true
         refreshPeople(data.roster)
         if (typeof data.mail === 'boolean') {
           $('board').classList.toggle('unread', data.mail)

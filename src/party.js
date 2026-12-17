@@ -680,6 +680,7 @@ function runSkills() {
 function setupPlayers() {
   Object.assign(p, {
     name: saved.name,
+    demon: sel === 29 && owns(29) && !party?.duel,
     sovereign: ownerHere && saved.name === 'jasem' && !party?.duel,
     slot: party?.slot || 0,
     id: sel,
@@ -708,6 +709,7 @@ function setupPlayers() {
       G.friends.push({
         ...p,
         ...q,
+        demon: q.hero === 29 && q.demon === true,
         sovereign: q.sovereign === true,
         id: q.hero,
         damage: 1 + heroes[q.hero].bonus / 100,
@@ -887,7 +889,7 @@ function unpackFoe([uid, x, y, b, s, maxhp, hp = maxhp, warp]) {
   }
 }
 const personFields =
-  'name slot id skin hat aura pet effect human ghost observer colossus hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
+  'name slot id skin hat aura pet effect human ghost observer colossus hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge cooldown nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
     ' ',
   )
 function pickFields(obj, fields) {

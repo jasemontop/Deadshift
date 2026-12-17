@@ -302,7 +302,9 @@ saved.collection ??= {
   effect: 0,
   pet: 0,
 }
-const owns = (id) => (id === 29 ? ownerHere && saved.name === 'jasem' : account().owned.includes(id))
+let demonGift = false
+const owns = (id) =>
+  id === 29 ? demonGift || (ownerHere && saved.name === 'jasem') : account().owned.includes(id)
 function showRoster() {
   let ids = [0, 1, 2].map((n) => pageIndex * 3 + n).filter((id) => heroes[id] && (id !== 29 || owns(id)))
   html(

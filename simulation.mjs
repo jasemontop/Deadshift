@@ -387,6 +387,13 @@ const sets = [
   ['Rime', 0, '#54e6ff', '#1a398f', 'Ice veins', 'Crystal break', 'Snow cub'],
   ['Pyre', 0, '#ff4b25', '#80113d', 'Magma flow', 'Volcano', 'Flare imp'],
   ['Seraph', 0, '#ffe46d', '#7251b3', 'Sunlit pearl', 'Daybreak', 'Cherub'],
+  ['Stereo', 0, '#ff9752', '#d73547', 'Heat tape', 'Bass drop', 'Snapper'],
+  ['Orchard', 0, '#a1ff78', '#158864', 'Sugarvine', 'Leaf cyclone', 'Mochi frog'],
+  ['Lagoon', 0, '#53eaff', '#1857ca', 'Tidal glass', 'Riptide', 'Axolotl'],
+  ['Festival', 0, '#ff78cf', '#963bde', 'Cherry dusk', 'Petal blades', 'Kitsune'],
+  ['Thunder', 0, '#ffdf58', '#e56808', 'High voltage', 'Thunderbolt', 'Storm hawk'],
+  ['Eclipse', 0, '#ff354d', '#710c71', 'Blood eclipse', 'Event collapse', 'Ash drake'],
+  ['Zenith', 0, '#87fff4', '#8940fa', 'Aurora engine', 'Starfall', 'Astral lynx'],
 ]
 const slots = ['skin', 'effect', 'pet', 'hat', 'aura']
 function tint(i) {
@@ -892,10 +899,14 @@ function luxPulse(d) {
 // Holding is sampled every tick. A release, an interrupted connection or a
 // new run can't leave the caster with an autonomous damage effect.
 function channelGate(held) {
-  if (sel !== 29 || !p.sovereign || p.observer) return
+  if (sel !== 29 || !p.demon || p.observer) return
   if (!held || p.hp <= 0 || G.won) {
-    p.powerT = 0
-    G.inferno = false
+    if (p.powerT > 0) {
+      p.powerT = 0
+      // Another gifted Dreadlord may still be holding the gate open.
+      G.inferno =
+        !marathon() && [G.host || p, ...G.friends].some((q) => q.demon && q.hp > 0 && q.powerT > 0)
+    }
     return
   }
   if (!(p.powerT > 0)) castSpecial()
@@ -903,7 +914,7 @@ function channelGate(held) {
 }
 function beginRoyal() {
   p.judged = false
-  if (sel === 29 && p.sovereign && !marathon()) {
+  if (sel === 29 && p.demon && !marathon()) {
     G.inferno = true
     G.spawnT = min(G.spawnT, 0.16)
   }
@@ -925,7 +936,7 @@ function royalPulse(d) {
   const t = p.powerAge
   p.pulse = 0.11
   if (sel === 29) {
-    if (!p.sovereign) return
+    if (!p.demon) return
     // Keep consuming the real quest, XP and wave budget, including splitters.
     for (const q of [G.host || p, ...G.friends]) if (q.hp > 0 && !q.observer) q.inv = max(0.28, q.inv)
     for (const s of G.shots) if (s.enemy) s.life = 0
@@ -1126,10 +1137,10 @@ function prepareWave() {
   }
   G.inferno = false
   for (const q of [p, ...G.friends])
-    if (q.sovereign && !q.observer) {
+    if (!q.observer && (q.id === 29 || (w === 1 && q.sovereign))) {
       q.energy = 100
     }
-  if (surge) for (let q of [p, ...G.friends]) chargeSpecial(q, 100)
+  if (surge) for (let q of [p, ...G.friends]) if (!q.nextPower) chargeSpecial(q, 100)
   G.title = boss
     ? kinds[G.boss.id][0]
     : surge
@@ -1256,16 +1267,17 @@ function spawnGroup() {
       id,
       clamp(x, -14, W + 14),
       clamp(y, 17, H + 19),
-      !swarm && (endless ? rand() < min(0.43, 0.058 + 0.019 * w) : w >= 4 && rand() < min(0.17, w * 0.009)),
+      !swarm &&
+        (endless ? rand() < min(0.48, 0.075 + 0.022 * w) : w >= 3 && rand() < min(0.24, 0.02 + w * 0.012)),
       swarm,
       swarm,
     )
   }
   G.spawnT = endless
-    ? max(0.29, 0.57 - w * 0.025)
+    ? max(0.27, 0.51 - w * 0.025)
     : crowd
-      ? rand(1.45, 2.15)
-      : rand(0.95, 1.5) / min(1.6, 1 + w * 0.026)
+      ? rand(1.28, 1.86)
+      : rand(0.84, 1.32) / min(1.6, 1 + w * 0.026)
 }
 function waveEvents(dt) {
   if (G.bits.length > 720) G.bits = G.bits.slice(-570)
@@ -1301,12 +1313,19 @@ const rushPlans = [
   ['Twin streams', 'Two groups are closing in. Watch for a gap.'],
 ]
 function coolSeconds(q = p) {
-  if (q.sovereign) return 0
-  return ceil(max(0, (q.nextPower || 0) - G.total))
+  return q.id === 29 ? 0 : ceil(q.cooldown || 0)
 }
 function chargeSpecial(q, amount) {
-  if (coolSeconds(q) || q.hp <= 0) return
+  if (q.powerT > 0 || coolSeconds(q) || q.hp <= 0) return
   q.energy = min(100, q.energy + amount)
+}
+function endSpecial(q, now) {
+  q.specialEnd = 0
+  q.powerT = 0
+  if (q.id === 29) return
+  q.energy = 0
+  q.cooldown = 15
+  q.coolEnd = now + 15000
 }
 function specialBoost(id) {
   if (id >= 27) return [2.65, 3.25, 6][id - 27]
@@ -1331,30 +1350,38 @@ function timedSpecial(id) {
 }
 // Read an absolute deadline even when combat is stopped between waves.
 function tickSpecialClock(q, now) {
+  if (q.coolEnd) {
+    q.cooldown = max(0, (q.coolEnd - now) / 1000)
+    if (!q.cooldown) q.coolEnd = 0
+  }
   if (!q.specialEnd) return
   q.powerT = clamp((q.specialEnd - now) / 1000, 0, 10)
   q.powerAge = castTimeline[q.id] * (1 - q.powerT / 10)
-  if (!q.powerT) q.specialEnd = 0
+  if (!q.powerT) {
+    const end = q.specialEnd
+    endSpecial(q, end)
+    q.cooldown = max(0, (q.coolEnd - now) / 1000)
+  }
 }
 function castSpecial() {
-  if (G.won || (timedSpecial(sel) && p.powerT > 0)) return
+  if (G.won || p.powerT > 0) return
   if (coolSeconds()) {
     notice('Cooldown • ' + coolSeconds() + 's')
     return
   }
-  if (p.energy < 100 && !p.sovereign) {
+  if (p.energy < 100 && sel !== 29) {
     notice('Fight to charge ' + heroes[sel].power)
     return
   }
-  p.energy = p.sovereign ? 100 : 0
+  p.energy = sel === 29 ? 100 : 0
   p.pulse = 0
   p.powerAge = 0
   if (timedSpecial(sel)) {
     p.specialEnd = specialClock() + 10000
     p.powerT = 10
   } else p.powerT = castTimeline[sel]
-  // The charge meter stays empty for the entire lockout.
-  p.nextPower = p.sovereign ? G.total : G.total + 15
+  // Stable cast identifier for hit tracking, quests and animation.
+  p.nextPower = G.total + 15
   p.cx = p.x
   p.cy = p.y
   p.trail = []
@@ -1419,6 +1446,7 @@ function pulseSpecial(dt) {
   if (!p.specialEnd) {
     p.powerAge += dt
     p.powerT -= dt
+    if (p.powerT <= 0) endSpecial(p, specialClock())
   }
   p.pulse -= dt
   let c = heroes[sel].color,
@@ -3045,8 +3073,7 @@ function hurt(d, q = p) {
   }
   if (q.hp === 0) {
     q.move = false
-    q.specialEnd = 0
-    q.powerT = 0
+    if (q.powerT > 0) endSpecial(q, specialClock())
     if (q === p) {
       G.place = 0
       resetInput()
@@ -3559,7 +3586,7 @@ function settleWave() {
   for (let q of [p, ...G.friends]) {
     q.ghost = q.hp <= 0
     if (q.observer) continue
-    if (!q.specialEnd) q.powerT = 0
+    if (!q.specialEnd && q.powerT > 0) endSpecial(q, specialClock())
     q.hp = q.hp > 0 ? min(q.hp + 9 + 3 * (q.skills || drills)[2], q.maxhp) : ceil(q.maxhp * 0.5)
   }
 }
@@ -3567,10 +3594,10 @@ function settleWave() {
 // src/modes.js
 
 const modes = [
-  { name: 'Normal', wave: 0, hp: 1, count: 1, speed: 1, pay: 1, hit: 1 },
-  { name: 'Hard', wave: 20, hp: 1.42, count: 1.27, speed: 1.16, pay: 1.3, hit: 1.16 },
-  { name: 'Impossible', wave: 50, hp: 1.88, count: 1.68, speed: 1.34, pay: 1.75, hit: 1.33 },
-  { name: 'Endless', wave: 0, hp: 2.05, count: 1, speed: 1.38, pay: 1, hit: 1.65 },
+  { name: 'Normal', wave: 0, hp: 1.17, count: 1, speed: 1.07, pay: 1, hit: 1.12 },
+  { name: 'Hard', wave: 20, hp: 1.7, count: 1.33, speed: 1.25, pay: 1.3, hit: 1.32 },
+  { name: 'Impossible', wave: 50, hp: 2.3, count: 1.78, speed: 1.45, pay: 1.75, hit: 1.56 },
+  { name: 'Endless', wave: 0, hp: 2.5, count: 1, speed: 1.48, pay: 1, hit: 1.86 },
 ]
 const difficulty = () => modes[Number(hard)] || modes[0]
 function gainScore(points) {
@@ -3708,7 +3735,7 @@ function unpackFoe([uid, x, y, b, s, maxhp, hp = maxhp, warp]) {
   }
 }
 const personFields =
-  'name slot id skin hat aura pet effect human ghost observer colossus hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
+  'name slot id skin hat aura pet effect human ghost observer colossus hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge cooldown nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
     ' ',
   )
 function pickFields(obj, fields) {
@@ -3938,14 +3965,15 @@ function jobText(m) {
 
   function makePlayer(row) {
     const sovereign = row.sovereign === true && row.name === 'jasem' && !row.observer
-    const id = row.hero === 29 && !sovereign && !row.observer ? 1 : row.hero,
+    const id = row.hero === 29 && !sovereign && !row.demon && !row.observer ? 1 : row.hero,
       bonus = heroes[id].bonus,
       hp = 100 + bonus
     return {
       ...initialPlayer(),
       name: row.name,
       sovereign,
-      energy: sovereign ? 100 : 0,
+      demon: id === 29 && !row.observer,
+      energy: sovereign || id === 29 ? 100 : 0,
       slot: row.slot,
       id,
       human: true,

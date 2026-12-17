@@ -1,9 +1,9 @@
 /* SIM START */
 const modes = [
-  { name: 'Normal', wave: 0, hp: 1, count: 1, speed: 1, pay: 1, hit: 1 },
-  { name: 'Hard', wave: 20, hp: 1.42, count: 1.27, speed: 1.16, pay: 1.3, hit: 1.16 },
-  { name: 'Impossible', wave: 50, hp: 1.88, count: 1.68, speed: 1.34, pay: 1.75, hit: 1.33 },
-  { name: 'Endless', wave: 0, hp: 2.05, count: 1, speed: 1.38, pay: 1, hit: 1.65 },
+  { name: 'Normal', wave: 0, hp: 1.17, count: 1, speed: 1.07, pay: 1, hit: 1.12 },
+  { name: 'Hard', wave: 20, hp: 1.7, count: 1.33, speed: 1.25, pay: 1.3, hit: 1.32 },
+  { name: 'Impossible', wave: 50, hp: 2.3, count: 1.78, speed: 1.45, pay: 1.75, hit: 1.56 },
+  { name: 'Endless', wave: 0, hp: 2.5, count: 1, speed: 1.48, pay: 1, hit: 1.86 },
 ]
 const difficulty = () => modes[Number(hard)] || modes[0]
 function gainScore(points) {

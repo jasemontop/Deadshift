@@ -3,10 +3,14 @@
 // Holding is sampled every tick. A release, an interrupted connection or a
 // new run can't leave the caster with an autonomous damage effect.
 function channelGate(held) {
-  if (sel !== 29 || !p.sovereign || p.observer) return
+  if (sel !== 29 || !p.demon || p.observer) return
   if (!held || p.hp <= 0 || G.won) {
-    p.powerT = 0
-    G.inferno = false
+    if (p.powerT > 0) {
+      p.powerT = 0
+      // Another gifted Dreadlord may still be holding the gate open.
+      G.inferno =
+        !marathon() && [G.host || p, ...G.friends].some((q) => q.demon && q.hp > 0 && q.powerT > 0)
+    }
     return
   }
   if (!(p.powerT > 0)) castSpecial()
@@ -14,7 +18,7 @@ function channelGate(held) {
 }
 function beginRoyal() {
   p.judged = false
-  if (sel === 29 && p.sovereign && !marathon()) {
+  if (sel === 29 && p.demon && !marathon()) {
     G.inferno = true
     G.spawnT = min(G.spawnT, 0.16)
   }
@@ -36,7 +40,7 @@ function royalPulse(d) {
   const t = p.powerAge
   p.pulse = 0.11
   if (sel === 29) {
-    if (!p.sovereign) return
+    if (!p.demon) return
     // Keep consuming the real quest, XP and wave budget, including splitters.
     for (const q of [G.host || p, ...G.friends]) if (q.hp > 0 && !q.observer) q.inv = max(0.28, q.inv)
     for (const s of G.shots) if (s.enemy) s.life = 0

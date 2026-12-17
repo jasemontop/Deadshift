@@ -10,7 +10,8 @@ const source = ['vault', 'collection']
 
 function setup(balance = 0, found = []) {
   const inventory = { earned: balance, balance, spent: 0, found }
-  const sandbox = {readCash,
+  const sandbox = {
+    readCash,
     account: () => inventory,
     save: () => {},
     spendTrophies: (cost) => {
@@ -64,7 +65,13 @@ test('All tiers share all five categories and each tier improves the chance of r
   const g = setup()
   let prev
   const keys = g.crateCatalog.map((item) => item.key).sort()
-  assert.equal(keys.length, 102)
+  assert.equal(keys.length, 137)
+  const extra = g.crateCatalog.filter((q) => q.id > [23, 23, 23, 13, 20][q.cat])
+  for (let tier = 0; tier < 7; tier++) {
+    const items = extra.filter((q) => q.rarity === tier)
+    assert.equal(items.length, 5)
+    assert.equal(new Set(items.map((q) => q.cat)).size, 5)
+  }
   assert.ok(keys.includes('aura17'))
   assert.equal(g.cratePool(0).chances[6], 0.01)
   assert.equal(new Set(g.crateCatalog.map((item) => item.cat)).size, 5)
@@ -86,7 +93,7 @@ test('All tiers share all five categories and each tier improves the chance of r
 })
 
 test('Completed rarities leave the pool and completing the catalog stops all openings', () => {
-  const g = setup(102 * 4500000)
+  const g = setup(137 * 4500000)
   for (let n = 0; n < g.crateCatalog.length; n++) {
     const { groups, chances } = g.cratePool(n % 7)
     assert.ok(Math.abs(chances.reduce((a, b) => a + b) - 100) < 1e-8)

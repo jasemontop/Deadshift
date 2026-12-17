@@ -91,3 +91,12 @@ CREATE TRIGGER IF NOT EXISTS credit_helper_payment87 AFTER INSERT ON helper_paym
 BEGIN
  UPDATE survivors SET balance=balance+NEW.amount WHERE id=NEW.recipient;
 END;
+
+CREATE TABLE IF NOT EXISTS player_gifts94(
+ recipient TEXT NOT NULL,
+ receipt TEXT NOT NULL,
+ stars INTEGER NOT NULL DEFAULT 0 CHECK(stars>=0),
+ hero INTEGER CHECK(hero BETWEEN 0 AND 29),
+ PRIMARY KEY(recipient,receipt),
+ UNIQUE(recipient,hero)
+);

@@ -16,6 +16,13 @@ const hatList = [
   'Icicle diadem',
   'Lava horns',
   'Feather crown',
+  'DJ visor',
+  'Bloom bonnet',
+  'Tide fins',
+  'Festival mask',
+  'Volt helm',
+  'Abyss horns',
+  'Celestial diadem',
 ]
 const levels = [1, 2, 2, 3, 4, 5, 6, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 4, 5, 6]
 const hatLevels = [0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 4, 5, 6]
@@ -40,7 +47,16 @@ const auraNames = [
   'Polar lights',
   'Molten orbit',
   'Six wings',
+  'Sound check',
+  'Firefly grove',
+  'Blue current',
+  'Lantern parade',
+  'Tempest',
+  'Crimson eclipse',
+  'Prism seraph',
 ]
+levels.push(0, 1, 2, 3, 4, 5, 6)
+hatLevels.push(0, 1, 2, 3, 4, 5, 6)
 const prestige = [9500000, 18000000, 35000000]
 const items6 = slots.flatMap((slot, cat) =>
   Array.from(
@@ -51,7 +67,14 @@ const items6 = slots.flatMap((slot, cat) =>
       id: j + 1,
       key: slot + (j + 1),
       name: cat === 4 ? auraNames[j] : cat === 3 ? hatList[j] : sets[j][cat + 4],
-      rarity: cat === 4 ? (j >= 17 ? j - 13 : min(6, floor(j / 2))) : (cat === 3 ? hatLevels : levels)[j],
+      rarity:
+        cat === 4
+          ? j >= 20
+            ? j - 20
+            : j >= 17
+              ? j - 13
+              : min(6, floor(j / 2))
+          : (cat === 3 ? hatLevels : levels)[j],
       directPrice: cat === 4 ? prestige[j - 14] : 0,
     }),
   ),
@@ -268,13 +291,14 @@ function drawSample(item, canvas, t) {
   if (cat === 1) {
     ctx.save()
     ctx.translate(45, 35)
-    ctx.scale(0.76, 0.76)
+    const k = id >= 24 ? 0.56 : 0.76
+    ctx.scale(k, k)
     finisher(0, 0, id, 0.16 + ((t * 0.8) % 0.57))
     ctx.restore()
   }
-  if (cat === 2) paintPet(id, 45, 52, 1.88, t)
-  if (cat === 3) drawHat(id, 45, 105, 2, t)
-  if (cat === 4) drawAura(id, 45, 53, 0.88, t)
+  if (cat === 2) paintPet(id, 45, 54, id >= 24 ? 1.33 : 1.88, t)
+  if (cat === 3) drawHat(id, 45, id >= 14 ? 97 : 105, id >= 14 ? 1.36 : 2, t, 0)
+  if (cat === 4) drawAura(id, 45, id >= 21 ? 49 : 53, id >= 21 ? 0.49 : 0.88, t)
   ctx = old
 }
 function itemDetails(item, back, first = false) {

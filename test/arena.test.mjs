@@ -325,7 +325,7 @@ test('Holding Hellgate clears ten real waves, and releasing stops the next one',
   assert.equal(f.people[0].powerT, 0)
   assert(f.zs.length > 0)
 })
-test('Only sealed owner has repeat casts and Colossus, including as a guest', () => {
+test('Only sealed owner has Colossus and normal characters cannot recast, including as a guest', () => {
   const g = createSimulation(
     [
       { slot: 0, name: 'Fake', hero: 29 },
@@ -341,7 +341,8 @@ test('Only sealed owner has repeat casts and Colossus, including as a guest', ()
     const [fake, admin] = g.frame(0).people
     assert.equal(fake.id, 1)
     assert(!fake.colossus && !fake.powerT)
-    assert(admin.colossus && admin.powerAge < 0.11 && admin.energy === 100)
+    assert(admin.colossus && admin.energy === 0)
+    assert(Math.abs(admin.powerAge - i * 0.1) < 0.001)
   }
   g.controls(1, { colossus: false }, 400)
   assert.equal(g.frame(0).people[1].colossus, false)
@@ -402,7 +403,12 @@ test('Every character above 25M gets one ten-second clock, even with repeated in
     assert.equal(guest().powerT, 0)
     g.controls(1, { cast: 3 }, 10040)
     g.tick(10050, 0.025)
-    assert.equal(guest().powerT, 10)
+    assert.equal(guest().powerT, 0)
+    assert.equal(guest().energy, 0)
+    assert.equal(guest().cooldown, 14.975)
+    g.tick(25025, 0.025)
+    assert.equal(guest().cooldown, 0)
+    assert.equal(guest().energy, 0)
   }
 })
 
@@ -430,4 +436,31 @@ test('The timer counts wave clear and intermission, then carries only the remain
   assert(Math.abs(player().powerT - (left - 1.525)) < 0.001)
   g.tick(now + 10000, 0.025)
   assert.equal(player().powerT, 0)
+})
+
+test('All 29 public characters lock out charge during their effect and the next 15 seconds', () => {
+  for (let hero = 0; hero < 29; hero++) {
+    const game = createSimulation(
+      [{ slot: 0, name: 'jasem', hero, sovereign: true }],
+      options,
+      createMovement(),
+    )
+    const unit = () => game.frame(0).people[0]
+    game.controls(0, { cast: 1 }, 0)
+    game.tick(25, 0.025)
+    assert(unit().powerT > 0, 'initial cast ' + hero)
+    let now = 25
+    while (unit().powerT > 0 && now < 11000) {
+      game.controls(0, { cast: 2, fire: true, a: 0 }, now)
+      game.tick((now += 25), 0.025)
+      assert.equal(unit().energy, 0, 'blocked charge ' + hero)
+    }
+    assert(unit().cooldown > 14.9, 'full cooldown ' + hero)
+    game.controls(0, { cast: 3, fire: true, a: 0 }, now + 14000)
+    game.tick(now + 14000, 0.025)
+    assert.equal(unit().powerT, 0)
+    assert.equal(unit().energy, 0)
+    game.tick(now + 15025, 0.025)
+    assert.equal(unit().cooldown, 0)
+  }
 })

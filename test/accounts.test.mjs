@@ -378,3 +378,38 @@ test('The admin seal gates Bang and owner gear. Helpers retain ordinary broadcas
   assert.equal(data.progress.sel, 1)
   assert.deepEqual(data.progress.collection.owned, [0, 1, 2])
 })
+
+test('Owner gifts reach offline profiles, survive a stale sync and never confer privileges', async () => {
+  const { send, ownerCode } = server(),
+    a = token(),
+    b = token(),
+    c = token(),
+    pin = '1038'
+  await send(a, 'claim', { name: 'jasem', code: ownerCode, pin })
+  await send(b, 'claim', { name: 'Sky', pin })
+  await send(c, 'claim', { name: 'Mod', pin })
+  await send(a, 'admin', { action: 'grantHelper', target: 'Mod' })
+  const stars = { action: 'giftStars', target: 'sky', amount: 900, receipt: 'a'.repeat(32) }
+  const hero = { action: 'giftHero', target: 'Sky', hero: 29, receipt: 'b'.repeat(32) }
+  for (const user of [b, c]) {
+    assert((await send(user, 'admin', stars)).error)
+    assert((await send(user, 'admin', hero)).error)
+  }
+  for (const amount of [0, -1, 1.2, '1K']) assert((await send(a, 'admin', { ...stars, amount })).error)
+  assert((await send(a, 'admin', { ...hero, hero: 30 })).error)
+  for (const gift of [stars, stars, hero, hero]) assert((await send(a, 'admin', gift)).ok)
+  assert((await send(a, 'admin', { ...hero, receipt: 'c'.repeat(32) })).already)
+  const r = await send(b, 'sync', {
+    revision: 0,
+    progress: { stars: 6, sel: 29, collection: { owned: [0, 1, 2, 29] } },
+  })
+  assert.deepEqual(r.gifts, { heroes: [29], stars: 900 })
+  const other = token()
+  await send(other, 'claim', { name: 'Sky', pin, mode: 'login' })
+  const fresh = await send(other, 'resume')
+  assert.deepEqual(fresh.gifts, r.gifts)
+  assert.equal(fresh.progress.sel, 29)
+  assert.equal(fresh.admin, false)
+  assert((await send(other, 'admin', { action: 'colossus' })).error)
+  assert((await send(other, 'admin', stars)).error)
+})
