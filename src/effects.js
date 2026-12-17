@@ -201,7 +201,7 @@ function render() {
   for (let a of G.bits)
     if (a.type === 'ghost') {
       ctx.globalAlpha = a.l * 2
-      stamp(person(sel, 2, true, false), a.x, a.y, 1, a.f)
+      stamp(person(sel, 2, true, false), a.x, a.y, G.duel ? duelScale(sel) : 1, a.f)
       ctx.globalAlpha = 1
     }
   for (let b of G.builds) drawBuild(b)
@@ -221,8 +221,8 @@ function render() {
         continue
       }
       let main = z === p,
-        s = main || z.human ? 1 : 0.86
-      oval(z.x, z.y + 1, 15 * s, 5 * s, '#180e2d75')
+        s = G.duel ? duelScale(main ? sel : z.id) : main || z.human ? 1 : 0.86
+      oval(z.x, z.y + 1, G.duel ? 15 : 15 * s, G.duel ? 5 : 5 * s, '#180e2d75')
       if (main) {
         ring(p.x, p.y + 1, 15, G.duel ? duelColors[p.slot] : '#ffdc51', 0.33)
         if (p.inv > 0 && G.t > 1.32 && floor(p.inv * 14) % 2) ctx.globalAlpha = 0.58
@@ -251,17 +251,18 @@ function render() {
         let x = clamp(p.x, 35, W - 35),
           y =
             p.y -
-            (sel === 28
-              ? 113
-              : sel >= 27
-                ? 104
-                : sel >= 25
-                  ? 88
-                  : sel >= 21
-                    ? 74
-                    : p.hat || sel >= 18
-                      ? 59
-                      : 46)
+            s *
+              (sel === 28
+                ? 113
+                : sel >= 27
+                  ? 104
+                  : sel >= 25
+                    ? 88
+                    : sel >= 21
+                      ? 74
+                      : p.hat || sel >= 18
+                        ? 59
+                        : 46)
         if (!party && y > 33 && G.intro < 0.1) leveledName(p.name || saved.name, x, y, 11, '#fffbd8')
         poly(
           G.duel ? duelColors[p.slot] : party ? partyColors[p.slot] : sun,
@@ -289,6 +290,10 @@ function render() {
   for (let s of G.shots) {
     let x = s.x,
       y = s.y - 9
+    if (floorPreset.image && !s.enemy) {
+      line(x, y, x - s.vx * 0.021, y - s.vy * 0.021, ink, 4)
+      oval(x, y, 4, 4, ink)
+    }
     if (s.enemy) {
       oval(x, y, 5, 5, '#461531')
       oval(x, y, 4, 4, s.c)
@@ -485,19 +490,20 @@ function partyLabels() {
     const ceiling = top + (art ? 34 : 15) + up
     const anchor =
       q.y -
-      (q.ghost
-        ? 46
-        : q.id === 28
-          ? 113
-          : q.id >= 27
-            ? 104
-            : q.id >= 25
-              ? 88
-              : q.id >= 21
-                ? 74
-                : q.hat || q.id >= 18
-                  ? 59
-                  : 46)
+      (G.duel ? duelScale(q.id) : 1) *
+        (q.ghost
+          ? 46
+          : q.id === 28
+            ? 113
+            : q.id >= 27
+              ? 104
+              : q.id >= 25
+                ? 88
+                : q.id >= 21
+                  ? 74
+                  : q.hat || q.id >= 18
+                    ? 59
+                    : 46)
     let x = clamp(q.x, left + w + 2, left + vw - w - 2),
       y = anchor
     if (!art && y < ceiling) y = q.y + 17

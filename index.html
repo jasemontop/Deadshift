@@ -8550,7 +8550,7 @@ body {
 }
 #ops .newsActions {
   display: grid;
-  grid-template-columns: 1fr 0.82fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 0.6rem;
 }
 #ops .newsActions:not(:has(#sendBang)) {
@@ -8565,6 +8565,25 @@ body {
 #ops .newsActions button {
   min-width: 0;
   white-space: nowrap;
+}
+#ops #mapSet {
+  background: linear-gradient(#207c7e, #145166);
+  --light: #7fffe1;
+  --mid: #36b7ac;
+  --shadow: #133045;
+  color: #effffc;
+}
+#ops #floorLive {
+  color: #91ffdc;
+  background: #11283b;
+  padding: 0.65rem;
+  align-items: center;
+}
+#ops #floorLive small {
+  flex: 1;
+}
+#ops #floorLive button {
+  flex: 0 0 auto;
 }
 #ops #sendBang,
 #ops #siegeButton {
@@ -9070,7 +9089,6 @@ body:has(#hud:not([hidden])) #rewardDrop {
 }
 .duelSettings label,
 #rangePanel,
-#bidRow,
 #fixedRules {
   background: #101932;
   border: 2px solid #3c5078;
@@ -9123,7 +9141,7 @@ body:has(#hud:not([hidden])) #rewardDrop {
 }
 #testRange {
   width: 100%;
-  max-height: 14vh;
+  max-height: min(12vh, 94px);
   object-fit: contain;
   display: block;
   margin: 0 auto 4px;
@@ -9218,9 +9236,7 @@ body:has(#hud:not([hidden])) #rewardDrop {
   .duelSettings,
   #fixedRules,
   #roundHelp,
-  #bidRow,
-  #stakeText,
-  #confirmRow {
+  #bidPanel {
     grid-column: 1;
   }
   #chooseBlaster,
@@ -9236,10 +9252,11 @@ body:has(#hud:not([hidden])) #rewardDrop {
     grid-row: 2;
   }
   #rangePanel {
-    grid-row: 3/6;
+    grid-row: 3/5;
   }
   #sendDuel {
-    grid-row: 6;
+    grid-row: 5;
+    grid-column: 1/-1;
   }
   #gunList button {
     font-size: 16px;
@@ -9261,6 +9278,142 @@ body:has(#hud:not([hidden])) #rewardDrop {
   background: #212f50;
   border-radius: 5px;
   padding-inline: 8px;
+}
+#bidPanel {
+  display: grid;
+  gap: 6px;
+  background: linear-gradient(110deg, #382a28, #23233b);
+  border: 2px solid #df993e;
+  padding: 8px 12px;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 2px #ffea8c28,
+    0 3px #120e23;
+}
+#bidPanel.risk,
+#invitation:has(.bidFlag) {
+  border-color: #ffd75f;
+  box-shadow:
+    inset 0 2px #fff1a53b,
+    0 0 13px #ffb62f35;
+}
+#bidRow {
+  justify-content: space-between;
+  color: #ffdd6d;
+  font-size: 1.13em;
+}
+#bidRow label,
+.bidFlag,
+#liveBid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+#bidRow strong {
+  font-weight: 400;
+  color: #fff1aa;
+  overflow-wrap: anywhere;
+}
+#bidRow label {
+  white-space: nowrap;
+}
+#modal #bidRow #duelBid {
+  width: 52%;
+  background: #16152a;
+  border-color: #d89944;
+  font-size: clamp(17px, 2.9vh, 22px);
+  color: #fff1af;
+  text-align: center;
+  padding: 2px;
+}
+#duelBid::placeholder {
+  color: #d6c7b8;
+}
+#bidChoices {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+#bidChoices button {
+  padding: 4px 0;
+  min-height: 30px;
+  font-size: inherit;
+  border: 1px solid #92735a;
+  box-shadow: inset 0 -2px #201932;
+  color: #fff3bf;
+  background: #453a40;
+  border-radius: 5px;
+}
+#bidChoices button[aria-pressed='true'] {
+  color: #271a27;
+  background: #ffd75c;
+  border-color: #fff3aa;
+  box-shadow: inset 0 -3px #e9912f;
+}
+#stakeText {
+  font-size: 0.94em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+#bidPanel.risk #stakeText {
+  color: #fff0db;
+}
+#confirmRow {
+  padding: 4px;
+  background: #161526;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.bidFlag,
+#liveBid {
+  color: #ffdc60;
+  background: #312237;
+  border: 2px solid #e0a93b;
+  padding: 0.15em 0.52em;
+  border-radius: 6px;
+  font-weight: 400;
+  font-size: clamp(19px, 3.2vh, 30px);
+  margin: 0.2em auto;
+  width: fit-content;
+}
+#liveBid {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(13px, 2.35rem, 22px);
+  white-space: nowrap;
+  gap: 4px;
+  pointer-events: none;
+  padding: 0.06em 0.4em;
+}
+@media (max-height: 740px) {
+  #duelSetup {
+    gap: 6px;
+  }
+  #testRange {
+    max-height: 10vh;
+  }
+  #bidPanel {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 540px) {
+  #bidPanel {
+    padding: 6px;
+    gap: 5px;
+  }
+  #bidRow label {
+    gap: 4px;
+  }
+  #modal #bidRow #duelBid {
+    width: 48%;
+  }
+  #bidChoices button {
+    min-height: 34px;
+  }
 }
 
 </style></head><body>
@@ -9308,6 +9461,7 @@ body:has(#hud:not([hidden])) #rewardDrop {
 <script>
 const initialPage="<!doctype html>"+document.documentElement.outerHTML;
 // Kept identical in the standalone browser and the authoritative arena.
+const duelColors = ['#ffda58', '#63efff']
 const duelGuns = [
   {
     name: 'Pulse',
@@ -9362,6 +9516,33 @@ function duelPattern(gun, modifier, volley) {
 }
 function duelDelay(gun, boost) {
   return gun.delay * (boost > 0 ? 0.56 : 1)
+}
+
+// Sweep the projectile against a moving capsule. Positions use feet as the
+// origin and bullets are drawn 9 px higher. Hats and auras don't affect hits.
+// Return the first contact along this segment, or Infinity for a miss.
+function duelContact(x, y, dx, dy) {
+  const radius = 15,
+    height = 14
+  if (x * x + Math.max(0, y, -height - y) ** 2 <= radius * radius) return 0
+  const speed2 = dx * dx + dy * dy
+  if (!speed2) return Infinity
+  let hit = Infinity
+  if (dx) {
+    const side = ((dx > 0 ? -radius : radius) - x) / dx
+    const h = y + side * dy
+    if (side >= 0 && side <= 1 && h >= -height && h <= 0) hit = side
+  }
+  for (let i = 0; i <= height; i += height) {
+    const v = y + i,
+      dot = x * dx + v * dy
+    if (dot >= 0) continue
+    const disc = dot * dot - speed2 * (x * x + v * v - radius * radius)
+    if (disc < 0) continue
+    const t = (-dot - Math.sqrt(disc)) / speed2
+    if (t >= 0 && t <= 1) hit = Math.min(hit, t)
+  }
+  return hit
 }
 
 // Amounts on the wire stay numbers for existing clients while they are safe.
@@ -14395,12 +14576,69 @@ function floorBase(map, w, h) {
     }
   })
 }
+// Build once at arena resolution. Keep walls, silhouettes, pickups and all UI
+// independent of the owner's image. Never resize a full image in the frame loop.
+const floorPreset = { stamp: 0, checked: 0, image: null, pending: 0, art: null }
+function floorControls() {
+  if ($('floorLive')) $('floorLive').hidden = !floorPreset.stamp
+}
+async function receiveFloor(state, photo) {
+  if (!state || state.checked < floorPreset.checked) return
+  floorPreset.checked = state.checked
+  const stamp = state.stamp
+  if (stamp !== floorPreset.stamp) {
+    Object.assign(floorPreset, { stamp, pending: 0, image: null, art: null, base: null })
+    floorControls()
+  }
+  if (!stamp || floorPreset.image || floorPreset.pending === stamp) return
+  floorPreset.pending = stamp
+  try {
+    const source = photo || (await callServer('floorPicture', { stamp })).photo
+    if (stamp !== floorPreset.stamp || !source?.startsWith('data:image/jpeg;base64,')) return
+    const img = new Image()
+    img.src = source
+    await img.decode()
+    if (stamp === floorPreset.stamp) floorPreset.image = img
+  } catch {
+    // Leave the normal arena in place and retry on the next account heartbeat.
+  } finally {
+    if (stamp === floorPreset.stamp) floorPreset.pending = 0
+  }
+}
+function customFloor() {
+  const img = floorPreset.image
+  if (!img) return floorArt
+  if (!floorPreset.art || floorPreset.base !== floorArt) {
+    floorPreset.base = floorArt
+    const w = floorArt.width,
+      h = floorArt.height,
+      x = 12,
+      y = 38,
+      fw = w - x * 2,
+      fh = h - y - 13,
+      scale = max(fw / img.naturalWidth, fh / img.naturalHeight),
+      sw = fw / scale,
+      sh = fh / scale
+    floorPreset.art = make(w, h, () => {
+      blit(floorArt, 0, 0)
+      ctx.imageSmoothingEnabled = true
+      ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, fw, fh)
+      box(x, y, fw, fh, '#19203f62')
+      for (let i = x + 28; i < w - x; i += 28) box(i, y, 1, fh, '#13132c24')
+      for (let j = y + 28; j < y + fh; j += 28) box(x, j, fw, 1, '#13132c24')
+      ctx.strokeStyle = '#181432a0'
+      ctx.lineWidth = 2
+      ctx.strokeRect(x + 1, y + 1, fw - 2, fh - 2)
+    })
+  }
+  return floorPreset.art
+}
 function buildMap() {
   floorArt = makeArena(stage, W, H)
 }
 function arena() {
-  blit(floorArt, 0, 0)
-  if (reducedFX) return
+  blit(customFloor(), 0, 0)
+  if (reducedFX || floorPreset.image) return
   ambientMap()
   if (stage >= 3) {
     biomeFX()
@@ -23766,7 +24004,7 @@ function render() {
   for (let a of G.bits)
     if (a.type === 'ghost') {
       ctx.globalAlpha = a.l * 2
-      stamp(person(sel, 2, true, false), a.x, a.y, 1, a.f)
+      stamp(person(sel, 2, true, false), a.x, a.y, G.duel ? duelScale(sel) : 1, a.f)
       ctx.globalAlpha = 1
     }
   for (let b of G.builds) drawBuild(b)
@@ -23786,8 +24024,8 @@ function render() {
         continue
       }
       let main = z === p,
-        s = main || z.human ? 1 : 0.86
-      oval(z.x, z.y + 1, 15 * s, 5 * s, '#180e2d75')
+        s = G.duel ? duelScale(main ? sel : z.id) : main || z.human ? 1 : 0.86
+      oval(z.x, z.y + 1, G.duel ? 15 : 15 * s, G.duel ? 5 : 5 * s, '#180e2d75')
       if (main) {
         ring(p.x, p.y + 1, 15, G.duel ? duelColors[p.slot] : '#ffdc51', 0.33)
         if (p.inv > 0 && G.t > 1.32 && floor(p.inv * 14) % 2) ctx.globalAlpha = 0.58
@@ -23816,17 +24054,18 @@ function render() {
         let x = clamp(p.x, 35, W - 35),
           y =
             p.y -
-            (sel === 28
-              ? 113
-              : sel >= 27
-                ? 104
-                : sel >= 25
-                  ? 88
-                  : sel >= 21
-                    ? 74
-                    : p.hat || sel >= 18
-                      ? 59
-                      : 46)
+            s *
+              (sel === 28
+                ? 113
+                : sel >= 27
+                  ? 104
+                  : sel >= 25
+                    ? 88
+                    : sel >= 21
+                      ? 74
+                      : p.hat || sel >= 18
+                        ? 59
+                        : 46)
         if (!party && y > 33 && G.intro < 0.1) leveledName(p.name || saved.name, x, y, 11, '#fffbd8')
         poly(
           G.duel ? duelColors[p.slot] : party ? partyColors[p.slot] : sun,
@@ -23854,6 +24093,10 @@ function render() {
   for (let s of G.shots) {
     let x = s.x,
       y = s.y - 9
+    if (floorPreset.image && !s.enemy) {
+      line(x, y, x - s.vx * 0.021, y - s.vy * 0.021, ink, 4)
+      oval(x, y, 4, 4, ink)
+    }
     if (s.enemy) {
       oval(x, y, 5, 5, '#461531')
       oval(x, y, 4, 4, s.c)
@@ -24050,19 +24293,20 @@ function partyLabels() {
     const ceiling = top + (art ? 34 : 15) + up
     const anchor =
       q.y -
-      (q.ghost
-        ? 46
-        : q.id === 28
-          ? 113
-          : q.id >= 27
-            ? 104
-            : q.id >= 25
-              ? 88
-              : q.id >= 21
-                ? 74
-                : q.hat || q.id >= 18
-                  ? 59
-                  : 46)
+      (G.duel ? duelScale(q.id) : 1) *
+        (q.ghost
+          ? 46
+          : q.id === 28
+            ? 113
+            : q.id >= 27
+              ? 104
+              : q.id >= 25
+                ? 88
+                : q.id >= 21
+                  ? 74
+                  : q.hat || q.id >= 18
+                    ? 59
+                    : 46)
     let x = clamp(q.x, left + w + 2, left + vw - w - 2),
       y = anchor
     if (!art && y < ceiling) y = q.y + 17
@@ -25627,7 +25871,7 @@ window.addEventListener('keydown', (e) => {
   if (['Space', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
   if (e.code === 'Space' || e.code === 'ShiftLeft') dash()
   if (e.code === 'KeyE') power()
-  if (e.code === 'KeyF' && !G.place) pending = { a: aimAngle(), life: 0.17 }
+  if (e.code === 'KeyF' && !G.place) pending = { a: aimAngle(), life: party?.duel ? 0.11 : 0.17 }
   if (e.code === 'KeyF' && isGuest() && !G.place) {
     party.input.tap++
     party.flush?.()
@@ -25677,7 +25921,7 @@ function setTrigger(e, fireStick = false) {
     aim = m
     trigger = { id: e.pointerId }
   }
-  pending = { a: aimAngle(), life: 0.17 }
+  pending = { a: aimAngle(), life: party?.duel ? 0.11 : 0.17 }
   if (isGuest()) {
     party.input.tap++
     party.flush?.()
@@ -25934,7 +26178,7 @@ function updateMotion(dt) {
   const data = { room: squad.room, seq, world: m.world, t: prev || now, steps, dir: p.dir, face: p.face }
   // Bridge a transport switch with unacknowledged commands. Only send
   // recent history while there are delayed acks or a connection change.
-  if (m.resend || live !== m.usedSocket || m.history.size > 2) {
+  if (m.resend || live !== m.usedSocket || ((!live || !squad.duel) && m.history.size > 2)) {
     const backup = []
     for (const [n, batch] of Array.from(m.history).slice(-5, -1)) {
       if (batch.length && batch.length <= 4 && batch.some(([, x, y]) => x || y)) {
@@ -26004,7 +26248,7 @@ function rememberPose(s, old, now, clock) {
   s.stride = old?.stride || 0
   s.jitter = old ? old.jitter * 0.87 + 0.13 * min(150, abs(now - old.at - (clock - old.clock))) : 0
 }
-function followPose(q, s, dt, lead, x0, x1, y0, y1) {
+function followPose(q, s, dt, lead, x0, x1, y0, y1, duel = false) {
   const now = prev || performance.now(),
     ms = dt * 1000
   // Keep a little history at turns. When delivery gets uneven, absorb
@@ -26030,7 +26274,10 @@ function followPose(q, s, dt, lead, x0, x1, y0, y1) {
   } else {
     const fast = hypot(l.vx, l.vy) > 315
     const limit = fast ? min(s.dashLeft ?? 100, 160) : clamp(94 + s.jitter * 1.4 + s.late * 0.35, 98, 170)
-    const age = max(0, s.cursor - l.t)
+    // Recover some transit time during steady duel movement, never through a turn or dash.
+    const prior = a[i - 1]
+    const steady = duel && prior && !fast && hypot(prior.vx - l.vx, prior.vy - l.vy) < 6
+    const age = max(0, s.cursor - l.t) + (steady ? clamp(lead - s.jitter * 0.5, 0, 52) : 0)
     const fade = fast ? 0 : clamp((age - limit) / 54, 0, 1)
     const ahead = (min(age, limit + (fast ? 0 : 54)) - 27 * fade * fade) / 1000
     tx = l.x + l.vx * ahead
@@ -26199,7 +26446,7 @@ function teammatePose(slot) {
 function followTeammate(q, dt) {
   const pose = teammatePose(q.slot)
   if (!pose || (q.hp <= 0 && !G.coop)) return false
-  q.move = followPose(q, pose, dt, (party.motion.ping || 0) * 0.48, 22, W - 22, 68, H - 23)
+  q.move = followPose(q, pose, dt, (party.motion.ping || 0) * 0.48, 22, W - 22, 68, H - 23, party.duel)
   q.face = pose.face
   return true
 }
@@ -27312,7 +27559,7 @@ function partyPacket(squad) {
     colossus: squad.colossus,
     order: squad.order,
     orders: squad.orders?.length > 1 ? squad.orders : undefined,
-    skills: (squad.training ??= runSkills()),
+    skills: squad.duel ? undefined : (squad.training ??= runSkills()),
   }
   if (squad.dedicated) {
     input.codec = 1
@@ -27326,8 +27573,14 @@ function partyPacket(squad) {
   if (squad.started && scene === 'play' && $('transit').hidden) {
     if (!squad.dedicated) Object.assign(input, { wave: G.wave, px: p.x, py: p.y })
     if (!chatOpen && $('veil').hidden && !G.sideShop && !G.place && p.hp > 0) {
-      let [x, y] = moveDir()
-      Object.assign(input, { x, y, a: pending?.a ?? aimAngle(), fire: !!(trigger || keys.KeyF) })
+      const firing = !!(trigger || keys.KeyF)
+      // Movement travels over its own socket. Continually sample live aim while firing.
+      if (squad.duel)
+        Object.assign(input, { a: firing ? aimAngle() : (pending?.a ?? aimAngle()), fire: firing })
+      else {
+        const [x, y] = moveDir()
+        Object.assign(input, { x, y, a: pending?.a ?? aimAngle(), fire: firing })
+      }
     }
   }
   if (squad.dedicated && !squad.socket) input.seq = squad.outSeq = (squad.outSeq || 0) + 1
@@ -27457,12 +27710,13 @@ function networkLoop(squad, readySocket = null) {
     const now = performance.now()
     if (squad.slot || squad.dedicated) {
       // An idle controller only sends a heartbeat.
+      if (now - sent < (urgentInput ? 8 : squad.duel ? 14 : 16)) return
       const packet = partyPacket(squad)
-      if (now - sent < (urgentInput ? 8 : 16)) return
       const { px, py, ...buttons } = packet.input
       // Live movement is already delivered on its own channel. Keep a
       // position heartbeat for fallback without a second stream of every step.
-      if (buttons.a != null) buttons.a = round(buttons.a * 90)
+      if (buttons.a != null)
+        buttons.a = squad.duel && !buttons.fire ? 0 : round(buttons.a * (squad.duel ? 240 : 90))
       const value = JSON.stringify(liveMovement() ? buttons : packet.input)
       if (value === prevInput && now - sent < 145) return
       prevInput = value
@@ -27509,6 +27763,8 @@ function networkLoop(squad, readySocket = null) {
     if (wait <= 0) send(true)
     else urgent = setTimeout(() => send(true), ceil(wait))
   }
+  // Send changed aim on the render frame instead of waiting for the network timer.
+  if (squad.duel) squad.sendAim = send
   squad.socketFrame = performance.now()
   ws.onopen = () => {
     clearTimeout(timer)
@@ -27740,6 +27996,24 @@ function applyFrame(f, arrived = performance.now()) {
     const shots = new Map(G.shots.map((s) => [s.netId, s]))
     for (const s of f.shots) {
       const prior = s.netId && shots.get(s.netId)
+      if (party.duel) {
+        // Advance by a bounded share of measured latency. Never blend across a bounce or parry.
+        const mine = s.c === duelColors[party.slot]
+        const foe = mine ? G.friends[0] : p
+        if (!foe) continue
+        const lead = min(mine ? 110 : 45, (party.motion?.ping || party.ping || 0) * (mine ? 0.9 : 0.42))
+        advanceDuelShot(s, foe, (s.vx * lead) / 1000, (s.vy * lead) / 1000)
+        if (
+          !prior ||
+          prior.stopped ||
+          s.stopped ||
+          s.vx !== prior.vx ||
+          s.vy !== prior.vy ||
+          s.c !== prior.c ||
+          dist(prior, s) > 42
+        )
+          continue
+      }
       if (!prior || dist(prior, s) > 72) continue
       s.errX = s.x - prior.x
       s.errY = s.y - prior.y
@@ -27836,6 +28110,7 @@ function applyFrame(f, arrived = performance.now()) {
   p = me
   G.red = clamp(((party.redUntil || 0) - performance.now()) / 720, 0, 0.35)
   if (party.duel) {
+    if (oldWave !== f.wave || f.duel.status !== 'fight') party.previewCount = p.shotNo
     duelFrame(f)
     if (first && party) publishTotals()
     return
@@ -27909,6 +28184,10 @@ function partyCamera() {
 function tweenParty(dt) {
   if (!party.started) return
   moveGuest(dt)
+  if (party.duel) {
+    if (pending && (pending.life -= dt) <= 0) pending = null
+    if (trigger || keys.KeyF) party.sendAim?.()
+  }
   party.localKick = max(0, (party.localKick || 0) - dt * 9)
   if (
     scene === 'play' &&
@@ -27920,7 +28199,7 @@ function tweenParty(dt) {
     (keys.KeyF || trigger || pending) &&
     time >= (party.flashAt || 0)
   ) {
-    const a = pending?.a ?? aimAngle(),
+    const a = party.duel && (trigger || keys.KeyF) ? aimAngle() : (pending?.a ?? aimAngle()),
       t = shotPattern(p.tier),
       element = !party.duel && sel >= 18 ? sel : 0,
       c = p.colossus
@@ -27944,7 +28223,7 @@ function tweenParty(dt) {
     G.bits.push({
       local: true,
       type: 'flash',
-      ...flashPoint(p, a, sel),
+      ...flashPoint(p, a, party.duel ? 0 : sel),
       t: a,
       l: 0.08,
       c,
@@ -28000,9 +28279,9 @@ function tweenParty(dt) {
           y,
           dx: u * (party.duel ? duelGuns[p.duelGun].speed : t >= 3 ? 512 : 425),
           dy: v * (party.duel ? duelGuns[p.duelGun].speed : t >= 3 ? 512 : 425),
-          l: 0.21,
+          l: party.duel ? 0.16 : 0.21,
           c,
-          untilShot: party.duel ? undefined : count,
+          untilShot: count,
         })
       }
     }
@@ -28026,8 +28305,37 @@ function tweenParty(dt) {
     playHorde(G.zs, party.frameTiming, prev || performance.now(), dt)
     for (const drop of G.drops) drop.age += dt
   }
+  if (party.duel) {
+    // A preview only bridges the input trip. End it at the visible player or wall.
+    const foe = G.friends[0]
+    for (const bit of G.bits)
+      if (foe && bit.local && bit.type === 'tracer') {
+        const x = bit.x + bit.dx * dt,
+          y = bit.y + bit.dy * dt + 9
+        if (
+          x < 0 ||
+          x > W ||
+          y < 35 ||
+          y > H ||
+          duelContact(bit.x - foe.x, bit.y + 9 - foe.y, bit.dx * dt, bit.dy * dt) <= 1
+        )
+          bit.l = 0
+      }
+  }
   animateParticles(dt)
   for (let s of G.shots) {
+    if (party.duel) {
+      const foe = s.c === duelColors[p.slot] ? G.friends[0] : p
+      if (foe && !s.stopped && performance.now() - party.arrived < 105) {
+        const f = 1 - Math.exp(-dt * 24)
+        const x = (s.errX || 0) * f,
+          y = (s.errY || 0) * f
+        advanceDuelShot(s, foe, s.vx * dt + x, s.vy * dt + y)
+        s.errX = (s.errX || 0) - x
+        s.errY = (s.errY || 0) - y
+      }
+      continue
+    }
     if (s.tier === -3 && s.sign) weave(s, dt)
     if (performance.now() - (party.arrived ?? 0) < 230) {
       s.x += s.vx * dt
@@ -28045,7 +28353,10 @@ function tweenParty(dt) {
 
 // Duel invitations use the same nearby-player card as party invitations.
 const duelCall = (action, fields) => callServer('duel', { action, ...fields })
-const duelColors = ['#ffda58', '#63efff']
+// Keep the head and torso of oversized skins inside the same duel hit area.
+function duelScale(id) {
+  return id >= 27 ? 0.55 : id >= 25 ? 0.66 : id >= 21 ? 0.74 : id >= 18 ? 0.86 : 1
+}
 function duelSummary({ targetScore = 1, rounds = 3 } = {}) {
   return (
     targetScore +
@@ -28073,11 +28384,16 @@ function duelSetup(q, inv = null) {
  <label>Rounds<select id="bestOf">${[1, 3, 5, 7, 9].map((n) => '<option value="' + n + '" ' + (n === 3 ? 'selected' : '') + '>' + (n === 1 ? '1 round' : 'Best of ' + n) + '</option>').join('')}</select></label></div>`
  }
  <div id="roundHelp"></div>
+ <section id="bidPanel" aria-label="Trophy bid">
+ <div id="bidRow"><label ${inv ? '' : 'for="duelBid"'}>${ticket(3.6)} ${inv ? (rules.stake ? 'TROPHY BID' : 'FRIENDLY') : 'TROPHY BID'}</label>
+ ${inv ? '<strong>' + (rules.stake ? exactCash(rules.stake) + ' each' : 'No bid') + '</strong>' : '<input autocomplete="off" type="text" id="duelBid" aria-label="Optional trophy bid" maxlength="22" placeholder="Optional amount">'}
+ </div>
+ ${inv ? '' : '<div id="bidChoices">' + ['Free', '1K', '10K', '100K', '1M'].map((label, i) => '<button type="button" data-bid="' + (i ? label : '') + '">' + label + '</button>').join('') + '</div>'}
+ <div id="stakeText" role="status"></div>
+ <label id="confirmRow" hidden><input type="checkbox" id="confirmBid"><span></span></label></section>
  <div id="chooseBlaster">CHOOSE YOUR GUN</div>
  <div id="gunList"></div>
  <div id="rangePanel"><canvas id="testRange" width="330" height="62"></canvas><div id="gunTip"></div></div>
- ${inv ? '' : `<label id="bidRow">${ticket(3)} Optional bid <input autocomplete="off" id="duelBid" maxlength="22" placeholder="0 • No bid"></label>`}
- <div id="stakeText"></div><label id="confirmRow" hidden><input type="checkbox" id="confirmBid"><span></span></label>
  <button class="pixel gold" id="sendDuel"></button></div>`,
     cancel,
     true,
@@ -28117,21 +28433,32 @@ function duelSetup(q, inv = null) {
       'Win ' + needed + (needed === 1 ? ' round' : ' rounds') + ' to take the match • 200 HP each'
     const valid = Number.isSafeInteger(n) && n >= 0 && n <= Math.floor(Number.MAX_SAFE_INTEGER / 2)
     const enough = valid && cashSub(account().balance, n) >= 0
+    $('bidPanel').classList.toggle('risk', !!n)
+    if (!inv)
+      for (const el of $('bidChoices').children)
+        el.setAttribute('aria-pressed', readCash(el.dataset.bid || 0) === n)
     $('stakeText').textContent = !valid
       ? 'Enter a whole number, like 1.5k.'
       : !enough
         ? 'Not enough trophies. You have ' + exactCash(account().balance)
         : n
-          ? 'Winner takes ' + exactCash(n) + ' trophies from the loser. Leaving counts as a loss.'
-          : 'Friendly duel • No trophies at risk'
+          ? 'Win +' + exactCash(n) + '  /  Lose −' + exactCash(n) + ' • Leaving counts as a loss.'
+          : inv
+            ? 'No trophies at risk.'
+            : 'Play for free or pick an amount. Both players must agree.'
     $('confirmRow').hidden = !enough || !n
     $('confirmRow').querySelector('span').textContent = n
       ? 'I agree to bid ' + exactCash(n) + ' trophies'
       : ''
     send.disabled = !enough || (!!n && !$('confirmBid').checked)
-    send.textContent = inv ? 'Accept & play' : 'Send challenge'
+    send.textContent = inv ? 'Accept & play' : n && valid ? 'Send bid • ' + cashShort(n) : 'Send challenge'
   }
   if (!inv) {
+    for (const el of $('bidChoices').children)
+      el.onclick = () => {
+        $('duelBid').value = el.dataset.bid
+        $('duelBid').oninput()
+      }
     $('duelBid').oninput = () => {
       $('confirmBid').checked = false
       update()
@@ -28153,7 +28480,7 @@ function duelSetup(q, inv = null) {
     if (inv) {
       const secs = ceil((expires - now) / 1000)
       if (secs <= 0) return duelNote('The invitation expired.')
-      setLabel(send, 'Accept & play • ' + secs + 's')
+      setLabel(send, (rules.stake ? 'Accept bid' : 'Accept & play') + ' • ' + secs + 's')
     }
     const g = duelGuns[gun],
       col = weapon(g.tier).color
@@ -28228,8 +28555,11 @@ function sendChallenge(q, choice) {
       duelSummary(choice) +
       ' • ' +
       duelGuns[choice.gun].name +
-      (choice.stake ? ' • Bid ' + exactCash(choice.stake) : ' • Friendly') +
-      '</small><button id="duelCancel" class="pixel">Cancel</button>',
+      '</small>' +
+      (choice.stake
+        ? '<div class="bidFlag">' + ticket() + ' BID • ' + exactCash(choice.stake) + ' each</div>'
+        : '<div>Friendly duel</div>') +
+      '<button id="duelCancel" class="pixel">Cancel</button>',
     cancel,
   )
   const panel = $('duelWait')
@@ -28288,8 +28618,12 @@ function duelInvite(inv) {
       tag(inv.name) +
       '</em> • 1v1<br>' +
       duelSummary(inv.rules) +
-      (inv.rules?.stake ? '<br>Bid • ' + exactCash(inv.rules.stake) + ' trophies each' : ' • Friendly') +
-      '</span><button class="gold pixel" id="accept">Pick gun</button><button class="pixel" id="decline">Deny</button>',
+      (inv.rules?.stake
+        ? '<b class="bidFlag">' + ticket() + ' BID • ' + exactCash(inv.rules.stake) + ' each</b>'
+        : ' • Friendly') +
+      '</span><button class="gold pixel" id="accept">' +
+      (inv.rules?.stake ? 'Review bid' : 'Pick gun') +
+      '</button><button class="pixel" id="decline">Deny</button>',
   )
   $('decline').onclick = () => {
     town.skip = inv.ts
@@ -28348,6 +28682,13 @@ function duelHud() {
     '<section id="duelBoard"><div id="duelCenter"><div id="roundTitle"></div><strong id="roundClock"></strong></div></section><div id="duelBanner" role="status"><strong></strong><span></span></div><div id="duelHint"></div>',
   )
   const panel = $('duelBoard')
+  if (party.rules?.stake) {
+    const bid = document.createElement('div')
+    bid.id = 'liveBid'
+    bid.title = exactCash(party.rules.stake) + ' trophies per player'
+    html(bid, ticket(2.4) + ' BID ' + cashShort(party.rules.stake))
+    panel.append(bid)
+  }
   for (const user of party.players) {
     const el = document.createElement('div')
     el.className = 'duelSide'
@@ -28360,9 +28701,10 @@ function duelHud() {
       '</div></div>'
     el.id = 'fighter' + user.slot
     el.querySelector('.duelFace').append(portrait(user.hero, 0.64))
-    if (user.slot) panel.append(el)
+    if (user.slot) panel.insertBefore(el, $('liveBid'))
     else panel.prepend(el)
   }
+  party.fighterStats = []
   $('goHome').textContent = 'Leave'
   $('duelHint').textContent = touch
     ? 'Drag FIRE to aim • Tap Dash to dodge'
@@ -28372,6 +28714,9 @@ function updateDuelHud() {
   const d = G.duel
   if (!d) return
   for (const q of [p, ...G.friends]) {
+    const stats = q.hp + '/' + d.kos[q.slot] + '/' + d.score[q.slot]
+    if (party.fighterStats[q.slot] === stats) continue
+    party.fighterStats[q.slot] = stats
     const row = $('fighter' + q.slot)
     setLabel(row.querySelector('b'), q.hp + ' HP')
     row.querySelector('.duelHP i').style.width = (100 * q.hp) / q.maxhp + '%'
@@ -28387,10 +28732,14 @@ function updateDuelHud() {
   setLabel(dash.querySelector('span'), p.dashWait > 0 ? p.dashWait.toFixed(1) + 's' : 'Dash')
   dash.lastChild.style.width = 94 * max(0, 1 - p.dashWait / 2.45) + '%'
   const banner = $('duelBanner')
-  banner.hidden = d.status === 'fight' || d.status === 'ended'
+  const hideBanner = d.status === 'fight' || d.status === 'ended'
+  if (banner.hidden !== hideBanner) banner.hidden = hideBanner
   const hint = $('duelHint')
-  hint.hidden = d.status !== 'ready' && !(d.status === 'fight' && (d.pickup || p.burstTime > 0))
+  const hideHint =
+    d.status !== 'ready' && !(d.status === 'fight' && (d.pickup || p.burstTime > 0 || d.clock <= 10))
+  if (hint.hidden !== hideHint) hint.hidden = hideHint
   if (d.status === 'ready') setLabel(hint, duelGuns[p.duelGun].name + ' • Dash into shots to reflect them!')
+  else if (d.status === 'fight' && d.clock <= 10) setLabel(hint, 'FINAL 10 • Double damage!')
   else if (!hint.hidden)
     setLabel(
       hint,
@@ -28400,10 +28749,6 @@ function updateDuelHud() {
           ? 'Grab the shield to block a hit'
           : 'Grab the bolt for 4s of rapid fire',
     )
-  if (d.status === 'fight' && d.clock <= 10) {
-    hint.hidden = false
-    setLabel(hint, 'FINAL 10 • Double damage!')
-  }
   if (banner.hidden) return
   const ready = d.status === 'ready'
   const title = ready
@@ -28456,7 +28801,11 @@ function duelFrame(f) {
 function duelLeave() {
   resetInput()
   modal(
-    '<h1>LEAVE 1V1?</h1><p>The other player will win this match.</p><div class="row"><button id="stayDuel" class="pixel gold">Keep playing</button><button class="pixel" id="quitDuel">Leave</button></div>',
+    '<h1>LEAVE 1V1?</h1><p>The other player will win this match.</p>' +
+      (party.rules?.stake
+        ? '<div class="bidFlag">You lose ' + exactCash(party.rules.stake) + ' trophies.</div>'
+        : '') +
+      '<div class="row"><button id="stayDuel" class="pixel gold">Keep playing</button><button class="pixel" id="quitDuel">Leave</button></div>',
     closeModal,
   )
   $('stayDuel').onclick = closeModal
@@ -28488,7 +28837,13 @@ function finishDuel(result) {
       escapeText(detail) +
       '</em></div><p>1v1 against ' +
       tag(enemy.name) +
-      (result?.stake ? ' • Bid result in your bell' : '') +
+      (result?.stake
+        ? '</p><div class="bidFlag">' +
+          ticket() +
+          ' BID • ' +
+          exactCash(result.stake) +
+          '</div><p>Check your bell for the result.'
+        : '') +
       '</p><button id="duelHome" class="pixel gold">Back to lobby</button>',
     home,
   )
@@ -28498,6 +28853,16 @@ function finishDuel(result) {
     $('finalPair').append(portrait(rows[1].id, 1.3))
   }
   $('duelHome').onclick = home
+}
+// Clamp predicted travel at contact until the authoritative hit, bounce or parry arrives.
+// No client-side damage, score or wager is ever inferred from a preview.
+function advanceDuelShot(s, foe, dx, dy) {
+  const t = duelContact(s.x - foe.x, s.y - foe.y, dx, dy)
+  const x = s.x + dx * min(t, 1),
+    y = s.y + dy * min(t, 1)
+  s.x = clamp(x, 0, W)
+  s.y = clamp(y, 35, H)
+  s.stopped = t <= 1 || s.x !== x || s.y !== y
 }
 // Fit the whole play area on both displays, including iPad portrait.
 function duelCamera() {
@@ -28529,15 +28894,18 @@ function duelCourt() {
       line(a + s * 6, y, a, y + 7, c, 2)
     }
   }
-  oval(x, y, 50, 50, '#211d38')
-  ring(x, y, 48, duelColors[0], 1, 2)
-  ring(x, y, 45, duelColors[1], 1, 2)
-  for (let i = 0; i < 8; i++) {
-    const a = time * 0.82 + (i * TAU) / 8
-    star(x + cos(a) * 45, y + sin(a) * 45, 2, i % 2 ? duelColors[1] : duelColors[0])
+  if (!floorPreset.image) {
+    oval(x, y, 50, 50, '#211d38')
+    ring(x, y, 48, duelColors[0], 1, 2)
+    ring(x, y, 45, duelColors[1], 1, 2)
+    for (let i = 0; i < 8; i++) {
+      const a = time * 0.82 + (i * TAU) / 8
+      star(x + cos(a) * 45, y + sin(a) * 45, 2, i % 2 ? duelColors[1] : duelColors[0])
+    }
   }
   const boost = G.duel.pickup
-  if (!boost || boost.y > y + 40 || boost.y < y - 40) label('VS', x, y + 11, 36, '#fff2ad')
+  if (!floorPreset.image && (!boost || boost.y > y + 40 || boost.y < y - 40))
+    label('VS', x, y + 11, 36, '#fff2ad')
   if (boost) {
     const bx = boost.x,
       by = boost.y - 10 + round(2 * sin(time * 5)),
@@ -28659,7 +29027,7 @@ function pictureComposer() {
     input.hidden = false
     send.disabled = false
     hint.textContent = $('sendBang')
-      ? 'Bang fills the screen and plays a boom.'
+      ? 'Bang fills the screen. Map Set puts an image on every match floor.'
       : 'Paste an image or choose a file.'
   }
   async function attach(file) {
@@ -28699,7 +29067,9 @@ function pictureComposer() {
           img.src = photo = data
           $('newsDraft').hidden = false
           input.hidden = true
-          hint.textContent = 'Everyone will see just the image.'
+          hint.textContent = $('mapSet')
+            ? 'Map Set changes the floor in all matches. It stays until reset or server restart.'
+            : 'Everyone will see just the image.'
           return
         }
       }
@@ -28791,7 +29161,7 @@ function adminPanel() {
     ? `<section class="controlBlock"><strong>Helpers</strong><small>Helpers can send global messages, check stats, mute chat for 5 minutes and give up to 5,000,000 trophies per hour.</small>
     <div class="row"><button class="pixel" data-op="grantHelper">Add helper</button><button class="pixel" data-op="revokeHelper">Remove helper</button></div><div id="staffMembers" class="nameGrid"></div></section>`
     : ''
-  const messageTools = `<div class="row"><input class="pixel entry" maxlength="140" placeholder="Message or paste image" aria-label="Global message" id="newsText"></div><div class="row newsActions"><button class="pixel" id="sendAll">Send all</button>${owner ? '<button class="pixel" id="sendBang" title="Full screen with a boom">Bang</button>' : ''}<button type="button" id="newsPick"  class="pixel">+ Image</button><input id="newsFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" hidden><small id="newsHelp" role="status"></small></div><div id="newsDraft" class="row" hidden><img id="newsPreview" alt="Global message preview"><button type="button" class="pixel" id="noPhoto">Remove</button></div>`
+  const messageTools = `<div class="row"><input class="pixel entry" maxlength="140" placeholder="Message or paste image" aria-label="Global message" id="newsText"></div><div class="row newsActions"><button class="pixel" id="sendAll">Send all</button>${owner ? '<button class="pixel" id="sendBang" title="Full screen with a boom">Bang</button><button type="button" class="pixel" id="mapSet" title="Use this picture as the floor in every match">Map Set</button>' : ''}<button type="button" id="newsPick"  class="pixel">+ Image</button><input id="newsFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" hidden><small id="newsHelp" role="status"></small></div>${owner ? '<div id="floorLive" class="row" hidden><small>Custom floor live • All matches</small><button type="button" id="mapReset" class="pixel">Reset map</button></div>' : ''}<div id="newsDraft" class="row" hidden><img id="newsPreview" alt="Global message preview"><button type="button" class="pixel" id="noPhoto">Remove</button></div>`
   const server = owner
     ? `<section class="controlBlock"><strong>Server</strong><button id="restartGames" class="pixel" type="button">Restart games</button>${messageTools}<div class="row"><button class="pixel" id="liveNow">Live matches</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
     : `<section class="controlBlock"><strong>Global message</strong>${messageTools}</section>`
@@ -28826,6 +29196,36 @@ function adminPanel() {
   let timer,
     seq = 0
   const composer = pictureComposer()
+  if (owner) {
+    floorControls()
+    const mapButton = $('mapSet'),
+      resetButton = $('mapReset'),
+      picker = $('newsPick')
+    async function changeFloor(reset) {
+      if ($('sendAll').disabled) return
+      const photo = reset ? '' : composer.photo
+      if (!reset && !photo) {
+        $('newsHelp').textContent = 'Choose an image, then press Map Set to apply it.'
+        return picker.click()
+      }
+      const controls = [mapButton, resetButton, picker, $('sendAll'), $('sendBang'), $('noPhoto')]
+      for (const b of controls) b.disabled = true
+      output.textContent = reset ? 'Restoring maps…' : 'Setting the floor…'
+      try {
+        const res = await adminCall(reset ? 'resetFloor' : 'setFloor', reset ? {} : { photo })
+        receiveFloor(res.floor, photo)
+        if (!output.isConnected) return
+        if (!reset) composer.clear()
+        output.textContent = reset ? 'Original floors restored.' : 'Floor updated for all matches.'
+      } catch (e) {
+        if (output.isConnected) output.textContent = e.message
+      } finally {
+        for (const b of controls) b.disabled = false
+      }
+    }
+    mapButton.onclick = () => changeFloor(false)
+    resetButton.onclick = () => changeFloor(true)
+  }
   async function sendNews(bang) {
     if ($('sendAll').disabled) return
     const bangBtn = $('sendBang')
@@ -33300,6 +33700,7 @@ function publishTotals() {
         savePending = false
         saveStorage = data.storage || saveStorage
         syncBadges(data)
+        receiveFloor(data.floor)
         if (receiveGifts(data)) pendingSync = true
         refreshPeople(data.roster)
         if (typeof data.mail === 'boolean') {
@@ -33706,7 +34107,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v8.9.6 · ' +
+    'v8.9.7 · ' +
     (inRoom && party.dedicated ? 'Server match · ' : '') +
     transport +
     ping +

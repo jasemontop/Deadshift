@@ -657,6 +657,7 @@ function publishTotals() {
         savePending = false
         saveStorage = data.storage || saveStorage
         syncBadges(data)
+        receiveFloor(data.floor)
         if (receiveGifts(data)) pendingSync = true
         refreshPeople(data.roster)
         if (typeof data.mail === 'boolean') {

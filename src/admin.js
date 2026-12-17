@@ -90,7 +90,7 @@ function pictureComposer() {
     input.hidden = false
     send.disabled = false
     hint.textContent = $('sendBang')
-      ? 'Bang fills the screen and plays a boom.'
+      ? 'Bang fills the screen. Map Set puts an image on every match floor.'
       : 'Paste an image or choose a file.'
   }
   async function attach(file) {
@@ -130,7 +130,9 @@ function pictureComposer() {
           img.src = photo = data
           $('newsDraft').hidden = false
           input.hidden = true
-          hint.textContent = 'Everyone will see just the image.'
+          hint.textContent = $('mapSet')
+            ? 'Map Set changes the floor in all matches. It stays until reset or server restart.'
+            : 'Everyone will see just the image.'
           return
         }
       }
@@ -222,7 +224,7 @@ function adminPanel() {
     ? `<section class="controlBlock"><strong>Helpers</strong><small>Helpers can send global messages, check stats, mute chat for 5 minutes and give up to 5,000,000 trophies per hour.</small>
     <div class="row"><button class="pixel" data-op="grantHelper">Add helper</button><button class="pixel" data-op="revokeHelper">Remove helper</button></div><div id="staffMembers" class="nameGrid"></div></section>`
     : ''
-  const messageTools = `<div class="row"><input class="pixel entry" maxlength="140" placeholder="Message or paste image" aria-label="Global message" id="newsText"></div><div class="row newsActions"><button class="pixel" id="sendAll">Send all</button>${owner ? '<button class="pixel" id="sendBang" title="Full screen with a boom">Bang</button>' : ''}<button type="button" id="newsPick"  class="pixel">+ Image</button><input id="newsFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" hidden><small id="newsHelp" role="status"></small></div><div id="newsDraft" class="row" hidden><img id="newsPreview" alt="Global message preview"><button type="button" class="pixel" id="noPhoto">Remove</button></div>`
+  const messageTools = `<div class="row"><input class="pixel entry" maxlength="140" placeholder="Message or paste image" aria-label="Global message" id="newsText"></div><div class="row newsActions"><button class="pixel" id="sendAll">Send all</button>${owner ? '<button class="pixel" id="sendBang" title="Full screen with a boom">Bang</button><button type="button" class="pixel" id="mapSet" title="Use this picture as the floor in every match">Map Set</button>' : ''}<button type="button" id="newsPick"  class="pixel">+ Image</button><input id="newsFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" hidden><small id="newsHelp" role="status"></small></div>${owner ? '<div id="floorLive" class="row" hidden><small>Custom floor live • All matches</small><button type="button" id="mapReset" class="pixel">Reset map</button></div>' : ''}<div id="newsDraft" class="row" hidden><img id="newsPreview" alt="Global message preview"><button type="button" class="pixel" id="noPhoto">Remove</button></div>`
   const server = owner
     ? `<section class="controlBlock"><strong>Server</strong><button id="restartGames" class="pixel" type="button">Restart games</button>${messageTools}<div class="row"><button class="pixel" id="liveNow">Live matches</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
     : `<section class="controlBlock"><strong>Global message</strong>${messageTools}</section>`
@@ -257,6 +259,36 @@ function adminPanel() {
   let timer,
     seq = 0
   const composer = pictureComposer()
+  if (owner) {
+    floorControls()
+    const mapButton = $('mapSet'),
+      resetButton = $('mapReset'),
+      picker = $('newsPick')
+    async function changeFloor(reset) {
+      if ($('sendAll').disabled) return
+      const photo = reset ? '' : composer.photo
+      if (!reset && !photo) {
+        $('newsHelp').textContent = 'Choose an image, then press Map Set to apply it.'
+        return picker.click()
+      }
+      const controls = [mapButton, resetButton, picker, $('sendAll'), $('sendBang'), $('noPhoto')]
+      for (const b of controls) b.disabled = true
+      output.textContent = reset ? 'Restoring maps…' : 'Setting the floor…'
+      try {
+        const res = await adminCall(reset ? 'resetFloor' : 'setFloor', reset ? {} : { photo })
+        receiveFloor(res.floor, photo)
+        if (!output.isConnected) return
+        if (!reset) composer.clear()
+        output.textContent = reset ? 'Original floors restored.' : 'Floor updated for all matches.'
+      } catch (e) {
+        if (output.isConnected) output.textContent = e.message
+      } finally {
+        for (const b of controls) b.disabled = false
+      }
+    }
+    mapButton.onclick = () => changeFloor(false)
+    resetButton.onclick = () => changeFloor(true)
+  }
   async function sendNews(bang) {
     if ($('sendAll').disabled) return
     const bangBtn = $('sendBang')

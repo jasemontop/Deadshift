@@ -17,7 +17,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v8.9.6 · ' +
+    'v8.9.7 · ' +
     (inRoom && party.dedicated ? 'Server match · ' : '') +
     transport +
     ping +

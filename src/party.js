@@ -983,7 +983,7 @@ function partyPacket(squad) {
     colossus: squad.colossus,
     order: squad.order,
     orders: squad.orders?.length > 1 ? squad.orders : undefined,
-    skills: (squad.training ??= runSkills()),
+    skills: squad.duel ? undefined : (squad.training ??= runSkills()),
   }
   if (squad.dedicated) {
     input.codec = 1
@@ -997,8 +997,14 @@ function partyPacket(squad) {
   if (squad.started && scene === 'play' && $('transit').hidden) {
     if (!squad.dedicated) Object.assign(input, { wave: G.wave, px: p.x, py: p.y })
     if (!chatOpen && $('veil').hidden && !G.sideShop && !G.place && p.hp > 0) {
-      let [x, y] = moveDir()
-      Object.assign(input, { x, y, a: pending?.a ?? aimAngle(), fire: !!(trigger || keys.KeyF) })
+      const firing = !!(trigger || keys.KeyF)
+      // Movement travels over its own socket. Continually sample live aim while firing.
+      if (squad.duel)
+        Object.assign(input, { a: firing ? aimAngle() : (pending?.a ?? aimAngle()), fire: firing })
+      else {
+        const [x, y] = moveDir()
+        Object.assign(input, { x, y, a: pending?.a ?? aimAngle(), fire: firing })
+      }
     }
   }
   if (squad.dedicated && !squad.socket) input.seq = squad.outSeq = (squad.outSeq || 0) + 1
@@ -1128,12 +1134,13 @@ function networkLoop(squad, readySocket = null) {
     const now = performance.now()
     if (squad.slot || squad.dedicated) {
       // An idle controller only sends a heartbeat.
+      if (now - sent < (urgentInput ? 8 : squad.duel ? 14 : 16)) return
       const packet = partyPacket(squad)
-      if (now - sent < (urgentInput ? 8 : 16)) return
       const { px, py, ...buttons } = packet.input
       // Live movement is already delivered on its own channel. Keep a
       // position heartbeat for fallback without a second stream of every step.
-      if (buttons.a != null) buttons.a = round(buttons.a * 90)
+      if (buttons.a != null)
+        buttons.a = squad.duel && !buttons.fire ? 0 : round(buttons.a * (squad.duel ? 240 : 90))
       const value = JSON.stringify(liveMovement() ? buttons : packet.input)
       if (value === prevInput && now - sent < 145) return
       prevInput = value
@@ -1180,6 +1187,8 @@ function networkLoop(squad, readySocket = null) {
     if (wait <= 0) send(true)
     else urgent = setTimeout(() => send(true), ceil(wait))
   }
+  // Send changed aim on the render frame instead of waiting for the network timer.
+  if (squad.duel) squad.sendAim = send
   squad.socketFrame = performance.now()
   ws.onopen = () => {
     clearTimeout(timer)
@@ -1411,6 +1420,24 @@ function applyFrame(f, arrived = performance.now()) {
     const shots = new Map(G.shots.map((s) => [s.netId, s]))
     for (const s of f.shots) {
       const prior = s.netId && shots.get(s.netId)
+      if (party.duel) {
+        // Advance by a bounded share of measured latency. Never blend across a bounce or parry.
+        const mine = s.c === duelColors[party.slot]
+        const foe = mine ? G.friends[0] : p
+        if (!foe) continue
+        const lead = min(mine ? 110 : 45, (party.motion?.ping || party.ping || 0) * (mine ? 0.9 : 0.42))
+        advanceDuelShot(s, foe, (s.vx * lead) / 1000, (s.vy * lead) / 1000)
+        if (
+          !prior ||
+          prior.stopped ||
+          s.stopped ||
+          s.vx !== prior.vx ||
+          s.vy !== prior.vy ||
+          s.c !== prior.c ||
+          dist(prior, s) > 42
+        )
+          continue
+      }
       if (!prior || dist(prior, s) > 72) continue
       s.errX = s.x - prior.x
       s.errY = s.y - prior.y
@@ -1507,6 +1534,7 @@ function applyFrame(f, arrived = performance.now()) {
   p = me
   G.red = clamp(((party.redUntil || 0) - performance.now()) / 720, 0, 0.35)
   if (party.duel) {
+    if (oldWave !== f.wave || f.duel.status !== 'fight') party.previewCount = p.shotNo
     duelFrame(f)
     if (first && party) publishTotals()
     return
@@ -1580,6 +1608,10 @@ function partyCamera() {
 function tweenParty(dt) {
   if (!party.started) return
   moveGuest(dt)
+  if (party.duel) {
+    if (pending && (pending.life -= dt) <= 0) pending = null
+    if (trigger || keys.KeyF) party.sendAim?.()
+  }
   party.localKick = max(0, (party.localKick || 0) - dt * 9)
   if (
     scene === 'play' &&
@@ -1591,7 +1623,7 @@ function tweenParty(dt) {
     (keys.KeyF || trigger || pending) &&
     time >= (party.flashAt || 0)
   ) {
-    const a = pending?.a ?? aimAngle(),
+    const a = party.duel && (trigger || keys.KeyF) ? aimAngle() : (pending?.a ?? aimAngle()),
       t = shotPattern(p.tier),
       element = !party.duel && sel >= 18 ? sel : 0,
       c = p.colossus
@@ -1615,7 +1647,7 @@ function tweenParty(dt) {
     G.bits.push({
       local: true,
       type: 'flash',
-      ...flashPoint(p, a, sel),
+      ...flashPoint(p, a, party.duel ? 0 : sel),
       t: a,
       l: 0.08,
       c,
@@ -1671,9 +1703,9 @@ function tweenParty(dt) {
           y,
           dx: u * (party.duel ? duelGuns[p.duelGun].speed : t >= 3 ? 512 : 425),
           dy: v * (party.duel ? duelGuns[p.duelGun].speed : t >= 3 ? 512 : 425),
-          l: 0.21,
+          l: party.duel ? 0.16 : 0.21,
           c,
-          untilShot: party.duel ? undefined : count,
+          untilShot: count,
         })
       }
     }
@@ -1697,8 +1729,37 @@ function tweenParty(dt) {
     playHorde(G.zs, party.frameTiming, prev || performance.now(), dt)
     for (const drop of G.drops) drop.age += dt
   }
+  if (party.duel) {
+    // A preview only bridges the input trip. End it at the visible player or wall.
+    const foe = G.friends[0]
+    for (const bit of G.bits)
+      if (foe && bit.local && bit.type === 'tracer') {
+        const x = bit.x + bit.dx * dt,
+          y = bit.y + bit.dy * dt + 9
+        if (
+          x < 0 ||
+          x > W ||
+          y < 35 ||
+          y > H ||
+          duelContact(bit.x - foe.x, bit.y + 9 - foe.y, bit.dx * dt, bit.dy * dt) <= 1
+        )
+          bit.l = 0
+      }
+  }
   animateParticles(dt)
   for (let s of G.shots) {
+    if (party.duel) {
+      const foe = s.c === duelColors[p.slot] ? G.friends[0] : p
+      if (foe && !s.stopped && performance.now() - party.arrived < 105) {
+        const f = 1 - Math.exp(-dt * 24)
+        const x = (s.errX || 0) * f,
+          y = (s.errY || 0) * f
+        advanceDuelShot(s, foe, s.vx * dt + x, s.vy * dt + y)
+        s.errX = (s.errX || 0) - x
+        s.errY = (s.errY || 0) - y
+      }
+      continue
+    }
     if (s.tier === -3 && s.sign) weave(s, dt)
     if (performance.now() - (party.arrived ?? 0) < 230) {
       s.x += s.vx * dt

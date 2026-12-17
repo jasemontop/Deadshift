@@ -91,7 +91,7 @@ window.addEventListener('keydown', (e) => {
   if (['Space', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
   if (e.code === 'Space' || e.code === 'ShiftLeft') dash()
   if (e.code === 'KeyE') power()
-  if (e.code === 'KeyF' && !G.place) pending = { a: aimAngle(), life: 0.17 }
+  if (e.code === 'KeyF' && !G.place) pending = { a: aimAngle(), life: party?.duel ? 0.11 : 0.17 }
   if (e.code === 'KeyF' && isGuest() && !G.place) {
     party.input.tap++
     party.flush?.()
@@ -141,7 +141,7 @@ function setTrigger(e, fireStick = false) {
     aim = m
     trigger = { id: e.pointerId }
   }
-  pending = { a: aimAngle(), life: 0.17 }
+  pending = { a: aimAngle(), life: party?.duel ? 0.11 : 0.17 }
   if (isGuest()) {
     party.input.tap++
     party.flush?.()

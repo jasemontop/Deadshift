@@ -103,6 +103,12 @@ function progressText(data, demon = false) {
 // Names are display hints only. Each privileged action checks the account seal.
 const staffBadges = new WeakMap()
 const recentLevels = new WeakMap()
+// The floor is a live server setting, independent of expiring announcements.
+// Heartbeats carry only a version. Clients fetch the image once when it changes.
+async function floorState(sq, now) {
+  const row = await sq("SELECT stamp FROM news6 WHERE k='arena-floor'").first()
+  return { stamp: row?.stamp || 0, checked: now }
+}
 async function currentAnnouncement(sq, now) {
   const row = await sq(
     "SELECT stamp,body,(SELECT stamp FROM news6 WHERE k='picture') AS photo FROM news6 WHERE k='world' AND stamp>? ",
@@ -711,6 +717,20 @@ async function profileRequest(db, b, id, now, sq, all, changes) {
       return db.relay?.scheduleRestart?.(now) || fail('Use your Render server to restart games.')
     }
     if (b.action === 'colossus') return { ok: true }
+    if (b.action === 'setFloor' || b.action === 'resetFloor') {
+      if (!isOwner) return fail('Owner only.')
+      if (b.action === 'resetFloor') {
+        await sq("DELETE FROM news6 WHERE k='arena-floor'").run()
+      } else {
+        if (!validBulletin(b.photo)) return fail('Choose a picture first.')
+        await sq(
+          "INSERT INTO news6(k,stamp,body) VALUES('arena-floor',?,?) ON CONFLICT(k) DO UPDATE SET stamp=max(news6.stamp+1,excluded.stamp),body=excluded.body",
+          now,
+          b.photo,
+        ).run()
+      }
+      return { ok: true, floor: await floorState(sq, Date.now()) }
+    }
     if (b.action === 'broadcast') {
       if (b.bang && !isOwner) return fail('Only the owner can send a Bang.')
       const msg = clean(b.text)
@@ -1128,6 +1148,7 @@ async function profileRequest(db, b, id, now, sq, all, changes) {
       wave: u.wave,
       kills: u.kills,
       news,
+      floor: await floorState(sq, now),
       spawn: db.relay?.status(id, b, now),
       restart: db.relay?.restarting?.(now),
       credit: db.relay?.credit?.(id),
@@ -1192,6 +1213,11 @@ export async function handle(db, b, link = null) {
     db.relay?.depart(id)
     await sq('DELETE FROM plaza7 WHERE id=?', id).run()
     return { ok: true }
+  }
+  if (b.op === 'floorPicture') {
+    if (!Number.isSafeInteger(b.stamp) || b.stamp <= 0) return {}
+    const row = await sq("SELECT body FROM news6 WHERE k='arena-floor' AND stamp=?", b.stamp).first()
+    return row ? { photo: row.body } : {}
   }
   if (b.op === 'refresh' && db.relay) return db.relay.refresh(String(b.room), id, now)
   if (b.op === 'duel') {

@@ -1,4 +1,5 @@
 // Kept identical in the standalone browser and the authoritative arena.
+export const duelColors = ['#ffda58', '#63efff']
 export const duelGuns = [
   {
     name: 'Pulse',
@@ -53,4 +54,31 @@ export function duelPattern(gun, modifier, volley) {
 }
 export function duelDelay(gun, boost) {
   return gun.delay * (boost > 0 ? 0.56 : 1)
+}
+
+// Sweep the projectile against a moving capsule. Positions use feet as the
+// origin and bullets are drawn 9 px higher. Hats and auras don't affect hits.
+// Return the first contact along this segment, or Infinity for a miss.
+export function duelContact(x, y, dx, dy) {
+  const radius = 15,
+    height = 14
+  if (x * x + Math.max(0, y, -height - y) ** 2 <= radius * radius) return 0
+  const speed2 = dx * dx + dy * dy
+  if (!speed2) return Infinity
+  let hit = Infinity
+  if (dx) {
+    const side = ((dx > 0 ? -radius : radius) - x) / dx
+    const h = y + side * dy
+    if (side >= 0 && side <= 1 && h >= -height && h <= 0) hit = side
+  }
+  for (let i = 0; i <= height; i += height) {
+    const v = y + i,
+      dot = x * dx + v * dy
+    if (dot >= 0) continue
+    const disc = dot * dot - speed2 * (x * x + v * v - radius * radius)
+    if (disc < 0) continue
+    const t = (-dot - Math.sqrt(disc)) / speed2
+    if (t >= 0 && t <= 1) hit = Math.min(hit, t)
+  }
+  return hit
 }

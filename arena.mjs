@@ -171,7 +171,13 @@ export function startArena(players, options, motion, now) {
     while (cursor + tick <= at && game.phase !== 'ended') {
       cursor += tick
       game.tick(cursor, tick / 1000)
-      if (++steps % 2 === 0) due = true
+      // Send a duel shot and its impact on the first possible tick.
+      // Keep the lower rate for quiet periods and large survival games.
+      if (
+        ++steps % 2 === 0 ||
+        (options.duel && (game.inCombat || previous.shots.length || previous.duel.status !== game.status))
+      )
+        due = true
     }
     if (due || previous.phase !== game.phase) {
       limits(at)

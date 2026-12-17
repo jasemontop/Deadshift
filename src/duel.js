@@ -1,6 +1,9 @@
 // Duel invitations use the same nearby-player card as party invitations.
 const duelCall = (action, fields) => callServer('duel', { action, ...fields })
-const duelColors = ['#ffda58', '#63efff']
+// Keep the head and torso of oversized skins inside the same duel hit area.
+function duelScale(id) {
+  return id >= 27 ? 0.55 : id >= 25 ? 0.66 : id >= 21 ? 0.74 : id >= 18 ? 0.86 : 1
+}
 function duelSummary({ targetScore = 1, rounds = 3 } = {}) {
   return (
     targetScore +
@@ -28,11 +31,16 @@ function duelSetup(q, inv = null) {
  <label>Rounds<select id="bestOf">${[1, 3, 5, 7, 9].map((n) => '<option value="' + n + '" ' + (n === 3 ? 'selected' : '') + '>' + (n === 1 ? '1 round' : 'Best of ' + n) + '</option>').join('')}</select></label></div>`
  }
  <div id="roundHelp"></div>
+ <section id="bidPanel" aria-label="Trophy bid">
+ <div id="bidRow"><label ${inv ? '' : 'for="duelBid"'}>${ticket(3.6)} ${inv ? (rules.stake ? 'TROPHY BID' : 'FRIENDLY') : 'TROPHY BID'}</label>
+ ${inv ? '<strong>' + (rules.stake ? exactCash(rules.stake) + ' each' : 'No bid') + '</strong>' : '<input autocomplete="off" type="text" id="duelBid" aria-label="Optional trophy bid" maxlength="22" placeholder="Optional amount">'}
+ </div>
+ ${inv ? '' : '<div id="bidChoices">' + ['Free', '1K', '10K', '100K', '1M'].map((label, i) => '<button type="button" data-bid="' + (i ? label : '') + '">' + label + '</button>').join('') + '</div>'}
+ <div id="stakeText" role="status"></div>
+ <label id="confirmRow" hidden><input type="checkbox" id="confirmBid"><span></span></label></section>
  <div id="chooseBlaster">CHOOSE YOUR GUN</div>
  <div id="gunList"></div>
  <div id="rangePanel"><canvas id="testRange" width="330" height="62"></canvas><div id="gunTip"></div></div>
- ${inv ? '' : `<label id="bidRow">${ticket(3)} Optional bid <input autocomplete="off" id="duelBid" maxlength="22" placeholder="0 • No bid"></label>`}
- <div id="stakeText"></div><label id="confirmRow" hidden><input type="checkbox" id="confirmBid"><span></span></label>
  <button class="pixel gold" id="sendDuel"></button></div>`,
     cancel,
     true,
@@ -72,21 +80,32 @@ function duelSetup(q, inv = null) {
       'Win ' + needed + (needed === 1 ? ' round' : ' rounds') + ' to take the match • 200 HP each'
     const valid = Number.isSafeInteger(n) && n >= 0 && n <= Math.floor(Number.MAX_SAFE_INTEGER / 2)
     const enough = valid && cashSub(account().balance, n) >= 0
+    $('bidPanel').classList.toggle('risk', !!n)
+    if (!inv)
+      for (const el of $('bidChoices').children)
+        el.setAttribute('aria-pressed', readCash(el.dataset.bid || 0) === n)
     $('stakeText').textContent = !valid
       ? 'Enter a whole number, like 1.5k.'
       : !enough
         ? 'Not enough trophies. You have ' + exactCash(account().balance)
         : n
-          ? 'Winner takes ' + exactCash(n) + ' trophies from the loser. Leaving counts as a loss.'
-          : 'Friendly duel • No trophies at risk'
+          ? 'Win +' + exactCash(n) + '  /  Lose −' + exactCash(n) + ' • Leaving counts as a loss.'
+          : inv
+            ? 'No trophies at risk.'
+            : 'Play for free or pick an amount. Both players must agree.'
     $('confirmRow').hidden = !enough || !n
     $('confirmRow').querySelector('span').textContent = n
       ? 'I agree to bid ' + exactCash(n) + ' trophies'
       : ''
     send.disabled = !enough || (!!n && !$('confirmBid').checked)
-    send.textContent = inv ? 'Accept & play' : 'Send challenge'
+    send.textContent = inv ? 'Accept & play' : n && valid ? 'Send bid • ' + cashShort(n) : 'Send challenge'
   }
   if (!inv) {
+    for (const el of $('bidChoices').children)
+      el.onclick = () => {
+        $('duelBid').value = el.dataset.bid
+        $('duelBid').oninput()
+      }
     $('duelBid').oninput = () => {
       $('confirmBid').checked = false
       update()
@@ -108,7 +127,7 @@ function duelSetup(q, inv = null) {
     if (inv) {
       const secs = ceil((expires - now) / 1000)
       if (secs <= 0) return duelNote('The invitation expired.')
-      setLabel(send, 'Accept & play • ' + secs + 's')
+      setLabel(send, (rules.stake ? 'Accept bid' : 'Accept & play') + ' • ' + secs + 's')
     }
     const g = duelGuns[gun],
       col = weapon(g.tier).color
@@ -183,8 +202,11 @@ function sendChallenge(q, choice) {
       duelSummary(choice) +
       ' • ' +
       duelGuns[choice.gun].name +
-      (choice.stake ? ' • Bid ' + exactCash(choice.stake) : ' • Friendly') +
-      '</small><button id="duelCancel" class="pixel">Cancel</button>',
+      '</small>' +
+      (choice.stake
+        ? '<div class="bidFlag">' + ticket() + ' BID • ' + exactCash(choice.stake) + ' each</div>'
+        : '<div>Friendly duel</div>') +
+      '<button id="duelCancel" class="pixel">Cancel</button>',
     cancel,
   )
   const panel = $('duelWait')
@@ -243,8 +265,12 @@ function duelInvite(inv) {
       tag(inv.name) +
       '</em> • 1v1<br>' +
       duelSummary(inv.rules) +
-      (inv.rules?.stake ? '<br>Bid • ' + exactCash(inv.rules.stake) + ' trophies each' : ' • Friendly') +
-      '</span><button class="gold pixel" id="accept">Pick gun</button><button class="pixel" id="decline">Deny</button>',
+      (inv.rules?.stake
+        ? '<b class="bidFlag">' + ticket() + ' BID • ' + exactCash(inv.rules.stake) + ' each</b>'
+        : ' • Friendly') +
+      '</span><button class="gold pixel" id="accept">' +
+      (inv.rules?.stake ? 'Review bid' : 'Pick gun') +
+      '</button><button class="pixel" id="decline">Deny</button>',
   )
   $('decline').onclick = () => {
     town.skip = inv.ts
@@ -303,6 +329,13 @@ function duelHud() {
     '<section id="duelBoard"><div id="duelCenter"><div id="roundTitle"></div><strong id="roundClock"></strong></div></section><div id="duelBanner" role="status"><strong></strong><span></span></div><div id="duelHint"></div>',
   )
   const panel = $('duelBoard')
+  if (party.rules?.stake) {
+    const bid = document.createElement('div')
+    bid.id = 'liveBid'
+    bid.title = exactCash(party.rules.stake) + ' trophies per player'
+    html(bid, ticket(2.4) + ' BID ' + cashShort(party.rules.stake))
+    panel.append(bid)
+  }
   for (const user of party.players) {
     const el = document.createElement('div')
     el.className = 'duelSide'
@@ -315,9 +348,10 @@ function duelHud() {
       '</div></div>'
     el.id = 'fighter' + user.slot
     el.querySelector('.duelFace').append(portrait(user.hero, 0.64))
-    if (user.slot) panel.append(el)
+    if (user.slot) panel.insertBefore(el, $('liveBid'))
     else panel.prepend(el)
   }
+  party.fighterStats = []
   $('goHome').textContent = 'Leave'
   $('duelHint').textContent = touch
     ? 'Drag FIRE to aim • Tap Dash to dodge'
@@ -327,6 +361,9 @@ function updateDuelHud() {
   const d = G.duel
   if (!d) return
   for (const q of [p, ...G.friends]) {
+    const stats = q.hp + '/' + d.kos[q.slot] + '/' + d.score[q.slot]
+    if (party.fighterStats[q.slot] === stats) continue
+    party.fighterStats[q.slot] = stats
     const row = $('fighter' + q.slot)
     setLabel(row.querySelector('b'), q.hp + ' HP')
     row.querySelector('.duelHP i').style.width = (100 * q.hp) / q.maxhp + '%'
@@ -342,10 +379,14 @@ function updateDuelHud() {
   setLabel(dash.querySelector('span'), p.dashWait > 0 ? p.dashWait.toFixed(1) + 's' : 'Dash')
   dash.lastChild.style.width = 94 * max(0, 1 - p.dashWait / 2.45) + '%'
   const banner = $('duelBanner')
-  banner.hidden = d.status === 'fight' || d.status === 'ended'
+  const hideBanner = d.status === 'fight' || d.status === 'ended'
+  if (banner.hidden !== hideBanner) banner.hidden = hideBanner
   const hint = $('duelHint')
-  hint.hidden = d.status !== 'ready' && !(d.status === 'fight' && (d.pickup || p.burstTime > 0))
+  const hideHint =
+    d.status !== 'ready' && !(d.status === 'fight' && (d.pickup || p.burstTime > 0 || d.clock <= 10))
+  if (hint.hidden !== hideHint) hint.hidden = hideHint
   if (d.status === 'ready') setLabel(hint, duelGuns[p.duelGun].name + ' • Dash into shots to reflect them!')
+  else if (d.status === 'fight' && d.clock <= 10) setLabel(hint, 'FINAL 10 • Double damage!')
   else if (!hint.hidden)
     setLabel(
       hint,
@@ -355,10 +396,6 @@ function updateDuelHud() {
           ? 'Grab the shield to block a hit'
           : 'Grab the bolt for 4s of rapid fire',
     )
-  if (d.status === 'fight' && d.clock <= 10) {
-    hint.hidden = false
-    setLabel(hint, 'FINAL 10 • Double damage!')
-  }
   if (banner.hidden) return
   const ready = d.status === 'ready'
   const title = ready
@@ -411,7 +448,11 @@ function duelFrame(f) {
 function duelLeave() {
   resetInput()
   modal(
-    '<h1>LEAVE 1V1?</h1><p>The other player will win this match.</p><div class="row"><button id="stayDuel" class="pixel gold">Keep playing</button><button class="pixel" id="quitDuel">Leave</button></div>',
+    '<h1>LEAVE 1V1?</h1><p>The other player will win this match.</p>' +
+      (party.rules?.stake
+        ? '<div class="bidFlag">You lose ' + exactCash(party.rules.stake) + ' trophies.</div>'
+        : '') +
+      '<div class="row"><button id="stayDuel" class="pixel gold">Keep playing</button><button class="pixel" id="quitDuel">Leave</button></div>',
     closeModal,
   )
   $('stayDuel').onclick = closeModal
@@ -443,7 +484,13 @@ function finishDuel(result) {
       escapeText(detail) +
       '</em></div><p>1v1 against ' +
       tag(enemy.name) +
-      (result?.stake ? ' • Bid result in your bell' : '') +
+      (result?.stake
+        ? '</p><div class="bidFlag">' +
+          ticket() +
+          ' BID • ' +
+          exactCash(result.stake) +
+          '</div><p>Check your bell for the result.'
+        : '') +
       '</p><button id="duelHome" class="pixel gold">Back to lobby</button>',
     home,
   )
@@ -453,6 +500,16 @@ function finishDuel(result) {
     $('finalPair').append(portrait(rows[1].id, 1.3))
   }
   $('duelHome').onclick = home
+}
+// Clamp predicted travel at contact until the authoritative hit, bounce or parry arrives.
+// No client-side damage, score or wager is ever inferred from a preview.
+function advanceDuelShot(s, foe, dx, dy) {
+  const t = duelContact(s.x - foe.x, s.y - foe.y, dx, dy)
+  const x = s.x + dx * min(t, 1),
+    y = s.y + dy * min(t, 1)
+  s.x = clamp(x, 0, W)
+  s.y = clamp(y, 35, H)
+  s.stopped = t <= 1 || s.x !== x || s.y !== y
 }
 // Fit the whole play area on both displays, including iPad portrait.
 function duelCamera() {
@@ -484,15 +541,18 @@ function duelCourt() {
       line(a + s * 6, y, a, y + 7, c, 2)
     }
   }
-  oval(x, y, 50, 50, '#211d38')
-  ring(x, y, 48, duelColors[0], 1, 2)
-  ring(x, y, 45, duelColors[1], 1, 2)
-  for (let i = 0; i < 8; i++) {
-    const a = time * 0.82 + (i * TAU) / 8
-    star(x + cos(a) * 45, y + sin(a) * 45, 2, i % 2 ? duelColors[1] : duelColors[0])
+  if (!floorPreset.image) {
+    oval(x, y, 50, 50, '#211d38')
+    ring(x, y, 48, duelColors[0], 1, 2)
+    ring(x, y, 45, duelColors[1], 1, 2)
+    for (let i = 0; i < 8; i++) {
+      const a = time * 0.82 + (i * TAU) / 8
+      star(x + cos(a) * 45, y + sin(a) * 45, 2, i % 2 ? duelColors[1] : duelColors[0])
+    }
   }
   const boost = G.duel.pickup
-  if (!boost || boost.y > y + 40 || boost.y < y - 40) label('VS', x, y + 11, 36, '#fff2ad')
+  if (!floorPreset.image && (!boost || boost.y > y + 40 || boost.y < y - 40))
+    label('VS', x, y + 11, 36, '#fff2ad')
   if (boost) {
     const bx = boost.x,
       by = boost.y - 10 + round(2 * sin(time * 5)),

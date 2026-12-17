@@ -181,7 +181,7 @@ function updateMotion(dt) {
   const data = { room: squad.room, seq, world: m.world, t: prev || now, steps, dir: p.dir, face: p.face }
   // Bridge a transport switch with unacknowledged commands. Only send
   // recent history while there are delayed acks or a connection change.
-  if (m.resend || live !== m.usedSocket || m.history.size > 2) {
+  if (m.resend || live !== m.usedSocket || ((!live || !squad.duel) && m.history.size > 2)) {
     const backup = []
     for (const [n, batch] of Array.from(m.history).slice(-5, -1)) {
       if (batch.length && batch.length <= 4 && batch.some(([, x, y]) => x || y)) {
@@ -251,7 +251,7 @@ function rememberPose(s, old, now, clock) {
   s.stride = old?.stride || 0
   s.jitter = old ? old.jitter * 0.87 + 0.13 * min(150, abs(now - old.at - (clock - old.clock))) : 0
 }
-function followPose(q, s, dt, lead, x0, x1, y0, y1) {
+function followPose(q, s, dt, lead, x0, x1, y0, y1, duel = false) {
   const now = prev || performance.now(),
     ms = dt * 1000
   // Keep a little history at turns. When delivery gets uneven, absorb
@@ -277,7 +277,10 @@ function followPose(q, s, dt, lead, x0, x1, y0, y1) {
   } else {
     const fast = hypot(l.vx, l.vy) > 315
     const limit = fast ? min(s.dashLeft ?? 100, 160) : clamp(94 + s.jitter * 1.4 + s.late * 0.35, 98, 170)
-    const age = max(0, s.cursor - l.t)
+    // Recover some transit time during steady duel movement, never through a turn or dash.
+    const prior = a[i - 1]
+    const steady = duel && prior && !fast && hypot(prior.vx - l.vx, prior.vy - l.vy) < 6
+    const age = max(0, s.cursor - l.t) + (steady ? clamp(lead - s.jitter * 0.5, 0, 52) : 0)
     const fade = fast ? 0 : clamp((age - limit) / 54, 0, 1)
     const ahead = (min(age, limit + (fast ? 0 : 54)) - 27 * fade * fade) / 1000
     tx = l.x + l.vx * ahead
@@ -446,7 +449,7 @@ function teammatePose(slot) {
 function followTeammate(q, dt) {
   const pose = teammatePose(q.slot)
   if (!pose || (q.hp <= 0 && !G.coop)) return false
-  q.move = followPose(q, pose, dt, (party.motion.ping || 0) * 0.48, 22, W - 22, 68, H - 23)
+  q.move = followPose(q, pose, dt, (party.motion.ping || 0) * 0.48, 22, W - 22, 68, H - 23, party.duel)
   q.face = pose.face
   return true
 }

@@ -503,3 +503,38 @@ test('A paid Dreadlord works after login without transferring owner powers', asy
   assert((await send(a, 'admin', { action: 'giftHero', target, hero: 30, receipt: '7'.repeat(32) })).ok)
   assert((await send(b, 'sync')).gifts.heroes.includes(30))
 })
+
+test('Owner floor updates are versioned, independent of announcements, and resettable', async () => {
+  const photo =
+    'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAABAAEDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAAB//EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAGCP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/ABo7So//2Q=='
+  const { send, ownerCode } = server(),
+    owner = token(),
+    helper = token(),
+    player = token()
+  await send(owner, 'claim', { name: 'jasem', pin: '4138', code: ownerCode })
+  await send(helper, 'claim', { name: 'Forest', pin: '3342' })
+  await send(player, 'claim', { name: 'Snow', pin: '2253' })
+  await send(owner, 'admin', { action: 'grantHelper', target: 'Forest' })
+  for (const key of [helper, player]) {
+    for (const action of ['setFloor', 'resetFloor'])
+      assert((await send(key, 'admin', { action, photo })).error)
+  }
+  assert(
+    (await send(owner, 'admin', { action: 'setFloor', photo: 'data:image/svg+xml;base64,AAAA' })).error,
+  )
+  const first = await send(owner, 'admin', { action: 'setFloor', photo })
+  assert(first.ok)
+  const { stamp } = first.floor
+  await send(helper, 'admin', { action: 'broadcast', text: 'Test' })
+  const sync = await send(player, 'sync')
+  assert.equal(sync.floor.stamp, stamp)
+  assert(!JSON.stringify(sync).includes('data:image'))
+  assert.equal((await send(player, 'floorPicture', { stamp })).photo, photo)
+  assert.equal((await send(player, 'news')).news.body, 'Test')
+  const second = await send(owner, 'admin', { action: 'setFloor', photo })
+  assert(second.floor.stamp > stamp)
+  assert(!(await send(player, 'floorPicture', { stamp })).photo)
+  assert((await send(owner, 'admin', { action: 'resetFloor' })).ok)
+  assert.equal((await send(player, 'sync')).floor.stamp, 0)
+  assert(!(await send(player, 'floorPicture', { stamp: second.floor.stamp })).photo)
+})

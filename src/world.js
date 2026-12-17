@@ -181,12 +181,69 @@ function floorBase(map, w, h) {
     }
   })
 }
+// Build once at arena resolution. Keep walls, silhouettes, pickups and all UI
+// independent of the owner's image. Never resize a full image in the frame loop.
+const floorPreset = { stamp: 0, checked: 0, image: null, pending: 0, art: null }
+function floorControls() {
+  if ($('floorLive')) $('floorLive').hidden = !floorPreset.stamp
+}
+async function receiveFloor(state, photo) {
+  if (!state || state.checked < floorPreset.checked) return
+  floorPreset.checked = state.checked
+  const stamp = state.stamp
+  if (stamp !== floorPreset.stamp) {
+    Object.assign(floorPreset, { stamp, pending: 0, image: null, art: null, base: null })
+    floorControls()
+  }
+  if (!stamp || floorPreset.image || floorPreset.pending === stamp) return
+  floorPreset.pending = stamp
+  try {
+    const source = photo || (await callServer('floorPicture', { stamp })).photo
+    if (stamp !== floorPreset.stamp || !source?.startsWith('data:image/jpeg;base64,')) return
+    const img = new Image()
+    img.src = source
+    await img.decode()
+    if (stamp === floorPreset.stamp) floorPreset.image = img
+  } catch {
+    // Leave the normal arena in place and retry on the next account heartbeat.
+  } finally {
+    if (stamp === floorPreset.stamp) floorPreset.pending = 0
+  }
+}
+function customFloor() {
+  const img = floorPreset.image
+  if (!img) return floorArt
+  if (!floorPreset.art || floorPreset.base !== floorArt) {
+    floorPreset.base = floorArt
+    const w = floorArt.width,
+      h = floorArt.height,
+      x = 12,
+      y = 38,
+      fw = w - x * 2,
+      fh = h - y - 13,
+      scale = max(fw / img.naturalWidth, fh / img.naturalHeight),
+      sw = fw / scale,
+      sh = fh / scale
+    floorPreset.art = make(w, h, () => {
+      blit(floorArt, 0, 0)
+      ctx.imageSmoothingEnabled = true
+      ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, fw, fh)
+      box(x, y, fw, fh, '#19203f62')
+      for (let i = x + 28; i < w - x; i += 28) box(i, y, 1, fh, '#13132c24')
+      for (let j = y + 28; j < y + fh; j += 28) box(x, j, fw, 1, '#13132c24')
+      ctx.strokeStyle = '#181432a0'
+      ctx.lineWidth = 2
+      ctx.strokeRect(x + 1, y + 1, fw - 2, fh - 2)
+    })
+  }
+  return floorPreset.art
+}
 function buildMap() {
   floorArt = makeArena(stage, W, H)
 }
 function arena() {
-  blit(floorArt, 0, 0)
-  if (reducedFX) return
+  blit(customFloor(), 0, 0)
+  if (reducedFX || floorPreset.image) return
   ambientMap()
   if (stage >= 3) {
     biomeFX()

@@ -1,4 +1,4 @@
-import { duelGuns, duelDelay, duelPattern } from './duel-kit.mjs'
+import { duelColors as colors, duelGuns, duelDelay, duelPattern, duelContact } from './duel-kit.mjs'
 const validGun = (i) => Number.isInteger(i) && i >= 0 && i < duelGuns.length
 const validStake = (v) => Number.isSafeInteger(v) && v >= 0 && v <= Math.floor(Number.MAX_SAFE_INTEGER / 2)
 // A challenge lives only on the game server. Each account can be involved
@@ -133,7 +133,6 @@ export function challenges(actors, launch, busy, canPay = async () => false) {
 export function createDuel(roster, options, motion) {
   const W = 540,
     H = 342
-  const colors = ['#ffd656', '#62f0ff']
   const { targetScore = 1, rounds = 3, stake = 0 } = options
   const needed = (rounds + 1) / 2
   const people = roster.map(({ slot, name, hero, skin, hat, pet, aura, duelGun = 0 }) => ({
@@ -180,6 +179,7 @@ export function createDuel(roster, options, motion) {
     kos = [0, 0]
   let round = 1,
     roundWon = false
+  const prior = [{}, {}]
   const inputs = [{}, {}],
     sequences = [0, 0]
   function reset() {
@@ -230,7 +230,16 @@ export function createDuel(roster, options, motion) {
       q.lastDash = i.dash || 0
       return
     }
-    inputs[slot] = { a: i.a || 0, tap: i.tap || 0, fire: i.fire, dash: i.dash || 0, at: now }
+    const previous = inputs[slot]
+    const tap = i.tap || 0
+    inputs[slot] = {
+      a: i.a || 0,
+      tap,
+      fire: i.fire,
+      dash: i.dash || 0,
+      at: now,
+      tapAt: tap > (previous.tap || 0) ? now : previous.tapAt,
+    }
   }
   function finish(slot, why) {
     phase = 'ended'
@@ -275,6 +284,8 @@ export function createDuel(roster, options, motion) {
       return
     }
     for (const q of people) {
+      prior[q.slot].x = q.x
+      prior[q.slot].y = q.y
       const i = inputs[q.slot],
         pose = motion.read(q.slot, now)
       q.gun -= dt
@@ -299,7 +310,8 @@ export function createDuel(roster, options, motion) {
           bits.push({ type: 'ring', x: q.x, y: q.y - 8, c: colors[q.slot], r: 28, l: 0.26, life: 0.26 })
         }
       }
-      if (q.gun <= 0 && (i.fire || i.tap > q.lastTap)) {
+      // A click early in a long reload must not fire on its own half a second later.
+      if (q.gun <= 0 && (i.fire || (i.tap > q.lastTap && now - i.tapAt <= 110))) {
         const gun = duelGuns[q.duelGun]
         q.gun = duelDelay(gun, q.burstTime)
         q.volley++
@@ -323,6 +335,7 @@ export function createDuel(roster, options, motion) {
             owner: q.slot,
             c,
             id: ++uid,
+            fresh: true,
             bounce: (gun.banks || 0) + Number(modifier === 'bounce'),
             splash: gun.splash,
             tier: gun.tier,
@@ -369,23 +382,43 @@ export function createDuel(roster, options, motion) {
     }
     // Resolve both players' shots before deciding a round. A trade is a draw.
     shots = shots.filter((s) => {
-      s.x += s.vx * dt
-      s.y += s.vy * dt
-      if (s.bounce && (s.x < 0 || s.x > W || s.y < 35 || s.y > H)) {
-        if (s.x < 0 || s.x > W) {
-          s.x = s.x < 0 ? -s.x : 2 * W - s.x
-          s.vx *= -1
+      const q = people[1 - s.owner],
+        start = s.fresh ? q : prior[q.slot]
+      s.fresh = false
+      // Split at each wall so a bank shot tests both legs and never cuts the corner.
+      let elapsed = 0,
+        hit = false,
+        outside = false
+      while (elapsed < dt) {
+        const tx = s.vx ? Math.max(0, ((s.vx > 0 ? W : 0) - s.x) / s.vx) : Infinity
+        const ty = s.vy ? Math.max(0, ((s.vy > 0 ? H : 35) - s.y) / s.vy) : Infinity
+        const step = Math.min(dt - elapsed, tx, ty)
+        const ux = (q.x - start.x) / dt,
+          uy = (q.y - start.y) / dt
+        const contact = duelContact(
+          s.x - start.x - ux * elapsed,
+          s.y - start.y - uy * elapsed,
+          (s.vx - ux) * step,
+          (s.vy - uy) * step,
+        )
+        const travel = step * Math.min(1, contact)
+        s.x += s.vx * travel
+        s.y += s.vy * travel
+        if (contact <= 1) {
+          hit = true
+          break
         }
-        if (s.y < 35 || s.y > H) {
-          s.y = s.y < 35 ? 70 - s.y : 2 * H - s.y
-          s.vy *= -1
+        if (step < tx && step < ty) break
+        if (!s.bounce) {
+          outside = true
+          break
         }
+        if (step === tx) s.vx *= -1
+        if (step === ty) s.vy *= -1
+        elapsed += step
         s.bounce--
         bits.push({ type: 'ring', x: s.x, y: s.y - 8, c: s.c, r: 12, l: 0.16, life: 0.16 })
       }
-      const q = people[1 - s.owner]
-      const distance = Math.hypot(s.x - q.x, s.y - q.y)
-      const hit = distance <= 15
       // Dashing into an incoming shot sends it back in the player's color.
       if (hit && q.inv > 0 && !s.returned) {
         s.owner = q.slot
@@ -396,9 +429,13 @@ export function createDuel(roster, options, motion) {
         bits.push({ type: 'txt', str: 'PARRY!', x: q.x, y: q.y - 32, c: s.c, dy: -24, l: 0.52 })
         return true
       }
-      const explode = s.splash && (hit || s.x < 0 || s.x > W || s.y < 35 || s.y > H)
+      if (hit && q.inv > 0) {
+        bits.push({ type: 'ring', x: s.x, y: s.y - 9, c: colors[q.slot], r: 16, l: 0.16, life: 0.16 })
+        return false
+      }
+      const explode = s.splash && (hit || outside)
       if (explode) bits.push({ type: 'shock', x: s.x, y: s.y - 10, c: s.c, r: s.splash, l: 0.32 })
-      if (q.inv <= 0 && (hit || (explode && distance <= s.splash))) {
+      if (q.inv <= 0 && (hit || (explode && Math.hypot(s.x - q.x, s.y - q.y) <= s.splash))) {
         const damage = q.barrier ? 0 : Math.ceil(s.damage * (hit ? 1 : 0.5)) * (clock <= 10 ? 2 : 1)
         q.barrier = false
         q.hp = Math.max(0, q.hp - damage)
@@ -418,7 +455,7 @@ export function createDuel(roster, options, motion) {
         if (!q.hp) bits.push({ type: 'shock', x: q.x, y: q.y - 10, c: s.c, r: 42, l: 0.32 })
         return false
       }
-      return !explode && s.x >= 0 && s.x <= W && s.y >= 35 && s.y <= H
+      return !outside
     })
     const [a, b] = people
     if (!a.hp || !b.hp || clock <= 0) endRound(a.hp === b.hp ? -1 : a.hp > b.hp ? 0 : 1)
@@ -488,6 +525,12 @@ export function createDuel(roster, options, motion) {
     },
     remove(slot) {
       if (phase !== 'ended') finish(1 - slot, 'left')
+    },
+    get status() {
+      return status
+    },
+    get inCombat() {
+      return status === 'fight' && (shots.length > 0 || people.some((q) => q.inv > 0 || q.kick > 0.85))
     },
     get phase() {
       return phase

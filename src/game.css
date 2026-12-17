@@ -8395,7 +8395,7 @@ body {
 }
 #ops .newsActions {
   display: grid;
-  grid-template-columns: 1fr 0.82fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 0.6rem;
 }
 #ops .newsActions:not(:has(#sendBang)) {
@@ -8410,6 +8410,25 @@ body {
 #ops .newsActions button {
   min-width: 0;
   white-space: nowrap;
+}
+#ops #mapSet {
+  background: linear-gradient(#207c7e, #145166);
+  --light: #7fffe1;
+  --mid: #36b7ac;
+  --shadow: #133045;
+  color: #effffc;
+}
+#ops #floorLive {
+  color: #91ffdc;
+  background: #11283b;
+  padding: 0.65rem;
+  align-items: center;
+}
+#ops #floorLive small {
+  flex: 1;
+}
+#ops #floorLive button {
+  flex: 0 0 auto;
 }
 #ops #sendBang,
 #ops #siegeButton {
@@ -8915,7 +8934,6 @@ body:has(#hud:not([hidden])) #rewardDrop {
 }
 .duelSettings label,
 #rangePanel,
-#bidRow,
 #fixedRules {
   background: #101932;
   border: 2px solid #3c5078;
@@ -8968,7 +8986,7 @@ body:has(#hud:not([hidden])) #rewardDrop {
 }
 #testRange {
   width: 100%;
-  max-height: 14vh;
+  max-height: min(12vh, 94px);
   object-fit: contain;
   display: block;
   margin: 0 auto 4px;
@@ -9063,9 +9081,7 @@ body:has(#hud:not([hidden])) #rewardDrop {
   .duelSettings,
   #fixedRules,
   #roundHelp,
-  #bidRow,
-  #stakeText,
-  #confirmRow {
+  #bidPanel {
     grid-column: 1;
   }
   #chooseBlaster,
@@ -9081,10 +9097,11 @@ body:has(#hud:not([hidden])) #rewardDrop {
     grid-row: 2;
   }
   #rangePanel {
-    grid-row: 3/6;
+    grid-row: 3/5;
   }
   #sendDuel {
-    grid-row: 6;
+    grid-row: 5;
+    grid-column: 1/-1;
   }
   #gunList button {
     font-size: 16px;
@@ -9106,4 +9123,140 @@ body:has(#hud:not([hidden])) #rewardDrop {
   background: #212f50;
   border-radius: 5px;
   padding-inline: 8px;
+}
+#bidPanel {
+  display: grid;
+  gap: 6px;
+  background: linear-gradient(110deg, #382a28, #23233b);
+  border: 2px solid #df993e;
+  padding: 8px 12px;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 2px #ffea8c28,
+    0 3px #120e23;
+}
+#bidPanel.risk,
+#invitation:has(.bidFlag) {
+  border-color: #ffd75f;
+  box-shadow:
+    inset 0 2px #fff1a53b,
+    0 0 13px #ffb62f35;
+}
+#bidRow {
+  justify-content: space-between;
+  color: #ffdd6d;
+  font-size: 1.13em;
+}
+#bidRow label,
+.bidFlag,
+#liveBid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+#bidRow strong {
+  font-weight: 400;
+  color: #fff1aa;
+  overflow-wrap: anywhere;
+}
+#bidRow label {
+  white-space: nowrap;
+}
+#modal #bidRow #duelBid {
+  width: 52%;
+  background: #16152a;
+  border-color: #d89944;
+  font-size: clamp(17px, 2.9vh, 22px);
+  color: #fff1af;
+  text-align: center;
+  padding: 2px;
+}
+#duelBid::placeholder {
+  color: #d6c7b8;
+}
+#bidChoices {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+#bidChoices button {
+  padding: 4px 0;
+  min-height: 30px;
+  font-size: inherit;
+  border: 1px solid #92735a;
+  box-shadow: inset 0 -2px #201932;
+  color: #fff3bf;
+  background: #453a40;
+  border-radius: 5px;
+}
+#bidChoices button[aria-pressed='true'] {
+  color: #271a27;
+  background: #ffd75c;
+  border-color: #fff3aa;
+  box-shadow: inset 0 -3px #e9912f;
+}
+#stakeText {
+  font-size: 0.94em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+#bidPanel.risk #stakeText {
+  color: #fff0db;
+}
+#confirmRow {
+  padding: 4px;
+  background: #161526;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.bidFlag,
+#liveBid {
+  color: #ffdc60;
+  background: #312237;
+  border: 2px solid #e0a93b;
+  padding: 0.15em 0.52em;
+  border-radius: 6px;
+  font-weight: 400;
+  font-size: clamp(19px, 3.2vh, 30px);
+  margin: 0.2em auto;
+  width: fit-content;
+}
+#liveBid {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(13px, 2.35rem, 22px);
+  white-space: nowrap;
+  gap: 4px;
+  pointer-events: none;
+  padding: 0.06em 0.4em;
+}
+@media (max-height: 740px) {
+  #duelSetup {
+    gap: 6px;
+  }
+  #testRange {
+    max-height: 10vh;
+  }
+  #bidPanel {
+    gap: 4px;
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 540px) {
+  #bidPanel {
+    padding: 6px;
+    gap: 5px;
+  }
+  #bidRow label {
+    gap: 4px;
+  }
+  #modal #bidRow #duelBid {
+    width: 48%;
+  }
+  #bidChoices button {
+    min-height: 34px;
+  }
 }

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { challenges, createDuel } from '../duel.mjs'
 import { createMovement } from '../movement.mjs'
-import { encodeFrame } from '../arena.mjs'
+import { encodeFrame, startArena } from '../arena.mjs'
 import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 const users = [
@@ -218,4 +218,87 @@ test('Host rules and individual guns survive acceptance only with an agreed bid'
     games[0].rows.map((p) => p.duelGun),
     [4, 2],
   )
+})
+
+function fight(gun = 2) {
+  let now = 0,
+    seq = 0
+  const actors = [
+    { x: 136, y: 185, dir: 1, face: 0 },
+    { x: 404, y: 185, dir: -1, face: 0 },
+  ]
+  const duel = createDuel(
+    users.map((q) => ({ ...q, duelGun: gun })),
+    {},
+    { read: (slot) => actors[slot] },
+  )
+  const tick = (dt = 1 / 60) => duel.tick((now += dt * 1000), dt)
+  while (duel.frame(0).duel.status !== 'fight') tick()
+  const fire = (slot = 0, a = 0) => duel.controls(slot, { wave: 1, seq: ++seq, tap: seq, a }, now)
+  return { duel, actors, tick, fire, frame: () => duel.frame(0) }
+}
+
+test('Railgun hits a player between frames, including the head, and ignores empty space above', () => {
+  for (const [height, hp] of [
+    [0, 157],
+    [22, 157],
+    [32, 200],
+  ]) {
+    const { actors, fire, tick, frame } = fight()
+    actors[1].x = 185
+    actors[1].y += height
+    fire()
+    tick(0.05)
+    tick(0.05)
+    assert.equal(frame().people[1].hp, hp)
+    assert.equal(frame().shots.length, hp === 200 ? 1 : 0)
+  }
+})
+
+test('Real 60 Hz ticks catch a grazing hit and a moving player crossing a projectile', () => {
+  for (const moving of [false, true]) {
+    const { actors, fire, tick, frame } = fight()
+    actors[1].x = 142 + (715 * 1.5) / 60
+    actors[1].y = moving ? 130 : 170.5
+    fire()
+    tick()
+    assert.equal(frame().people[1].hp, 200)
+    if (moving) actors[1].y = 230
+    tick()
+    assert.equal(frame().people[1].hp, 157)
+    assert.equal(frame().shots.length, 0)
+    tick()
+    assert.equal(frame().people[1].hp, 157)
+  }
+})
+
+test('A dash parries on the path, and early taps do not fire long after release', () => {
+  const { actors, fire, tick, frame, duel } = fight()
+  actors[1].x = 190
+  duel.controls(1, { wave: 1, seq: 1, dash: 1 }, frame().total * 1000)
+  fire()
+  for (let i = 0; i < 4; i++) tick()
+  assert(frame().shots[0][2] < 0)
+  fire()
+  for (let i = 0; i < 48; i++) tick()
+  assert.deepEqual(
+    frame().people.map((q) => q.hp),
+    [157, 200],
+  )
+  assert.equal(frame().people[0].shotNo, 1)
+})
+
+test('Duel shots and impacts reach the outgoing packet on their simulation tick', () => {
+  const room = startArena(users, { duel: true }, createMovement(), 0)
+  let now = 1000
+  const step = () => room.run((now += 1000 / 60 + 0.001))
+  while (room.packet.data.duel.status !== 'fight') step()
+  room.controls(0, { wave: 1, seq: 1, tap: 1, a: 0 }, now)
+  step()
+  assert.equal(room.packet.data.shots.length, 1)
+  const first = room.packet.serial
+  let n = 0
+  while (room.packet.data.shots.length && n++ < 70) step()
+  assert.equal(room.packet.serial, first + n)
+  assert.equal(room.packet.data.people[1].hp, 180)
 })
