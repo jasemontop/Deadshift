@@ -809,7 +809,7 @@ function guestCard(q) {
       heroes[q.hero].power +
       '</p><div class="stack">' +
       (town.zone === 'lobby' && town.duels
-        ? '<button class="gold pixel" id="duelGuest">Challenge to 1v1</button><small>First to 2 rounds • Equal gear</small>'
+        ? '<button class="gold pixel" id="duelGuest">Challenge to 1v1</button><small>Set the rules • Pick your gun</small>'
         : '') +
       '<button class="pixel" id="inviteGuest">Invite to party</button></div>',
     closeModal,

@@ -8885,3 +8885,225 @@ body:has(#hud:not([hidden])) #rewardDrop {
     width: 29px;
   }
 }
+
+/* Duel setup and live score */
+#modal:has(#duelSetup) {
+  width: min(660px, 96vw);
+  padding: clamp(12px, 3vh, 26px);
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+#duelSetup {
+  display: grid;
+  gap: clamp(5px, 1.25vh, 11px);
+  font-size: clamp(16px, 2.95vh, 23px);
+  text-align: center;
+}
+#duelSetup h1 {
+  font-size: clamp(27px, 5vh, 42px);
+  margin: 0 24px 0 0;
+}
+#duelSetup h1 em {
+  color: #9ceeff;
+  font-size: 0.78em;
+}
+.duelSettings,
+#gunList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.duelSettings label,
+#rangePanel,
+#bidRow,
+#fixedRules {
+  background: #101932;
+  border: 2px solid #3c5078;
+  padding: 7px;
+  border-radius: 7px;
+}
+.duelSettings select {
+  display: block;
+  width: 100%;
+  border: none;
+  background: #2e4271;
+  color: #fff;
+  font: inherit;
+  text-align: center;
+  padding: 4px;
+  margin-top: 4px;
+}
+#roundHelp,
+#stakeText {
+  color: #c3d4ed;
+}
+#chooseBlaster,
+#fixedRules {
+  color: #ffdf66;
+}
+#gunList {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+#gunList button {
+  display: grid;
+  gap: 0;
+  background: #273557;
+  color: #dcecff;
+  font-size: clamp(15px, 4vw, 22px);
+  padding: 4px 0 6px;
+  border: 2px solid #4c6387;
+  border-radius: 7px;
+  justify-items: center;
+}
+#gunList button[aria-pressed='true'] {
+  color: #ffe686;
+  background: #4f422e;
+  border-color: #ffdb57;
+  box-shadow: inset 0 -3px #bf7426;
+}
+#gunList canvas {
+  width: 100%;
+  max-width: 96px;
+}
+#testRange {
+  width: 100%;
+  max-height: 14vh;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 4px;
+}
+#gunTip {
+  color: #8ff8ee;
+}
+#bidRow,
+#confirmRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#modal #duelBid {
+  width: 47%;
+  min-width: 0;
+  padding: 4px;
+  font-size: 19px;
+  height: 34px;
+}
+#confirmRow {
+  color: #ffdc56;
+  cursor: pointer;
+}
+#modal #confirmBid {
+  width: 21px;
+  height: 21px;
+  min-width: 21px;
+  margin: 0;
+  accent-color: #ffcf42;
+  appearance: auto;
+}
+#modal #sendDuel {
+  width: 100%;
+  font-size: clamp(21px, 3.75vh, 30px);
+  min-height: 42px;
+  margin: 0;
+}
+.duelPoints {
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+.duelPoints strong {
+  font-size: min(2.6rem, 3.55vw);
+  white-space: nowrap;
+  font-weight: 400;
+}
+.duelPoints div {
+  display: flex;
+  gap: 0.6rem;
+}
+.duelPoints i {
+  width: min(1.25rem, 1.45vw);
+  height: min(1.25rem, 1.45vw);
+}
+#invitation:has(#accept) {
+  font-size: clamp(16px, 2.85vh, 24px);
+  text-align: center;
+}
+#invitation button {
+  white-space: nowrap;
+}
+@media (max-width: 540px) {
+  #duelSetup {
+    font-size: 17px;
+  }
+  #modal:has(#duelSetup) {
+    padding: 13px 9px;
+  }
+  #gunList button {
+    font-size: 4vw;
+  }
+  #invitation:has(#accept) {
+    flex-wrap: wrap;
+  }
+  #invitation:has(#accept) span {
+    width: 100%;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #modal:has(#duelSetup) {
+    max-height: 96vh;
+    width: 96vw;
+  }
+  #duelSetup {
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 12px;
+  }
+  #duelSetup h1,
+  .duelSettings,
+  #fixedRules,
+  #roundHelp,
+  #bidRow,
+  #stakeText,
+  #confirmRow {
+    grid-column: 1;
+  }
+  #chooseBlaster,
+  #gunList,
+  #rangePanel,
+  #sendDuel {
+    grid-column: 2;
+  }
+  #chooseBlaster {
+    grid-row: 1;
+  }
+  #gunList {
+    grid-row: 2;
+  }
+  #rangePanel {
+    grid-row: 3/6;
+  }
+  #sendDuel {
+    grid-row: 6;
+  }
+  #gunList button {
+    font-size: 16px;
+  }
+  #duelSetup h1 {
+    font-size: 22px;
+  }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  .versus #duelBoard {
+    top: calc(var(--social) + var(--row) + 9px);
+  }
+  .versus #duelBanner {
+    top: 36%;
+  }
+}
+#modal #duelBid {
+  border: 2px solid #506492;
+  background: #212f50;
+  border-radius: 5px;
+  padding-inline: 8px;
+}

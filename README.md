@@ -1,12 +1,20 @@
-# Deadshift 8.9.5
+# Deadshift 8.9.6
 
-A pixel-art survival game for keyboard, mouse and touch. Pick one of 29 public characters and fight through six maps. Explore the rooftop with friends, spend trophies on permanent upgrades and reach wave 50 to unlock the toughest mode.
+A pixel-art survival game for keyboard, mouse and touch. Pick one of 31 public characters and fight through six maps. Explore the rooftop with friends, spend trophies on permanent upgrades and reach wave 50 to unlock the toughest mode.
 
 ## Start playing
 
 - **Solo** — Extract the ZIP and open `index.html`. Pick a character, enter a nickname and choose **Enter Lobby**. Walk with WASD or the arrow keys, tap the ground, or drag on the screen. Press **Play** and choose a difficulty. Your first solo run starts with a short combat lesson. You can skip either tutorial or replay it from **?**.
 - **Parties** — Everyone opens the same online game address. In **Parties**, one person creates a named room. Friends find that name, join, and wait for the host to start. Each person uses their own device or browser profile. The downloaded HTML file and GitHub Pages support solo play. Use the running Node game for multiplayer.
 - **Rewards** — Visit **Characters** for new abilities. Walk up to **Inventory**, **Shop** or **Parties** on the rooftop. Press **E** near a door or counter, or tap a sign. Each stand has a different purpose. **Inventory** previews your outfit and lets you equip cosmetics. Trophies stay with you after a loss.
+
+## New in 8.9.6
+
+- Zeus costs 5B trophies. Wrath of Olympus rains down lightning and heals the team. Dreadlord costs 10B. The owner and players who received him as a gift keep access. Both use one tap, 10 seconds active, 15 seconds of cooldown, then charge from kills.
+
+- Challenge a lobby player to a 1v1. Choose 1–10 KOs per round and best of 1, 3, 5, 7 or 9 rounds. Each player previews and picks one of five guns.
+- You both get 200 HP per fight. Dash into a shot to reflect it. Damage doubles for the last 10 seconds. At 45 seconds the higher HP earns the point. Ties replay.
+- Friendly matches are free. An optional trophy bid requires both players to confirm. One stake moves from loser to winner on a completed match or forfeit after both connect. No upfront deduction. Check the bell for results.
 
 ## New in 8.9.5
 
@@ -15,19 +23,18 @@ A pixel-art survival game for keyboard, mouse and touch. Pick one of 29 public c
 
 ## New in 8.9.4
 
-- When your special finishes, wait 15 seconds. Fight to fill the meter from 0% to 100% before using it again. Dreadlord still uses hold and release.
+- When your special finishes, wait 15 seconds. Fight to fill the meter from 0% to 100% before using it again.
 - All four survival modes have tougher enemies, faster reinforcements and more elites.
 - Find 35 new items in crates. Each rarity has a new gun skin, pet, kill effect, hat and aura.
 - In the owner panel choose a player, open Gifts and send stars or unlock a character. Gifts arrive on the next sync, including after the player signs back in. Giving Dreadlord never grants an admin role.
 
 ## New in 8.9.3
 
-- Tap **E** or the flame button once for characters priced above 25M. Their specials last 10 seconds, including time between waves. Dreadlord still uses hold and release.
+- Tap **E** or the flame button once for characters priced above 25M. Their specials last 10 seconds, including time between waves.
 
 ## New in 8.9.2
 
 - Open **Characters → Highest price** to find **Revenant** for 1B trophies and **Aureus** for 2.5B. Grave March sends eight ghost scythes through enemies and steals health. King's Decree pins the horde in gold, then smashes the arena and heals the team.
-- **Dreadlord** is available to the verified owner and players they gift it to. Hold E or the flame button to keep Hellgate active, even in Endless. Release to close it. Use Auto start to chain waves while holding E.
 - Open **Admin → Match → Equip Colossus** to switch to a triple beam. Restore your regular gun from the same button. This lasts for the run. **Spawn zombies → Bosses** offers 1 or 50, limited by available room in the wave.
 - The owner's **Bang** button sends a full-screen text or image for 3.2 seconds with the Vine Boom recording. It respects the sound settings. Dismiss with the X or Escape. **Send all** stays available for normal announcements.
 - Each blue armor bar blocks one hit. Crushers, Wreckers, elites and bosses have armor. Endless starts with 40 enemies, ramps up every six seconds and keeps the same trophy bonuses.
@@ -111,8 +118,8 @@ A pixel-art survival game for keyboard, mouse and touch. Pick one of 29 public c
 
 ## New in 8.2
 
-- **1v1** — Click or tap a player in the lobby, or pick their name in **Nearby players**. Choose **Challenge to 1v1**. They have 30 seconds to accept or decline. Both players need to open the same updated Node game, such as your Render address.
-- Win two rounds to take the match. Everyone starts with 100 HP and the same energy shots. Keep your appearance. Use the usual movement, aim, shoot and dash controls. If the 45-second timer runs out, the player with more health wins the round. A tie replays the round. Leaving gives your opponent the win. Duels have no effect on survival scores or trophies.
+- **1v1** — Click or tap a player in the lobby, or pick their name in **Nearby players**. Choose **Challenge to 1v1**. They have a minute to pick a gun and accept or decline. Both players need to open the same updated Node game, such as your Render address.
+- Duels use the match rules above. Survival upgrades stay separate.
 - **Sign-in** — After logout, the game asks you to log back in. Automatic sign-in still works for saved sessions.
 - **Update** — Upload all extracted files together, including the new `duel.mjs` beside `server.mjs`. Keep the current service and database settings. Check for `"duels":true` at `/health` and refresh both players’ screens.
 
@@ -279,7 +286,7 @@ GitHub Pages only serves static files. The same repository can power a separate 
 
 ## Checking multiplayer performance
 
-- Everyone should open the same Render address and see **v8.9.5** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
+- Everyone should open the same Render address and see **v8.9.6** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
 - During a match, open **Pause → Settings**. **Live movement** means the separate connection for player positions is working. **Movement via HTTP** means the server is still checking movements using the backup connection. **Standard movement** can appear briefly while connecting or on the browser-only preview.
 - **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"dedicated":true`, `"version":"8.9.4"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
 - The Node server runs up to 60 simulation steps per second and targets 30 world updates per second during combat. Movement has its own connection. The server sends changes between regular full updates and skips stale frames if a connection is congested. Internet delays and heavy server load can still affect the timing of hits and movement. The private download page offers a browser preview using the older HTTP relay. Use the Render deployment for server matches.

@@ -396,7 +396,7 @@ test('Owner gifts reach offline profiles, survive a stale sync and never confer 
     assert((await send(user, 'admin', hero)).error)
   }
   for (const amount of [0, -1, 1.2, '1K']) assert((await send(a, 'admin', { ...stars, amount })).error)
-  assert((await send(a, 'admin', { ...hero, hero: 30 })).error)
+  assert((await send(a, 'admin', { ...hero, hero: 31 })).error)
   for (const gift of [stars, stars, hero, hero]) assert((await send(a, 'admin', gift)).ok)
   assert((await send(a, 'admin', { ...hero, receipt: 'c'.repeat(32) })).already)
   const r = await send(b, 'sync', {
@@ -478,4 +478,28 @@ test('Staff receipts are private, retry safe, and keep the correct sender, balan
   assert.equal(recent.notices[0].amount, 2)
   assert.equal(recent.notices.at(-1).amount, 33)
   assert.deepEqual(recent.gifts, gifts)
+})
+
+test('A paid Dreadlord works after login without transferring owner powers', async () => {
+  const { send, ownerCode } = server()
+  const a = token(),
+    b = token(),
+    target = 'Hera',
+    pin = '4567'
+  await send(a, 'claim', { name: 'jasem', pin, code: ownerCode })
+  await send(b, 'claim', { name: target, pin })
+  await send(a, 'admin', { action: 'pay', target, amount: 10000000000 })
+  const s = await send(b, 'sync', {
+    spent: 10000000000,
+    earned: 0,
+    revision: 0,
+    progress: { sel: 29, collection: { owned: [0, 1, 2, 29] } },
+  })
+  assert.equal(s.balance, 0)
+  assert.deepEqual(s.gifts.heroes, [29])
+  const fresh = await send(b, 'resume')
+  assert.equal(fresh.progress.sel, 29)
+  assert.equal(fresh.admin, false)
+  assert((await send(a, 'admin', { action: 'giftHero', target, hero: 30, receipt: '7'.repeat(32) })).ok)
+  assert((await send(b, 'sync')).gifts.heroes.includes(30))
 })

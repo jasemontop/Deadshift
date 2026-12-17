@@ -90,32 +90,6 @@ function hud() {
     ['super', power],
     ['dash', dash],
   ]) {
-    if (id === 'super' && sel === 29) {
-      special.setAttribute('aria-label', 'Hold for Hellgate, release to stop')
-      special.onpointerdown = (e) => {
-        if (e.button !== 0) return
-        e.preventDefault()
-        special.setPointerCapture(e.pointerId)
-        pressGate(e.pointerId)
-      }
-      special.onpointercancel =
-        special.onpointerup =
-        special.onlostpointercapture =
-          (e) => releaseGate(e.pointerId)
-      special.onkeydown = (e) => {
-        if (['Space', 'Enter'].includes(e.code)) {
-          e.preventDefault()
-          e.stopPropagation()
-          pressGate(e.code)
-        }
-      }
-      special.onkeyup = (e) => releaseGate(e.code)
-      special.onblur = () => {
-        releaseGate('Space')
-        releaseGate('Enter')
-      }
-      continue
-    }
     $(id).onpointerdown = (e) => {
       e.preventDefault()
       fn()
@@ -307,22 +281,16 @@ function updateHUD(force = false) {
     false,
     100 * max(0, 1 - p.dashWait / 2.45),
   )
-  const timed = sel !== 29 && p.powerT > 0
+  const timed = p.powerT > 0
   state(
     'super',
     timed
       ? 'Active ' + ceil(p.powerT) + 's'
-      : sel === 29
-        ? holdingGate()
-          ? 'Release to stop'
-          : touch
-            ? 'Hold for fire'
-            : 'Hold E'
-        : coolSeconds()
-          ? 'Cooldown ' + coolSeconds() + 's'
-          : p.energy >= 100
-            ? heroes[sel].power
-            : 'Special ' + floor(p.energy) + '%',
+      : coolSeconds()
+        ? 'Cooldown ' + coolSeconds() + 's'
+        : p.energy >= 100
+          ? heroes[sel].power
+          : 'Special ' + floor(p.energy) + '%',
     !timed && p.energy >= 100 && !coolSeconds(),
     timed ? (100 * p.powerT) / (timedSpecial(sel) ? 10 : castTimeline[sel]) : p.energy,
   )
@@ -387,10 +355,6 @@ function updateHUD(force = false) {
     (G.t > 30 && G.rushAlert <= 0 && !(G.quickUntil > G.total || G.doubleUntil > G.total))
   if (endless) tip = 'Keep moving • Boss every 30 seconds'
   if (!G.practice && G.t < 6 && G.zs.some((z) => z.plates > 0)) tip = 'Each blue bar blocks one hit'
-  if (sel === 29 && holdingGate()) {
-    tip = touch ? 'Release the flame to stop' : 'Release E to close Hellgate'
-    $('guidance').hidden = false
-  }
   if (tip !== G.lastTip) {
     $('guidance').textContent = tip
     G.lastTip = tip

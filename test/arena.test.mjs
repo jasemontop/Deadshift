@@ -298,32 +298,29 @@ test('An owner who spectates a server match can move but cannot fight or buy', (
   assert(!q.shotNo)
 })
 
-test('Holding Hellgate clears ten real waves, and releasing stops the next one', () => {
+test('One tap of Hellgate clears real enemies and carries into the next wave without refilling', () => {
   const g = createSimulation(
     [{ slot: 0, name: 'jasem', hero: 29, sovereign: true }, roster[1]],
     options,
     createMovement(),
   )
+  g.controls(0, { cast: 1, wave: 1 }, 0)
   let now = 0
-  let kills = 0
-  for (let wave = 1; wave <= 10; wave++) {
-    for (let i = 0; g.phase === 'play' && i < 600; i++) {
-      g.controls(0, { gate: true, wave }, now)
-      g.tick((now += 25), 0.025)
-    }
-    const f = g.frame(0)
-    assert.equal(g.phase, 'rest')
-    assert.equal(f.cleared, wave)
-    assert.equal(f.kills - kills, f.need)
-    assert.equal(f.people[0].energy, 100)
-    kills = f.kills
-    g.controls(0, { advance: true, wave }, now)
-  }
-  for (let i = 0; i < 49; i++) g.tick((now += 25), 0.025)
+  while (g.phase === 'play' && now < 10000) g.tick((now += 25), 0.025)
   const f = g.frame(0)
-  assert.equal(f.wave, 11)
-  assert.equal(f.people[0].powerT, 0)
-  assert(f.zs.length > 0)
+  assert.equal(g.phase, 'rest')
+  assert.equal(f.cleared, 1)
+  assert.equal(f.kills, f.need)
+  assert.equal(f.people[0].energy, 0)
+  g.controls(0, { advance: true, wave: 1 }, now)
+  g.tick(now + 25, 0.025)
+  const next = g.frame(0)
+  assert.equal(next.wave, 2)
+  assert(next.people[0].powerT > 0 && next.people[0].powerT < 10)
+  assert.equal(next.people[0].energy, 0)
+  g.tick(10025, 0.025)
+  assert.equal(g.frame(0).people[0].powerT, 0)
+  assert.equal(g.frame(0).people[0].cooldown, 15)
 })
 test('Only sealed owner has Colossus and normal characters cannot recast, including as a guest', () => {
   const g = createSimulation(
@@ -357,34 +354,25 @@ test('Fifty bosses spawn with intact armor and advance the correct wave budget',
   assert(f.zs.every((z) => (z[3] & 31) === 6 && z[3] >> 15 === 3))
   assert.equal(g.extraHorde(6, 49), 0)
 })
-test('Endless Hellgate follows the held button beyond ten seconds, stops on release and times out on lost input', () => {
+test('Endless Hellgate closes at 10 seconds even on repeated input', () => {
   const g = createSimulation(
     [{ slot: 0, name: 'jasem', hero: 29, sovereign: true }],
     { ...options, hard: 3 },
     createMovement(),
   )
-  let now = 0
-  for (let i = 0; i < 460; i++) {
-    g.controls(0, { gate: true }, now)
-    g.tick((now += 25), 0.025)
+  for (let i = 1; i <= 460; i++) {
+    g.controls(0, { cast: i }, i * 25)
+    g.tick(i * 25, 0.025)
   }
-  assert(g.frame(0).people[0].powerAge > 11)
-  g.controls(0, { gate: false }, now)
-  for (let i = 0; i < 18; i++) g.tick((now += 25), 0.025)
   const f = g.frame(0)
-  g.controls(0, { gate: true }, now)
-  g.tick((now += 25), 0.025)
-  assert(g.frame(0).people[0].powerT > 0)
-  for (let i = 0; i < 30; i++) g.tick((now += 25), 0.025)
-  assert.equal(g.frame(0).people[0].powerT, 0)
-  assert.equal(f.wave, 1)
-  assert.equal(f.cleared, 0)
-  assert.equal(f.timeBonus, 150)
-  assert(f.kills > 150 && f.zs.length && f.people[0].powerT <= 0)
+  assert(f.kills > 0)
+  assert.equal(f.people[0].powerT, 0)
+  assert.equal(f.people[0].energy, 0)
+  assert(f.people[0].cooldown > 13)
 })
 
 test('Every character above 25M gets one ten-second clock, even with repeated inputs or a stalled tick', () => {
-  for (let hero = 21; hero <= 28; hero++) {
+  for (let hero = 21; hero <= 30; hero++) {
     const g = createSimulation(
       [roster[0], { slot: 1, name: 'jasem', hero, sovereign: true }],
       options,
@@ -438,8 +426,8 @@ test('The timer counts wave clear and intermission, then carries only the remain
   assert.equal(player().powerT, 0)
 })
 
-test('All 29 public characters lock out charge during their effect and the next 15 seconds', () => {
-  for (let hero = 0; hero < 29; hero++) {
+test('All 31 public characters lock out charge during their effect and the next 15 seconds', () => {
+  for (let hero = 0; hero <= 30; hero++) {
     const game = createSimulation(
       [{ slot: 0, name: 'jasem', hero, sovereign: true }],
       options,

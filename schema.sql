@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS player_gifts94(
  recipient TEXT NOT NULL,
  receipt TEXT NOT NULL,
  stars INTEGER NOT NULL DEFAULT 0 CHECK(stars>=0),
- hero INTEGER CHECK(hero BETWEEN 0 AND 29),
+ hero INTEGER CHECK(hero BETWEEN 0 AND 30),
  PRIMARY KEY(recipient,receipt),
  UNIQUE(recipient,hero)
 );

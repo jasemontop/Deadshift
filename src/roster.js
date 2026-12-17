@@ -238,16 +238,25 @@ const premium = [
   [
     'Dreadlord',
     'Hellgate',
-    'Hold E or the flame button to scorch the entire arena. Release to close Hellgate. Turn on Auto start to clear wave after wave.',
+    'Open Hellgate to erase zombies and enemy shots across the arena while shielding your team.',
     '#ff364f',
     '#851438',
     '#ffbb4e',
-    0,
+    10000000000,
+  ],
+  [
+    'Zeus',
+    'Wrath of Olympus',
+    'A thunderstorm rolls across the roof. Lightning stuns the horde, shatters armor and shields your team. The final thunderbolt hits every enemy and heals your squad.',
+    '#57e8ff',
+    '#344db4',
+    '#ffec92',
+    5000000000,
   ],
 ]
 for (let [i, h] of heroes.entries()) Object.assign(h, { price: 0, bonus: 0, base: i })
 for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries()) {
-  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0, 1, 0, 0, 1, 2][i]
+  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0, 1, 0, 0, 1, 2, 0][i]
   heroes.push({
     ...heroes[base],
     name,
@@ -260,7 +269,7 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     base,
     bonus: [
       10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175, 150, 160, 160, 210, 250,
-      315, 425, 900,
+      315, 425, 900, 625,
     ][i],
   })
 }
@@ -274,6 +283,7 @@ Object.assign(heroes[24], { gun: 'Light cutter', cd: 0.21, atk: 41 })
 Object.assign(heroes[25], { gun: 'Sunburst', cd: 0.13, atk: 34 })
 Object.assign(heroes[27], { gun: 'Bone splinter', cd: 0.14, atk: 48 })
 Object.assign(heroes[28], { gun: 'Royal sun', cd: 0.115, atk: 54 })
+Object.assign(heroes[30], { gun: 'Thunderbolt', cd: 0.12, atk: 75 })
 Object.assign(heroes[29], { gun: 'Hellfire', cd: 0.09, atk: 90 })
 Object.assign(heroes[26], { gun: 'Wisp', cd: 0.115, atk: 38 })
 /* SIM END */
@@ -304,9 +314,9 @@ saved.collection ??= {
 }
 let demonGift = false
 const owns = (id) =>
-  id === 29 ? demonGift || (ownerHere && saved.name === 'jasem') : account().owned.includes(id)
+  account().owned.includes(id) || (id === 29 && (demonGift || (ownerHere && saved.name === 'jasem')))
 function showRoster() {
-  let ids = [0, 1, 2].map((n) => pageIndex * 3 + n).filter((id) => heroes[id] && (id !== 29 || owns(id)))
+  let ids = [0, 1, 2].map((n) => pageIndex * 3 + n).filter((id) => heroes[id])
   html(
     'select',
     ids
@@ -382,7 +392,6 @@ function portrait(id, scale = 1) {
   return a
 }
 function inspectHero(i, back = closeModal) {
-  if (i === 29 && !owns(i)) return
   let h = heroes[i],
     cost = h.price,
     ok = account().balance >= cost

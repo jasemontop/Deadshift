@@ -148,8 +148,7 @@ export function createSimulation(roster, options, motion) {
       try {
         p = q
         sel = q.id
-        if (sel === 29) channelGate(i.gate === true)
-        else if (i.cast > q.lastCast) {
+        if (i.cast > q.lastCast) {
           q.lastCast = i.cast
           castSpecial()
         }

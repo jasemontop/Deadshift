@@ -174,6 +174,14 @@ function staffAlert({
     if ($('rewardDrop').hidden && !seen) nextDrop()
   }
   switch (action) {
+    case 'duelResult':
+      show(
+        '1v1 vs ' + sender,
+        amount ? (amount > 0 ? '+' : '') + exactCash(amount) + ' trophies' : 'No trophies exchanged',
+        'cup',
+        amount > 0 ? 'reward' : 'info',
+      )
+      break
     case 'giftHero':
       if (heroes[hero]) show(gift, heroes[hero].name + ' unlocked!', 'hero', 'hero')
       break

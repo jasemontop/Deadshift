@@ -1,7 +1,149 @@
 // Duel invitations use the same nearby-player card as party invitations.
 const duelCall = (action, fields) => callServer('duel', { action, ...fields })
 const duelColors = ['#ffda58', '#63efff']
-const duelRules = 'Win two rounds. Grab a shield or rapid fire. Watch for bouncing and split shots!'
+function duelSummary({ targetScore = 1, rounds = 3 } = {}) {
+  return (
+    targetScore +
+    ' KO' +
+    (targetScore === 1 ? '' : 's') +
+    ' per round • ' +
+    (rounds === 1 ? '1 round' : 'Best of ' + rounds)
+  )
+}
+function duelSetup(q, inv = null) {
+  const rules = { targetScore: 1, rounds: 3, stake: 0, ...inv?.rules }
+  const cancel = () => {
+    closeModal()
+    if (inv) duelCall('decline', { code: inv.code }).catch(() => {})
+  }
+  const expires = performance.now() + (inv?.remaining || 30000)
+  modal(
+    `<div id="duelSetup">
+ <h1>1V1 <em>VS ${tag(q.name)}</em></h1>
+ ${
+   inv
+     ? '<div id="fixedRules">' + duelSummary(rules) + '</div>'
+     : `<div class="duelSettings">
+ <label>KOs to win a round<select id="koTarget">${Array.from({ length: 10 }, (_, i) => '<option>' + (i + 1) + '</option>').join('')}</select></label>
+ <label>Rounds<select id="bestOf">${[1, 3, 5, 7, 9].map((n) => '<option value="' + n + '" ' + (n === 3 ? 'selected' : '') + '>' + (n === 1 ? '1 round' : 'Best of ' + n) + '</option>').join('')}</select></label></div>`
+ }
+ <div id="roundHelp"></div>
+ <div id="chooseBlaster">CHOOSE YOUR GUN</div>
+ <div id="gunList"></div>
+ <div id="rangePanel"><canvas id="testRange" width="330" height="62"></canvas><div id="gunTip"></div></div>
+ ${inv ? '' : `<label id="bidRow">${ticket(3)} Optional bid <input autocomplete="off" id="duelBid" maxlength="22" placeholder="0 • No bid"></label>`}
+ <div id="stakeText"></div><label id="confirmRow" hidden><input type="checkbox" id="confirmBid"><span></span></label>
+ <button class="pixel gold" id="sendDuel"></button></div>`,
+    cancel,
+    true,
+  )
+  const range = $('testRange'),
+    pen = range.getContext('2d'),
+    send = $('sendDuel')
+  let gun = 0,
+    startAt = 0
+  const art = duelGuns.map((g) => gunSprite(g.tier))
+  function choose(index) {
+    gun = index
+    startAt = performance.now()
+    for (const [i, b] of [...$('gunList').children].entries()) b.setAttribute('aria-pressed', i === gun)
+    const g = duelGuns[gun]
+    $('gunTip').textContent = g.tip + ' • ' + g.power + (g.spread.length > 1 ? ' per pellet' : ' damage')
+  }
+  for (const [i, g] of duelGuns.entries()) {
+    const b = document.createElement('button')
+    const tile = make(39, 18, () => stamp(art[i], 9, 13, 1))
+    b.append(tile, document.createTextNode(g.name))
+    b.onclick = () => {
+      choose(i)
+      fx(shotSound(g.tier, 0))
+    }
+    $('gunList').append(b)
+  }
+  function update() {
+    if (!inv) {
+      rules.targetScore = +$('koTarget').value
+      rules.rounds = +$('bestOf').value
+      rules.stake = readCash($('duelBid').value.trim() || 0)
+    }
+    const n = rules.stake,
+      needed = (rules.rounds + 1) / 2
+    $('roundHelp').textContent =
+      'Win ' + needed + (needed === 1 ? ' round' : ' rounds') + ' to take the match • 200 HP each'
+    const valid = Number.isSafeInteger(n) && n >= 0 && n <= Math.floor(Number.MAX_SAFE_INTEGER / 2)
+    const enough = valid && cashSub(account().balance, n) >= 0
+    $('stakeText').textContent = !valid
+      ? 'Enter a whole number, like 1.5k.'
+      : !enough
+        ? 'Not enough trophies. You have ' + exactCash(account().balance)
+        : n
+          ? 'Winner takes ' + exactCash(n) + ' trophies from the loser. Leaving counts as a loss.'
+          : 'Friendly duel • No trophies at risk'
+    $('confirmRow').hidden = !enough || !n
+    $('confirmRow').querySelector('span').textContent = n
+      ? 'I agree to bid ' + exactCash(n) + ' trophies'
+      : ''
+    send.disabled = !enough || (!!n && !$('confirmBid').checked)
+    send.textContent = inv ? 'Accept & play' : 'Send challenge'
+  }
+  if (!inv) {
+    $('duelBid').oninput = () => {
+      $('confirmBid').checked = false
+      update()
+    }
+    $('koTarget').onchange = $('bestOf').onchange = update
+  }
+  $('confirmBid').onchange = update
+  send.onclick = () => {
+    update()
+    if (send.disabled) return
+    const choice = { gun, ...rules, confirmStake: rules.stake }
+    if (inv) acceptDuel(inv, choice)
+    else sendChallenge(q, choice)
+  }
+  choose(0)
+  update()
+  function preview(now) {
+    if (!range.isConnected || $('veil').hidden) return
+    if (inv) {
+      const secs = ceil((expires - now) / 1000)
+      if (secs <= 0) return duelNote('The invitation expired.')
+      setLabel(send, 'Accept & play • ' + secs + 's')
+    }
+    const g = duelGuns[gun],
+      col = weapon(g.tier).color
+    pen.clearRect(0, 0, 330, 62)
+    pen.fillStyle = '#24304c'
+    for (let x = 0; x < 330; x += 15) for (let y = 0; y < 62; y += 15) pen.fillRect(x, y, 2, 2)
+    const age = (now - startAt) / 1000
+    pen.drawImage(art[gun], -34 + (age % g.delay < 0.07 ? -3 : 0), 2, 96, 37)
+    pen.fillStyle = '#56648c'
+    pen.fillRect(310, 4, 4, 54)
+    for (let k = 0; k < 12; k++) {
+      const distance = ((age % g.delay) + k * g.delay) * g.speed * 0.65
+      if (distance > 245 && !g.banks) continue
+      if (distance > 490) break
+      for (const a of g.spread) {
+        const x = 65 + (distance > 245 ? 490 - distance : distance),
+          y = 30 + sin(a) * distance * 0.47
+        pen.fillStyle = col
+        pen.fillRect(x - 5, y - 2, g.tier === 7 ? 17 : 8, 5)
+        pen.fillStyle = '#fff'
+        pen.fillRect(x, y - 1, 3, 3)
+      }
+    }
+    const impact = (age - 245 / (g.speed * 0.65)) % g.delay
+    if (impact >= 0 && impact < 0.15) {
+      pen.strokeStyle = col
+      pen.lineWidth = 2
+      pen.beginPath()
+      pen.arc(309, 31, impact * (g.splash ? 190 : 65), 0, TAU)
+      pen.stroke()
+    }
+    requestAnimationFrame(preview)
+  }
+  requestAnimationFrame(preview)
+}
 function duelNote(text) {
   modal(
     '<h1>1V1</h1><p id="duelNote">' +
@@ -16,6 +158,9 @@ function challengePlayer(q) {
     duelNote('Open the Render game link to play 1v1.')
     return
   }
+  duelSetup(q)
+}
+function sendChallenge(q, choice) {
   let code,
     stopped = false,
     alarm
@@ -35,7 +180,10 @@ function challengePlayer(q) {
     '<h1>1V1 CHALLENGE</h1><div class="versusPair" id="opponents"><em>VS</em></div><p id="duelWait">Waiting for ' +
       tag(q.name) +
       '…</p><small>' +
-      duelRules +
+      duelSummary(choice) +
+      ' • ' +
+      duelGuns[choice.gun].name +
+      (choice.stake ? ' • Bid ' + exactCash(choice.stake) : ' • Friendly') +
       '</small><button id="duelCancel" class="pixel">Cancel</button>',
     cancel,
   )
@@ -43,12 +191,12 @@ function challengePlayer(q) {
   $('opponents').prepend(portrait(sel, 1.3))
   $('opponents').append(portrait(q.hero, 1.3))
   $('duelCancel').onclick = cancel
-  const until = Date.now() + 33000
+  const until = Date.now() + 64000
   async function check() {
     try {
       const result = code
         ? await duelCall('status', { code })
-        : await duelCall('challenge', { target: q.name })
+        : await duelCall('challenge', { target: q.name, ...choice })
       if (stopped || !panel.isConnected || $('veil').hidden || party || !inTown()) {
         if (!code && result.code) duelCall('cancel', { code: result.code }).catch(() => {})
         return
@@ -60,11 +208,13 @@ function challengePlayer(q) {
       }
       if (!['waiting', 'starting'].includes(result.status)) {
         duelNote(
-          result.status === 'declined'
-            ? q.name + ' declined your challenge.'
-            : result.status === 'left'
-              ? 'That player left the lobby.'
-              : 'The challenge expired.',
+          result.status === 'funds'
+            ? 'Both players need enough trophies.'
+            : result.status === 'declined'
+              ? q.name + ' declined your challenge.'
+              : result.status === 'left'
+                ? 'That player left the lobby.'
+                : 'The challenge expired.',
         )
         return
       }
@@ -91,7 +241,10 @@ function duelInvite(inv) {
     el,
     '<span><em>' +
       tag(inv.name) +
-      '</em> wants to 1v1 • First to 2</span><button class="gold pixel" id="accept">Accept</button><button class="pixel" id="decline">Deny</button>',
+      '</em> • 1v1<br>' +
+      duelSummary(inv.rules) +
+      (inv.rules?.stake ? '<br>Bid • ' + exactCash(inv.rules.stake) + ' trophies each' : ' • Friendly') +
+      '</span><button class="gold pixel" id="accept">Pick gun</button><button class="pixel" id="decline">Deny</button>',
   )
   $('decline').onclick = () => {
     town.skip = inv.ts
@@ -102,19 +255,26 @@ function duelInvite(inv) {
     el.hidden = true
     town.skip = inv.ts
     if (party || !inTown()) return
-    modal('<h1>1V1</h1><p id="duelJoin">Joining ' + tag(inv.name) + '…</p>')
-    try {
-      const data = await duelCall('accept', { code: inv.code })
-      if (!data.room) {
-        duelNote('That challenge is no longer available.')
-        return
-      }
-      beginDuel(data)
-    } catch (e) {
-      duelNote(e.message)
-    }
+    duelSetup(inv, inv)
   }
   fx('pick')
+}
+async function acceptDuel(inv, choice) {
+  modal('<h1>1V1</h1><p id="duelJoin">Joining ' + tag(inv.name) + '…</p>')
+  try {
+    const data = await duelCall('accept', { code: inv.code, ...choice })
+    if (!data.room) {
+      duelNote(
+        data.status === 'funds'
+          ? 'Both players need enough trophies.'
+          : 'That challenge is no longer available.',
+      )
+      return
+    }
+    beginDuel(data)
+  } catch (e) {
+    duelNote(e.message)
+  }
 }
 function beginDuel(data) {
   if (party || !inTown()) return
@@ -150,7 +310,9 @@ function duelHud() {
     el.innerHTML =
       '<div class="duelFace"></div><div class="duelStats"><div class="duelName"><span>' +
       tag(user.name) +
-      '</span><b></b></div><div class="duelHP"><i></i></div></div><div class="duelPoints"><i></i><i></i></div>'
+      '</span><b></b></div><div class="duelHP"><i></i></div></div><div class="duelPoints"><strong></strong><div>' +
+      '<i></i>'.repeat(((party.rules?.rounds || 3) + 1) / 2) +
+      '</div></div>'
     el.id = 'fighter' + user.slot
     el.querySelector('.duelFace').append(portrait(user.hero, 0.64))
     if (user.slot) panel.append(el)
@@ -167,12 +329,13 @@ function updateDuelHud() {
   for (const q of [p, ...G.friends]) {
     const row = $('fighter' + q.slot)
     setLabel(row.querySelector('b'), q.hp + ' HP')
-    row.querySelector('.duelHP i').style.width = q.hp + '%'
+    row.querySelector('.duelHP i').style.width = (100 * q.hp) / q.maxhp + '%'
+    setLabel(row.querySelector('.duelPoints strong'), d.kos[q.slot] + '/' + d.targetScore + ' KO')
     ;[...row.querySelectorAll('.duelPoints i')].forEach((dot, i) =>
       dot.classList.toggle('won', d.score[q.slot] > i),
     )
   }
-  setLabel($('roundTitle'), 'ROUND ' + G.wave)
+  setLabel($('roundTitle'), 'R ' + d.round + '/' + d.rounds)
   setLabel($('roundClock'), d.status === 'fight' ? String(ceil(d.clock)).padStart(2, '0') : 'VS')
   $('roundClock').classList.toggle('urgent', d.status === 'fight' && d.clock <= 10)
   const dash = $('dash')
@@ -182,11 +345,7 @@ function updateDuelHud() {
   banner.hidden = d.status === 'fight' || d.status === 'ended'
   const hint = $('duelHint')
   hint.hidden = d.status !== 'ready' && !(d.status === 'fight' && (d.pickup || p.burstTime > 0))
-  if (d.status === 'ready')
-    setLabel(
-      hint,
-      touch ? 'Drag FIRE to aim • Tap Dash to dodge' : 'WASD to move • Hold click to shoot • Space to dash',
-    )
+  if (d.status === 'ready') setLabel(hint, duelGuns[p.duelGun].name + ' • Dash into shots to reflect them!')
   else if (!hint.hidden)
     setLabel(
       hint,
@@ -196,6 +355,10 @@ function updateDuelHud() {
           ? 'Grab the shield to block a hit'
           : 'Grab the bolt for 4s of rapid fire',
     )
+  if (d.status === 'fight' && d.clock <= 10) {
+    hint.hidden = false
+    setLabel(hint, 'FINAL 10 • Double damage!')
+  }
   if (banner.hidden) return
   const ready = d.status === 'ready'
   const title = ready
@@ -203,15 +366,21 @@ function updateDuelHud() {
     : d.point < 0
       ? 'DRAW'
       : d.point === p.slot
-        ? 'ROUND WON'
-        : 'ROUND LOST'
+        ? d.roundWon
+          ? 'ROUND WON'
+          : '+1 KO'
+        : d.roundWon
+          ? 'ROUND LOST'
+          : 'KNOCKED OUT'
   const info = ready
     ? d.modifier === 'split'
       ? 'Every third shot splits into three'
       : d.modifier === 'bounce'
         ? 'Shots bounce off walls once'
-        : 'First to 2 • You’re ' + (p.slot ? 'blue' : 'gold')
-    : d.score.join('  –  ')
+        : duelSummary(d) + ' • You’re ' + (p.slot ? 'blue' : 'gold')
+    : d.roundWon
+      ? 'Rounds • ' + d.score.join(' – ')
+      : 'KOs • ' + d.kos.join(' – ')
   if (banner.firstChild.textContent !== title) {
     setLabel(banner.firstChild, title)
     banner.firstChild.style.color = ready ? duelColors[p.slot] : d.point < 0 ? white : duelColors[d.point]
@@ -274,6 +443,7 @@ function finishDuel(result) {
       escapeText(detail) +
       '</em></div><p>1v1 against ' +
       tag(enemy.name) +
+      (result?.stake ? ' • Bid result in your bell' : '') +
       '</p><button id="duelHome" class="pixel gold">Back to lobby</button>',
     home,
   )

@@ -1,6 +1,9 @@
+import { duelGuns, duelDelay, duelPattern } from './duel-kit.mjs'
+const validGun = (i) => Number.isInteger(i) && i >= 0 && i < duelGuns.length
+const validStake = (v) => Number.isSafeInteger(v) && v >= 0 && v <= Math.floor(Number.MAX_SAFE_INTEGER / 2)
 // A challenge lives only on the game server. Each account can be involved
 // in one pending invitation, and only the addressed user can accept.
-export function challenges(actors, launch, busy) {
+export function challenges(actors, launch, busy, canPay = async () => false) {
   const offers = new Map(),
     occupied = new Map(),
     sent = new Map()
@@ -26,7 +29,15 @@ export function challenges(actors, launch, busy) {
   function inbox(id, now) {
     const o = occupied.get(id)
     if (o?.to !== id || o.status !== 'waiting' || now >= o.until || !here(o.from, now)) return
-    return { duel: true, code: o.code, name: o.name, ts: o.ts, until: o.until }
+    return {
+      duel: true,
+      code: o.code,
+      name: o.name,
+      ts: o.ts,
+      until: o.until,
+      rules: o.rules,
+      remaining: o.until - now,
+    }
   }
   function member(id, slot, now) {
     const a = here(id, now)
@@ -45,8 +56,35 @@ export function challenges(actors, launch, busy) {
       if (!to) return { error: 'That player has left the lobby.' }
       if (occupied.has(id) || occupied.has(to)) return { error: 'There’s already a challenge waiting.' }
       if (sent.has(id)) return { error: 'Give them a moment before challenging again.' }
+      const { targetScore = 1, rounds = 3, gun = 0, stake = 0 } = b
+      if (
+        !Number.isInteger(targetScore) ||
+        targetScore < 1 ||
+        targetScore > 10 ||
+        ![1, 3, 5, 7, 9].includes(rounds) ||
+        !validGun(gun)
+      )
+        return { error: 'Choose a score, match length and gun.' }
+      if (!validStake(stake) || (stake && b.confirmStake !== stake))
+        return { error: 'Confirm the exact trophy amount.' }
+      if (stake) {
+        if (!(await canPay([id], stake, now))) return { error: 'You don’t have enough trophies.' }
+        if (occupied.has(id) || occupied.has(to) || sent.has(id) || !here(id, now) || !here(to, now))
+          return { error: 'This player is no longer available.' }
+      }
       const code = crypto.randomUUID()
-      const o = { from: id, to, name: from.name, ts: now, until: now + 30000, code, status: 'waiting' }
+      const rules = { targetScore, rounds, stake }
+      const o = {
+        from: id,
+        to,
+        name: from.name,
+        ts: now,
+        until: now + (b.gun === undefined ? 30000 : 60000),
+        code,
+        status: 'waiting',
+        rules,
+        gun,
+      }
       offers.set(code, o)
       occupied.set(id, o)
       occupied.set(to, o)
@@ -60,12 +98,21 @@ export function challenges(actors, launch, busy) {
       if (!slot && b.action === 'cancel') close(o, 'cancelled')
       else if (slot && b.action === 'decline') close(o, 'declined')
       else if (slot && b.action === 'accept') {
+        if (!validGun(b.gun ?? 0)) return { error: 'Choose a gun.' }
+        if ((b.confirmStake ?? 0) !== o.rules.stake || (b.stake ?? 0) !== o.rules.stake)
+          return { error: 'Both players must agree to the same trophy amount.' }
         const players = [member(o.from, 0, now), member(o.to, 1, now)]
         if (players.some((q) => !q)) close(o, 'left')
         else {
           o.status = 'starting'
           try {
-            o.room = await launch(players, now)
+            if (o.rules.stake && !(await canPay([o.from, o.to], o.rules.stake, now))) {
+              close(o, 'funds')
+              return { status: o.status }
+            }
+            players[0].duelGun = o.gun
+            players[1].duelGun = b.gun ?? 0
+            o.room = await launch(players, now, o.rules)
             o.players = players.map(({ user, ...q }) => q)
             close(o, 'matched')
           } catch {
@@ -74,7 +121,8 @@ export function challenges(actors, launch, busy) {
         }
       } else if (b.action !== 'status') return { error: 'Only the invited player can accept.' }
     }
-    if (o.status === 'matched') return { status: 'matched', room: o.room, slot, players: o.players }
+    if (o.status === 'matched')
+      return { status: 'matched', room: o.room, slot, players: o.players, rules: o.rules }
     return { status: o.status }
   }
   return { action, inbox, leave, sweep }
@@ -86,7 +134,9 @@ export function createDuel(roster, options, motion) {
   const W = 540,
     H = 342
   const colors = ['#ffd656', '#62f0ff']
-  const people = roster.map(({ slot, name, hero, skin, hat, pet, aura }) => ({
+  const { targetScore = 1, rounds = 3, stake = 0 } = options
+  const needed = (rounds + 1) / 2
+  const people = roster.map(({ slot, name, hero, skin, hat, pet, aura, duelGun = 0 }) => ({
     slot,
     id: hero,
     name,
@@ -95,9 +145,10 @@ export function createDuel(roster, options, motion) {
     pet,
     aura,
     human: true,
-    maxhp: 100,
+    maxhp: 200,
     speed: 115,
-    tier: 1,
+    duelGun,
+    tier: duelGuns[duelGun].tier,
     armor: 1,
     energy: 0,
     powerT: 0,
@@ -125,13 +176,22 @@ export function createDuel(roster, options, motion) {
     nextPickup = 0,
     pickupNumber = 0,
     modifier = ''
-  const score = [0, 0]
+  const score = [0, 0],
+    kos = [0, 0]
+  let round = 1,
+    roundWon = false
   const inputs = [{}, {}],
     sequences = [0, 0]
   function reset() {
     wave++
     status = 'ready'
-    clock = 2.5
+    const newRound = roundWon
+    if (roundWon) {
+      round++
+      kos.fill(0)
+      roundWon = false
+    }
+    clock = newRound || wave === 1 ? 2.5 : 1.15
     pickup = null
     nextPickup = 42.5
     pickupNumber = 0
@@ -147,7 +207,7 @@ export function createDuel(roster, options, motion) {
         y: H / 2 + 14,
         dir: side,
         face: 0,
-        hp: 100,
+        hp: 200,
         move: false,
         gun: 0,
         kick: 0,
@@ -181,10 +241,13 @@ export function createDuel(roster, options, motion) {
   }
   function endRound(slot) {
     point = slot
-    if (slot >= 0) score[slot]++
+    if (slot >= 0 && ++kos[slot] >= targetScore) {
+      score[slot]++
+      roundWon = true
+    }
     shots = []
     status = 'point'
-    clock = 1.55
+    clock = roundWon ? 1.55 : 1.05
     for (const q of people) q.move = false
   }
   function tick(now, dt) {
@@ -206,7 +269,7 @@ export function createDuel(roster, options, motion) {
     }
     if (status === 'point') {
       if (clock <= 0) {
-        if (point >= 0 && score[point] >= 2) finish(point, 'score')
+        if (point >= 0 && score[point] >= needed) finish(point, 'score')
         else reset()
       }
       return
@@ -237,7 +300,8 @@ export function createDuel(roster, options, motion) {
         }
       }
       if (q.gun <= 0 && (i.fire || i.tap > q.lastTap)) {
-        q.gun = q.burstTime > 0 ? 0.135 : 0.24
+        const gun = duelGuns[q.duelGun]
+        q.gun = duelDelay(gun, q.burstTime)
         q.volley++
         q.kick = 1
         q.lastTap = i.tap
@@ -247,20 +311,22 @@ export function createDuel(roster, options, motion) {
         q.dir = u < 0 ? -1 : 1
         q.face = Math.atan2(v, Math.abs(u))
         const c = colors[q.slot]
-        const split = modifier === 'split' && q.volley % 3 === 0
-        for (const offset of split ? [0, -0.23, 0.23] : [0]) {
+        const offsets = duelPattern(gun, modifier, q.volley)
+        for (const offset of offsets) {
           const dx = Math.cos(i.a + offset),
             dy = Math.sin(i.a + offset)
           shots.push({
             x: q.x + dx * 6,
             y: q.y + dy * 6,
-            vx: dx * 345,
-            vy: dy * 345,
+            vx: dx * gun.speed,
+            vy: dy * gun.speed,
             owner: q.slot,
             c,
             id: ++uid,
-            bounce: modifier === 'bounce',
-            damage: offset ? 10 : 20,
+            bounce: (gun.banks || 0) + Number(modifier === 'bounce'),
+            splash: gun.splash,
+            tier: gun.tier,
+            damage: Math.abs(offset) > 0.3 ? Math.ceil(gun.power / 2) : gun.power,
           })
         }
         bits.push({ type: 'flash', x: q.x + u * 12, y: q.y - 10 + v * 12, t: i.a, l: 0.08, c })
@@ -314,12 +380,26 @@ export function createDuel(roster, options, motion) {
           s.y = s.y < 35 ? 70 - s.y : 2 * H - s.y
           s.vy *= -1
         }
-        s.bounce = false
+        s.bounce--
         bits.push({ type: 'ring', x: s.x, y: s.y - 8, c: s.c, r: 12, l: 0.16, life: 0.16 })
       }
       const q = people[1 - s.owner]
-      if (q.inv <= 0 && Math.hypot(s.x - q.x, s.y - q.y) <= 15) {
-        const damage = q.barrier ? 0 : s.damage
+      const distance = Math.hypot(s.x - q.x, s.y - q.y)
+      const hit = distance <= 15
+      // Dashing into an incoming shot sends it back in the player's color.
+      if (hit && q.inv > 0 && !s.returned) {
+        s.owner = q.slot
+        s.c = colors[q.slot]
+        s.returned = true
+        s.vx *= -1
+        s.vy *= -1
+        bits.push({ type: 'txt', str: 'PARRY!', x: q.x, y: q.y - 32, c: s.c, dy: -24, l: 0.52 })
+        return true
+      }
+      const explode = s.splash && (hit || s.x < 0 || s.x > W || s.y < 35 || s.y > H)
+      if (explode) bits.push({ type: 'shock', x: s.x, y: s.y - 10, c: s.c, r: s.splash, l: 0.32 })
+      if (q.inv <= 0 && (hit || (explode && distance <= s.splash))) {
+        const damage = q.barrier ? 0 : Math.ceil(s.damage * (hit ? 1 : 0.5)) * (clock <= 10 ? 2 : 1)
         q.barrier = false
         q.hp = Math.max(0, q.hp - damage)
         shake = 2
@@ -338,7 +418,7 @@ export function createDuel(roster, options, motion) {
         if (!q.hp) bits.push({ type: 'shock', x: q.x, y: q.y - 10, c: s.c, r: 42, l: 0.32 })
         return false
       }
-      return s.x >= 0 && s.x <= W && s.y >= 35 && s.y <= H
+      return !explode && s.x >= 0 && s.x <= W && s.y >= 35 && s.y <= H
     })
     const [a, b] = people
     if (!a.hp || !b.hp || clock <= 0) endRound(a.hp === b.hp ? -1 : a.hp > b.hp ? 0 : 1)
@@ -364,6 +444,12 @@ export function createDuel(roster, options, motion) {
         point,
         winner,
         score: [...score],
+        kos: [...kos],
+        round,
+        roundWon,
+        rounds,
+        targetScore,
+        stake,
         reason,
       },
       people: people.map(({ lastTap, ...q }) => q),
@@ -384,7 +470,7 @@ export function createDuel(roster, options, motion) {
       danger: [],
       builds: [],
       bits: bits.map((b) => ({ ...b })),
-      shots: shots.map((s) => [s.x, s.y, s.vx, s.vy, s.c, 1, 0, 0, s.id, 0]),
+      shots: shots.map((s) => [s.x, s.y, s.vx, s.vy, s.c, s.tier, 0, 0, s.id, 0]),
     }
   }
   return {

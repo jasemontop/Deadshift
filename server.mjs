@@ -17,7 +17,23 @@ const tag = 'W/"' + createHash('sha256').update(page).digest('hex').slice(0, 24)
 const plan = storagePlan()
 const db = new DatabaseSync(plan.file)
 db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=2000;')
-db.exec(file('schema.sql').toString())
+const schema = file('schema.sql').toString()
+db.exec(schema)
+if (
+  db
+    .prepare("SELECT sql FROM sqlite_master WHERE name='player_gifts94'")
+    .get()
+    .sql.includes('BETWEEN 0 AND 29')
+) {
+  db.exec('BEGIN IMMEDIATE; ALTER TABLE player_gifts94 RENAME TO old_gifts94;')
+  db.exec(
+    schema.slice(
+      schema.indexOf('CREATE TABLE IF NOT EXISTS player_gifts94('),
+      schema.indexOf('-- Private receipts.'),
+    ),
+  )
+  db.exec('INSERT INTO player_gifts94 SELECT * FROM old_gifts94; DROP TABLE old_gifts94; COMMIT;')
+}
 // Upgrade existing SQLite profiles without resetting any scores.
 const columns = new Set(
   db
@@ -114,7 +130,7 @@ const server = createServer(async (req, res) => {
           dedicated: true,
           duels: true,
           ownerJoin: true,
-          version: '8.9.5',
+          version: '8.9.6',
         }),
       )
       return

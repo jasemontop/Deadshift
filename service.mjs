@@ -72,7 +72,7 @@ async function digestId(raw) {
 const validTag = (s) => typeof s === 'string' && /^[A-Za-z0-9_]{1,14}$/.test(s)
 const bannedReply = (row) => ({ error: 'Banned', until: Number(row.banned), reason: row.reason })
 function selectedHero(input, canUseDemon = false) {
-  const id = bound(input, 0, 29)
+  const id = bound(input, 0, 30)
   return id === 29 && !canUseDemon ? 1 : id
 }
 function progressText(data, demon = false) {
@@ -88,7 +88,7 @@ function progressText(data, demon = false) {
     copy.collection = {
       ...copy.collection,
       owned: copy.collection.owned.filter(
-        (i) => Number.isInteger(i) && i >= 0 && (i < 29 || (i === 29 && demon)),
+        (i) => Number.isInteger(i) && i >= 0 && (i < 29 || i === 30 || (i === 29 && demon)),
       ),
     }
   if (copy.trail)
@@ -805,7 +805,7 @@ async function profileRequest(db, b, id, now, sq, all, changes) {
       if (!/^[a-f0-9]{32}$/.test(b.receipt || '')) return fail('Reopen the gift panel.')
       const hero = b.action === 'giftHero' ? b.hero : null
       const stars = b.action === 'giftStars' ? b.amount : 0
-      if (b.action === 'giftHero' && (!Number.isInteger(hero) || hero < 0 || hero > 29))
+      if (b.action === 'giftHero' && (!Number.isInteger(hero) || hero < 0 || hero > 30))
         return fail('Choose a character.')
       if (b.action === 'giftStars' && (!Number.isSafeInteger(stars) || stars < 1))
         return fail('Enter a positive whole number of stars.')
@@ -962,6 +962,13 @@ async function profileRequest(db, b, id, now, sq, all, changes) {
     return fail('Unknown action.')
   }
   if (b.op === 'sync') {
+    const held = db.relay?.held?.(id) || 0
+    if (
+      held &&
+      cashSub(b.spent == null ? u.spent : stored(b.spent), u.spent) > 0 &&
+      cashSub(u.balance, cashSub(stored(b.spent), u.spent)) < held
+    )
+      return fail('These trophies are reserved for your 1v1.')
     // Reject stale spends before committing inventory. Keep lifetime earnings,
     // daily grants and owner balance edits independent.
     if (b.progress && b.earned != null && b.spent != null) {
@@ -976,11 +983,23 @@ async function profileRequest(db, b, id, now, sq, all, changes) {
       )
         return { conflict: true }
     }
+    // Record paid Hellgate access in the same durable entitlement ledger
+    // as owner gifts. Never infer the privilege from a selected skin alone.
+    const buyingDreadlord =
+      b.progress &&
+      Array.isArray(b.progress.collection?.owned) &&
+      b.progress.collection.owned.includes(29) &&
+      !gifts(u).heroes.includes(29) &&
+      u.handle !== 'jasem' &&
+      cashSub(stored(b.spent), u.spent) >= 10000000000
     let revision
     if (!b.progress && Number.isInteger(b.revision) && b.revision !== u.currentrev)
       return { conflict: true }
     if (b.progress) {
-      const body = progressText(b.progress, (await owner(u)) || gifts(u).heroes.includes(29))
+      const body = progressText(
+        b.progress,
+        buyingDreadlord || (await owner(u)) || gifts(u).heroes.includes(29),
+      )
       if (!body) return fail('Save too large.')
       const updated = await first(
         'UPDATE accounts75 SET progress=?,revision=revision+1 WHERE id=? AND revision=? RETURNING revision',
@@ -1021,6 +1040,12 @@ async function profileRequest(db, b, id, now, sq, all, changes) {
         spent,
         db.scores ? 'Infinity' : Number.MAX_SAFE_INTEGER,
       )
+      if (buyingDreadlord)
+        await write(
+          "INSERT INTO player_gifts94(recipient,receipt,stars,hero) SELECT id,'purchase-29',0,29 FROM survivors WHERE id=? AND spent=? ON CONFLICT DO NOTHING",
+          id,
+          spent,
+        )
       u = await lookup()
     }
     // Optional public badges ride on the existing roster heartbeat.
@@ -1433,7 +1458,6 @@ export async function handle(db, b, link = null) {
       y: bound(input.y * 100, -100, 100) / 100,
       fire: !!input.fire,
       colossus: input.colossus === true,
-      gate: input.gate === true,
       a: Number.isFinite(input.a) ? input.a : 0,
       dash: bound(input.dash, 0, 999999),
       cast: bound(input.cast, 0, 999999),

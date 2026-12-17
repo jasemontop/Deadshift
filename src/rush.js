@@ -9,7 +9,7 @@ const rushPlans = [
   ['Twin streams', 'Two groups are closing in. Watch for a gap.'],
 ]
 function coolSeconds(q = p) {
-  return q.id === 29 ? 0 : ceil(q.cooldown || 0)
+  return ceil(q.cooldown || 0)
 }
 function chargeSpecial(q, amount) {
   if (q.powerT > 0 || coolSeconds(q) || q.hp <= 0) return
@@ -18,13 +18,12 @@ function chargeSpecial(q, amount) {
 function endSpecial(q, now) {
   q.specialEnd = 0
   q.powerT = 0
-  if (q.id === 29) return
   q.energy = 0
   q.cooldown = 15
   q.coolEnd = now + 15000
 }
 function specialBoost(id) {
-  if (id >= 27) return [2.65, 3.25, 6][id - 27]
+  if (id >= 27) return [2.65, 3.25, 6, 4.65][id - 27]
   const price = heroes[id].price || 0
   if (price >= 500000000) return 2.15
   if (price >= 250000000) return 1.85
@@ -40,6 +39,7 @@ function specialBoost(id) {
 // Keep the choreography and damage on the same timeline, including final hits.
 const castTimeline = [
   4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5, 9, 10, 10,
+  10,
 ]
 function timedSpecial(id) {
   return heroes[id]?.price > 25000000
@@ -65,11 +65,11 @@ function castSpecial() {
     notice('Cooldown • ' + coolSeconds() + 's')
     return
   }
-  if (p.energy < 100 && sel !== 29) {
+  if (p.energy < 100) {
     notice('Fight to charge ' + heroes[sel].power)
     return
   }
-  p.energy = sel === 29 ? 100 : 0
+  p.energy = 0
   p.pulse = 0
   p.powerAge = 0
   if (timedSpecial(sel)) {

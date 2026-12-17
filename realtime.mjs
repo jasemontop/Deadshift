@@ -1,6 +1,7 @@
 import { cashValue, cashAdd, cashSub, readCash, cashShort } from './money.mjs'
 // Transient state belongs to the running Node process, on the same single
 // instance as the game. The HTTP transport and WebSockets share this relay.
+import { wagerDesk } from './wagers.mjs'
 import { challenges } from './duel.mjs'
 import { startArena } from './arena.mjs'
 import { createMovement } from './movement.mjs'
@@ -32,9 +33,10 @@ export function roomRelay(db) {
     const arena = startArena(members, options, motion, now)
     rooms.set(room, { owner, clients, motion, at: now, arena, mode: 'play' })
   }
+  const wagers = wagerDesk(db)
   const duel = challenges(
     actors,
-    async (players, now) => {
+    async (players, now, rules) => {
       const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
       const owner = players[0].user
       const code = Array.from(
@@ -61,10 +63,12 @@ export function roomRelay(db) {
           0,
           now,
         )
-      launchServer(code, owner, players, now, { duel: true })
+      launchServer(code, owner, players, Date.now(), { duel: true, ...rules })
+      if (rules.stake) rooms.get(code).wager = wagers.reserve(players, rules.stake)
       return code
     },
     busy,
+    wagers.canPay,
   )
   function fresh(room, now) {
     const r = rooms.get(room)
@@ -79,7 +83,10 @@ export function roomRelay(db) {
       if (!peer) return
       r.clients.delete(id)
       if (r.mode !== 'end') r.arena.game.remove(peer.slot)
-      if (!r.clients.size) rooms.delete(room)
+      if (!r.clients.size) {
+        r.wager?.close(-1)
+        rooms.delete(room)
+      }
       return
     }
     if (r.owner === id) rooms.delete(room)
@@ -130,7 +137,11 @@ export function roomRelay(db) {
     const now = Date.now()
     duel.sweep(now)
     for (const [id, a] of actors) if (now - a.self.ts > 5400) depart(id)
-    for (const [room, r] of rooms) if (now - r.at > 36000) rooms.delete(room)
+    for (const [room, r] of rooms)
+      if (now - r.at > 36000) {
+        r.wager?.close(-1)
+        rooms.delete(room)
+      }
   }, 1000).unref()
   const active = new Map()
   const localSpawns = new Map()
@@ -164,6 +175,7 @@ export function roomRelay(db) {
     setTimeout(async () => {
       try {
         for (const id of actors.keys()) duel.leave(id)
+        for (const r of rooms.values()) r.wager?.close(-1)
         rooms.clear()
         active.clear()
         actors.clear()
@@ -209,6 +221,9 @@ export function roomRelay(db) {
         const packet = r.arena.packet
         if (packet.data.phase === 'ended') {
           r.mode = 'end'
+          const winner = packet.data.duel?.winner
+          const present = [...r.clients.values()].some((q) => q.slot === winner && now - q.ts < 15500)
+          r.wager?.close(present ? winner : -1)
           r.saved = 0
         }
         if (packet.serial !== r.serial) {
@@ -225,6 +240,7 @@ export function roomRelay(db) {
           )
         }
       } catch (error) {
+        r.wager?.close(-1)
         console.error('Party simulation stopped', error)
         for (const peer of r.clients.values()) peer.link?.send({ closed: true })
         rooms.delete(room)
@@ -254,6 +270,7 @@ export function roomRelay(db) {
   }
   return {
     duel,
+    held: wagers.held,
     scheduleRestart,
     restarting,
     command,
@@ -594,6 +611,7 @@ export function roomRelay(db) {
       if (r?.arena) {
         const g = r.clients.get(id)
         if (!g) return { closed: true }
+        r.wager?.join(id)
         g.compact = input.compact
         if (link !== g.link || input.resync) {
           g.serial = 0

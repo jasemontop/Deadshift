@@ -70,8 +70,8 @@ test('Duel uses equal stats, two round wins, and no survival earnings', () => {
   assert.deepEqual(
     duel.frame(0).people.map((q) => [q.hp, q.speed]),
     [
-      [100, 115],
-      [100, 115],
+      [200, 115],
+      [200, 115],
     ],
   )
   for (let i = 0; i < 1500 && duel.phase !== 'ended'; i++) {
@@ -152,9 +152,9 @@ test('Contested duel boosts, wall bounces and split volleys follow the round', (
   assert(state().people[0].barrier)
   fire(1, Math.PI)
   tick(28)
-  assert.equal(state().people[0].hp, 100)
+  assert.equal(state().people[0].hp, 200)
   assert(!state().people[0].barrier)
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 10; i++) {
     fire(0, 0)
     tick(16)
   }
@@ -171,7 +171,7 @@ test('Contested duel boosts, wall bounces and split volleys follow the round', (
   tick(1)
   pose = null
   assert(state().people[0].burstTime > 3)
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 10; i++) {
     fire(1, 0)
     tick(16)
   }
@@ -187,4 +187,35 @@ test('Contested duel boosts, wall bounces and split volleys follow the round', (
   tick(1)
   assert.equal(state().shots.length, 5)
   assert.equal(state().earned, 0)
+})
+
+test('Host rules and individual guns survive acceptance only with an agreed bid', async () => {
+  const actors = new Map(
+    users.map((q) => [q.name, { self: { name: q.name, ts: 10, zone: 'lobby', pose: '[0,0,0,0,1]' } }]),
+  )
+  const games = []
+  const d = challenges(
+    actors,
+    async (rows, now, rules) => {
+      games.push({ rows, rules })
+      return 'ABCDEF'
+    },
+    () => false,
+    async () => true,
+  )
+  const rules = { rounds: 5, targetScore: 3, stake: 2000 }
+  const challenge = { action: 'challenge', target: 'Nova', ...rules, gun: 4, confirmStake: 2000 }
+  assert((await d.action('Cloud', { ...challenge, rounds: 2 }, 13)).error)
+  assert((await d.action('Cloud', { ...challenge, confirmStake: 1 }, 13)).error)
+  const { code } = await d.action('Cloud', challenge, 14)
+  assert.deepEqual(d.inbox('Nova', 15).rules, rules)
+  const join = { code, action: 'accept', gun: 2, targetScore: 10, stake: 2000 }
+  assert((await d.action('Nova', join, 16)).error)
+  assert.equal(games.length, 0)
+  await d.action('Nova', { ...join, confirmStake: 2000 }, 17)
+  assert.deepEqual(games[0].rules, rules)
+  assert.deepEqual(
+    games[0].rows.map((p) => p.duelGun),
+    [4, 2],
+  )
 })

@@ -424,11 +424,6 @@ function power() {
   if (party?.duel) return
   if (G?.practice && G.practice.step !== 5) return
   if (scene !== 'play' || G.won || p.hp <= 0) return
-  if (sel === 29) {
-    if (isGuest()) party.flush?.()
-    else channelGate(holdingGate())
-    return
-  }
   if (isGuest()) {
     party.input.cast++
     party.flush?.()
@@ -482,7 +477,6 @@ function updateHero(dt) {
     shoot(trigger || keys.KeyF ? aimAngle() : pending.a)
     pending = null
   }
-  if (sel === 29) channelGate(holdingGate())
   pulseSpecial(dt)
   stepFriends(dt)
   stepBuilds(dt)
@@ -818,7 +812,12 @@ function update(dt) {
   if (marathon()) survivalClock()
   if ((G.spawnT -= dt) <= 0) {
     spawnGroup()
-    if (G.inferno && G.spawned < G.need) G.spawnT = min(G.spawnT, 0.18)
+    if (
+      !marathon() &&
+      G.spawned < G.need &&
+      [p, ...G.friends].some((q) => q.demon && q.hp > 0 && q.powerT > 0)
+    )
+      G.spawnT = min(G.spawnT, 0.18)
   }
   updateHero(dt)
   stepFoes(dt)

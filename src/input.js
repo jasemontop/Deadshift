@@ -15,42 +15,7 @@ window.addEventListener(
   },
   { capture: true, passive: true },
 )
-const gateControls = new Set()
-function holdingGate() {
-  return (
-    gateControls.size > 0 &&
-    !document.hidden &&
-    !chatOpen &&
-    $('veil').hidden &&
-    scene === 'play' &&
-    !G?.won &&
-    (!G?.practice || G.practice.step === 5)
-  )
-}
-function pressGate(key) {
-  if (
-    sel !== 29 ||
-    !owns(29) ||
-    party?.duel ||
-    p.hp <= 0 ||
-    G.won ||
-    scene !== 'play' ||
-    gateControls.has(key)
-  )
-    return
-  gateControls.add(key)
-  power()
-}
-function releaseGate(key) {
-  if (!gateControls.size) return
-  if (key === undefined) gateControls.clear()
-  else if (!gateControls.delete(key)) return
-  if (gateControls.size || !p || !G || sel !== 29) return
-  if (isGuest()) party.flush?.()
-  else channelGate(false)
-}
-function resetInput(keepGate = false) {
-  if (keepGate !== true) releaseGate()
+function resetInput() {
   keys = {}
   stick = aim = look = trigger = pending = null
 }
@@ -125,7 +90,7 @@ window.addEventListener('keydown', (e) => {
   keys[e.code] = true
   if (['Space', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
   if (e.code === 'Space' || e.code === 'ShiftLeft') dash()
-  if (e.code === 'KeyE') sel === 29 ? pressGate('E') : power()
+  if (e.code === 'KeyE') power()
   if (e.code === 'KeyF' && !G.place) pending = { a: aimAngle(), life: 0.17 }
   if (e.code === 'KeyF' && isGuest() && !G.place) {
     party.input.tap++
@@ -133,7 +98,6 @@ window.addEventListener('keydown', (e) => {
   }
 })
 window.addEventListener('keyup', (e) => {
-  if (e.code === 'KeyE') releaseGate('E')
   delete keys[e.code]
   if (e.code === 'KeyF' && isGuest()) party.flush?.()
 })
@@ -248,6 +212,5 @@ window.addEventListener('blur', () => {
   if (!party && (scene === 'play' || scene === 'rest')) pause()
 })
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) releaseGate()
   if (!party && document.hidden && (scene === 'play' || scene === 'rest')) pause()
 })

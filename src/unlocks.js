@@ -28,7 +28,7 @@ function migrateCollection() {
 migrateCollection()
 function rewards() {
   let all = heroes.map((h, i) => ({ name: h.name, cost: h.price, id: i, owned: owns(i) }))
-  return all.filter((i) => !i.owned && i.id !== 29).sort((a, b) => a.cost - b.cost)
+  return all.filter((i) => !i.owned).sort((a, b) => a.cost - b.cost)
 }
 function refreshStars() {
   if (!$('starAmount')) return
@@ -94,9 +94,8 @@ function storeButtons() {
 }
 function survivorShop() {
   const c = account()
-  let cards = heroes
-    .filter((h, i) => i !== 29 || owns(i))
-    .sort((a, b) => (a === heroes[29] ? -1 : a.price) - (b === heroes[29] ? -1 : b.price))
+  let cards = [...heroes]
+    .sort((a, b) => a.price - b.price)
     .map((h) => {
       const i = heroes.indexOf(h),
         ready = c.balance >= h.price,

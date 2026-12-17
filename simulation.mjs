@@ -322,16 +322,25 @@ const premium = [
   [
     'Dreadlord',
     'Hellgate',
-    'Hold E or the flame button to scorch the entire arena. Release to close Hellgate. Turn on Auto start to clear wave after wave.',
+    'Open Hellgate to erase zombies and enemy shots across the arena while shielding your team.',
     '#ff364f',
     '#851438',
     '#ffbb4e',
-    0,
+    10000000000,
+  ],
+  [
+    'Zeus',
+    'Wrath of Olympus',
+    'A thunderstorm rolls across the roof. Lightning stuns the horde, shatters armor and shields your team. The final thunderbolt hits every enemy and heals your squad.',
+    '#57e8ff',
+    '#344db4',
+    '#ffec92',
+    5000000000,
   ],
 ]
 for (let [i, h] of heroes.entries()) Object.assign(h, { price: 0, bonus: 0, base: i })
 for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries()) {
-  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0, 1, 0, 0, 1, 2][i]
+  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0, 1, 0, 0, 1, 2, 0][i]
   heroes.push({
     ...heroes[base],
     name,
@@ -344,7 +353,7 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     base,
     bonus: [
       10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175, 150, 160, 160, 210, 250,
-      315, 425, 900,
+      315, 425, 900, 625,
     ][i],
   })
 }
@@ -358,6 +367,7 @@ Object.assign(heroes[24], { gun: 'Light cutter', cd: 0.21, atk: 41 })
 Object.assign(heroes[25], { gun: 'Sunburst', cd: 0.13, atk: 34 })
 Object.assign(heroes[27], { gun: 'Bone splinter', cd: 0.14, atk: 48 })
 Object.assign(heroes[28], { gun: 'Royal sun', cd: 0.115, atk: 54 })
+Object.assign(heroes[30], { gun: 'Thunderbolt', cd: 0.12, atk: 75 })
 Object.assign(heroes[29], { gun: 'Hellfire', cd: 0.09, atk: 90 })
 Object.assign(heroes[26], { gun: 'Wisp', cd: 0.115, atk: 38 })
 
@@ -895,27 +905,9 @@ function luxPulse(d) {
 
 // src/royals.js
 
-// All three attacks use game time and the same paths on server and client.
-// Holding is sampled every tick. A release, an interrupted connection or a
-// new run can't leave the caster with an autonomous damage effect.
-function channelGate(held) {
-  if (sel !== 29 || !p.demon || p.observer) return
-  if (!held || p.hp <= 0 || G.won) {
-    if (p.powerT > 0) {
-      p.powerT = 0
-      // Another gifted Dreadlord may still be holding the gate open.
-      G.inferno =
-        !marathon() && [G.host || p, ...G.friends].some((q) => q.demon && q.hp > 0 && q.powerT > 0)
-    }
-    return
-  }
-  if (!(p.powerT > 0)) castSpecial()
-  p.powerT = 2
-}
 function beginRoyal() {
   p.judged = false
   if (sel === 29 && p.demon && !marathon()) {
-    G.inferno = true
     G.spawnT = min(G.spawnT, 0.16)
   }
 }
@@ -933,6 +925,7 @@ function lancePoint(i, k) {
   }
 }
 function royalPulse(d) {
+  if (sel === 30) return olympianPulse(d)
   const t = p.powerAge
   p.pulse = 0.11
   if (sel === 29) {
@@ -1012,6 +1005,42 @@ function siegeFire(a) {
     }
   }
   fx('boom')
+}
+
+// src/olympus.js
+
+// The impact grid comes from the cast clock on both ends. No storms or bolts
+// need to be streamed as extra projectiles, even with multiple casters.
+function olympianStrike(beat, i) {
+  const a = (i * TAU) / 6 + beat * 0.67
+  return { x: W * (0.5 + 0.38 * cos(a)), y: H * (0.53 + 0.35 * sin(a)) }
+}
+function olympianPulse(d) {
+  const t = p.powerAge,
+    beat = floor(t * 2)
+  p.pulse = 0.06
+  if (p.stormBeat === beat) return
+  p.stormBeat = beat
+  const finish = beat >= 18
+  const strikes = Array.from({ length: 6 }, (_, i) => olympianStrike(beat, i))
+  for (const z of G.zs) {
+    if (z.hp <= 0) continue
+    const direct = finish || strikes.some((a) => near(a, z, z.r + W * 0.15)) || near(p, z, 84)
+    if (direct) {
+      z.plates = 0
+      z.freeze = max(z.freeze || 0, 0.55)
+    }
+    damage(z, (finish ? 7400 : direct ? 1050 : 170) * d, false, direct)
+  }
+  for (const q of [G.host || p, ...G.friends])
+    if (q.hp > 0 && !q.observer) {
+      q.inv = max(q.inv, 0.55)
+      if (beat === 18) heal(q.maxhp, q)
+    }
+  if (beat === 18) {
+    G.shake = 4
+    fx('boom')
+  }
 }
 
 // src/endless.js
@@ -1135,9 +1164,8 @@ function prepareWave() {
     G.boss = spawn(6 + ((w / 5 - 1) % 4), W > 0.98 * H ? W * 0.78 : W * 0.5, W > 0.98 * H ? H * 0.53 : 133)
     G.boss.timer = 1.5
   }
-  G.inferno = false
   for (const q of [p, ...G.friends])
-    if (!q.observer && (q.id === 29 || (w === 1 && q.sovereign))) {
+    if (!q.observer && w === 1 && (q.id === 29 || q.sovereign)) {
       q.energy = 100
     }
   if (surge) for (let q of [p, ...G.friends]) if (!q.nextPower) chargeSpecial(q, 100)
@@ -1313,7 +1341,7 @@ const rushPlans = [
   ['Twin streams', 'Two groups are closing in. Watch for a gap.'],
 ]
 function coolSeconds(q = p) {
-  return q.id === 29 ? 0 : ceil(q.cooldown || 0)
+  return ceil(q.cooldown || 0)
 }
 function chargeSpecial(q, amount) {
   if (q.powerT > 0 || coolSeconds(q) || q.hp <= 0) return
@@ -1322,13 +1350,12 @@ function chargeSpecial(q, amount) {
 function endSpecial(q, now) {
   q.specialEnd = 0
   q.powerT = 0
-  if (q.id === 29) return
   q.energy = 0
   q.cooldown = 15
   q.coolEnd = now + 15000
 }
 function specialBoost(id) {
-  if (id >= 27) return [2.65, 3.25, 6][id - 27]
+  if (id >= 27) return [2.65, 3.25, 6, 4.65][id - 27]
   const price = heroes[id].price || 0
   if (price >= 500000000) return 2.15
   if (price >= 250000000) return 1.85
@@ -1344,6 +1371,7 @@ function specialBoost(id) {
 // Keep the choreography and damage on the same timeline, including final hits.
 const castTimeline = [
   4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5, 9, 10, 10,
+  10,
 ]
 function timedSpecial(id) {
   return heroes[id]?.price > 25000000
@@ -1369,11 +1397,11 @@ function castSpecial() {
     notice('Cooldown • ' + coolSeconds() + 's')
     return
   }
-  if (p.energy < 100 && sel !== 29) {
+  if (p.energy < 100) {
     notice('Fight to charge ' + heroes[sel].power)
     return
   }
-  p.energy = sel === 29 ? 100 : 0
+  p.energy = 0
   p.pulse = 0
   p.powerAge = 0
   if (timedSpecial(sel)) {
@@ -3462,7 +3490,12 @@ function update(dt) {
   if (marathon()) survivalClock()
   if ((G.spawnT -= dt) <= 0) {
     spawnGroup()
-    if (G.inferno && G.spawned < G.need) G.spawnT = min(G.spawnT, 0.18)
+    if (
+      !marathon() &&
+      G.spawned < G.need &&
+      [p, ...G.friends].some((q) => q.demon && q.hp > 0 && q.powerT > 0)
+    )
+      G.spawnT = min(G.spawnT, 0.18)
   }
   updateHero(dt)
   stepFoes(dt)
@@ -4072,8 +4105,7 @@ function jobText(m) {
       try {
         p = q
         sel = q.id
-        if (sel === 29) channelGate(i.gate === true)
-        else if (i.cast > q.lastCast) {
+        if (i.cast > q.lastCast) {
           q.lastCast = i.cast
           castSpecial()
         }

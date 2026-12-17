@@ -736,7 +736,7 @@ function guestMenu() {
   resetInput()
   modal(
     (party.duel
-      ? '<h1>1V1</h1><p>Win two rounds. The duel continues while this menu is open.</p>'
+      ? '<h1>1V1</h1><p>' + duelSummary(party.rules) + ' • The duel continues while this menu is open.</p>'
       : '<h1>PARTY RUN</h1><p>Shop with your own coins. The run continues while this panel is open.</p>') +
       '<div class="stack"><button class="gold pixel" id="stayParty">Back to run</button><button class="pixel" id="guestSound">Settings</button><button class="pixel" id="leaveParty">Leave run</button></div>',
     closeModal,
@@ -822,8 +822,7 @@ function stepFriends(dt) {
     try {
       p = q
       sel = q.id
-      if (sel === 29) channelGate(i.gate === true)
-      else if (i.cast > q.lastCast) {
+      if (i.cast > q.lastCast) {
         q.lastCast = i.cast
         castSpecial()
       }
@@ -998,7 +997,6 @@ function partyPacket(squad) {
   if (squad.started && scene === 'play' && $('transit').hidden) {
     if (!squad.dedicated) Object.assign(input, { wave: G.wave, px: p.x, py: p.y })
     if (!chatOpen && $('veil').hidden && !G.sideShop && !G.place && p.hp > 0) {
-      if (sel === 29) input.gate = holdingGate()
       let [x, y] = moveDir()
       Object.assign(input, { x, y, a: pending?.a ?? aimAngle(), fire: !!(trigger || keys.KeyF) })
     }
@@ -1378,7 +1376,7 @@ function applyFrame(f, arrived = performance.now()) {
   const refresh = !predict || !!party.order || me.hp !== p.hp || me.coins !== G.coins || f.done !== G.done
   if (f.wave !== oldWave) {
     $('intermission').hidden = true
-    resetInput(true)
+    resetInput()
     if (!party.duel && !party.visitor) {
       fx('start')
       recordWave(f.wave)
@@ -1606,9 +1604,7 @@ function tweenParty(dt) {
     party.flashAt =
       time +
       (party.duel
-        ? p.burstTime > 0
-          ? 0.135
-          : 0.24
+        ? duelDelay(duelGuns[p.duelGun], p.burstTime)
         : p.colossus
           ? 0.145
           : (weapon().cd * (sel === 1 && p.powerT > 0 ? 0.46 : 1)) /
@@ -1638,7 +1634,7 @@ function tweenParty(dt) {
         (!t && heroes[sel].base === 0))
     // Tracers are cosmetic. Only server hits change HP or credit a kill.
     const offsets = party.duel
-      ? [0]
+      ? duelPattern(duelGuns[p.duelGun], G.duel.modifier, (p.volley || 0) + 1)
       : p.colossus
         ? [-0.22, 0, 0.22]
         : t === 2
@@ -1673,8 +1669,8 @@ function tweenParty(dt) {
           type: 'tracer',
           x,
           y,
-          dx: u * (t >= 3 ? 512 : 425),
-          dy: v * (t >= 3 ? 512 : 425),
+          dx: u * (party.duel ? duelGuns[p.duelGun].speed : t >= 3 ? 512 : 425),
+          dy: v * (party.duel ? duelGuns[p.duelGun].speed : t >= 3 ? 512 : 425),
           l: 0.21,
           c,
           untilShot: party.duel ? undefined : count,

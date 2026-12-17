@@ -86,9 +86,8 @@ function prepareWave() {
     G.boss = spawn(6 + ((w / 5 - 1) % 4), W > 0.98 * H ? W * 0.78 : W * 0.5, W > 0.98 * H ? H * 0.53 : 133)
     G.boss.timer = 1.5
   }
-  G.inferno = false
   for (const q of [p, ...G.friends])
-    if (!q.observer && (q.id === 29 || (w === 1 && q.sovereign))) {
+    if (!q.observer && w === 1 && (q.id === 29 || q.sovereign)) {
       q.energy = 100
     }
   if (surge) for (let q of [p, ...G.friends]) if (!q.nextPower) chargeSpecial(q, 100)

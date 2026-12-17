@@ -9041,6 +9041,228 @@ body:has(#hud:not([hidden])) #rewardDrop {
   }
 }
 
+/* Duel setup and live score */
+#modal:has(#duelSetup) {
+  width: min(660px, 96vw);
+  padding: clamp(12px, 3vh, 26px);
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+#duelSetup {
+  display: grid;
+  gap: clamp(5px, 1.25vh, 11px);
+  font-size: clamp(16px, 2.95vh, 23px);
+  text-align: center;
+}
+#duelSetup h1 {
+  font-size: clamp(27px, 5vh, 42px);
+  margin: 0 24px 0 0;
+}
+#duelSetup h1 em {
+  color: #9ceeff;
+  font-size: 0.78em;
+}
+.duelSettings,
+#gunList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.duelSettings label,
+#rangePanel,
+#bidRow,
+#fixedRules {
+  background: #101932;
+  border: 2px solid #3c5078;
+  padding: 7px;
+  border-radius: 7px;
+}
+.duelSettings select {
+  display: block;
+  width: 100%;
+  border: none;
+  background: #2e4271;
+  color: #fff;
+  font: inherit;
+  text-align: center;
+  padding: 4px;
+  margin-top: 4px;
+}
+#roundHelp,
+#stakeText {
+  color: #c3d4ed;
+}
+#chooseBlaster,
+#fixedRules {
+  color: #ffdf66;
+}
+#gunList {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+#gunList button {
+  display: grid;
+  gap: 0;
+  background: #273557;
+  color: #dcecff;
+  font-size: clamp(15px, 4vw, 22px);
+  padding: 4px 0 6px;
+  border: 2px solid #4c6387;
+  border-radius: 7px;
+  justify-items: center;
+}
+#gunList button[aria-pressed='true'] {
+  color: #ffe686;
+  background: #4f422e;
+  border-color: #ffdb57;
+  box-shadow: inset 0 -3px #bf7426;
+}
+#gunList canvas {
+  width: 100%;
+  max-width: 96px;
+}
+#testRange {
+  width: 100%;
+  max-height: 14vh;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 4px;
+}
+#gunTip {
+  color: #8ff8ee;
+}
+#bidRow,
+#confirmRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#modal #duelBid {
+  width: 47%;
+  min-width: 0;
+  padding: 4px;
+  font-size: 19px;
+  height: 34px;
+}
+#confirmRow {
+  color: #ffdc56;
+  cursor: pointer;
+}
+#modal #confirmBid {
+  width: 21px;
+  height: 21px;
+  min-width: 21px;
+  margin: 0;
+  accent-color: #ffcf42;
+  appearance: auto;
+}
+#modal #sendDuel {
+  width: 100%;
+  font-size: clamp(21px, 3.75vh, 30px);
+  min-height: 42px;
+  margin: 0;
+}
+.duelPoints {
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+.duelPoints strong {
+  font-size: min(2.6rem, 3.55vw);
+  white-space: nowrap;
+  font-weight: 400;
+}
+.duelPoints div {
+  display: flex;
+  gap: 0.6rem;
+}
+.duelPoints i {
+  width: min(1.25rem, 1.45vw);
+  height: min(1.25rem, 1.45vw);
+}
+#invitation:has(#accept) {
+  font-size: clamp(16px, 2.85vh, 24px);
+  text-align: center;
+}
+#invitation button {
+  white-space: nowrap;
+}
+@media (max-width: 540px) {
+  #duelSetup {
+    font-size: 17px;
+  }
+  #modal:has(#duelSetup) {
+    padding: 13px 9px;
+  }
+  #gunList button {
+    font-size: 4vw;
+  }
+  #invitation:has(#accept) {
+    flex-wrap: wrap;
+  }
+  #invitation:has(#accept) span {
+    width: 100%;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #modal:has(#duelSetup) {
+    max-height: 96vh;
+    width: 96vw;
+  }
+  #duelSetup {
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 12px;
+  }
+  #duelSetup h1,
+  .duelSettings,
+  #fixedRules,
+  #roundHelp,
+  #bidRow,
+  #stakeText,
+  #confirmRow {
+    grid-column: 1;
+  }
+  #chooseBlaster,
+  #gunList,
+  #rangePanel,
+  #sendDuel {
+    grid-column: 2;
+  }
+  #chooseBlaster {
+    grid-row: 1;
+  }
+  #gunList {
+    grid-row: 2;
+  }
+  #rangePanel {
+    grid-row: 3/6;
+  }
+  #sendDuel {
+    grid-row: 6;
+  }
+  #gunList button {
+    font-size: 16px;
+  }
+  #duelSetup h1 {
+    font-size: 22px;
+  }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  .versus #duelBoard {
+    top: calc(var(--social) + var(--row) + 9px);
+  }
+  .versus #duelBanner {
+    top: 36%;
+  }
+}
+#modal #duelBid {
+  border: 2px solid #506492;
+  background: #212f50;
+  border-radius: 5px;
+  padding-inline: 8px;
+}
+
 </style></head><body>
 <canvas id="view"></canvas>
 <main id="home"><div id="welcome">
@@ -9085,6 +9307,63 @@ body:has(#hud:not([hidden])) #rewardDrop {
 </aside>
 <script>
 const initialPage="<!doctype html>"+document.documentElement.outerHTML;
+// Kept identical in the standalone browser and the authoritative arena.
+const duelGuns = [
+  {
+    name: 'Pulse',
+    tier: 1,
+    power: 20,
+    speed: 345,
+    delay: 0.24,
+    spread: [0],
+    tip: 'Steady fire • Good at any range',
+  },
+  {
+    name: 'Scatter',
+    tier: 3,
+    power: 10,
+    speed: 325,
+    delay: 0.56,
+    spread: [0, -0.12, 0.12, -0.24, 0.24],
+    tip: 'Five pellets • Get close for all five hits',
+  },
+  {
+    name: 'Railgun',
+    tier: 7,
+    power: 43,
+    speed: 715,
+    delay: 0.66,
+    spread: [0],
+    tip: 'Fast, heavy shots • Aim between reloads',
+  },
+  {
+    name: 'Ricochet',
+    tier: 5,
+    power: 11,
+    speed: 390,
+    delay: 0.14,
+    spread: [0],
+    banks: 1,
+    tip: 'Rapid fire • Bank shots off one wall',
+  },
+  {
+    name: 'Flare',
+    tier: 9,
+    power: 32,
+    speed: 265,
+    delay: 0.48,
+    spread: [0],
+    splash: 46,
+    tip: 'Explodes on hits or walls • Half damage nearby',
+  },
+]
+function duelPattern(gun, modifier, volley) {
+  return modifier === 'split' && volley % 3 === 0 ? [...gun.spread, -0.32, 0.32] : gun.spread
+}
+function duelDelay(gun, boost) {
+  return gun.delay * (boost > 0 ? 0.56 : 1)
+}
+
 // Amounts on the wire stay numbers for existing clients while they are safe.
 // Beyond that, canonical decimal strings preserve every coin through JSON.
 function cashValue(value) {
@@ -11155,16 +11434,25 @@ const premium = [
   [
     'Dreadlord',
     'Hellgate',
-    'Hold E or the flame button to scorch the entire arena. Release to close Hellgate. Turn on Auto start to clear wave after wave.',
+    'Open Hellgate to erase zombies and enemy shots across the arena while shielding your team.',
     '#ff364f',
     '#851438',
     '#ffbb4e',
-    0,
+    10000000000,
+  ],
+  [
+    'Zeus',
+    'Wrath of Olympus',
+    'A thunderstorm rolls across the roof. Lightning stuns the horde, shatters armor and shields your team. The final thunderbolt hits every enemy and heals your squad.',
+    '#57e8ff',
+    '#344db4',
+    '#ffec92',
+    5000000000,
   ],
 ]
 for (let [i, h] of heroes.entries()) Object.assign(h, { price: 0, bonus: 0, base: i })
 for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries()) {
-  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0, 1, 0, 0, 1, 2][i]
+  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0, 1, 0, 0, 1, 2, 0][i]
   heroes.push({
     ...heroes[base],
     name,
@@ -11177,7 +11465,7 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     base,
     bonus: [
       10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175, 150, 160, 160, 210, 250,
-      315, 425, 900,
+      315, 425, 900, 625,
     ][i],
   })
 }
@@ -11191,6 +11479,7 @@ Object.assign(heroes[24], { gun: 'Light cutter', cd: 0.21, atk: 41 })
 Object.assign(heroes[25], { gun: 'Sunburst', cd: 0.13, atk: 34 })
 Object.assign(heroes[27], { gun: 'Bone splinter', cd: 0.14, atk: 48 })
 Object.assign(heroes[28], { gun: 'Royal sun', cd: 0.115, atk: 54 })
+Object.assign(heroes[30], { gun: 'Thunderbolt', cd: 0.12, atk: 75 })
 Object.assign(heroes[29], { gun: 'Hellfire', cd: 0.09, atk: 90 })
 Object.assign(heroes[26], { gun: 'Wisp', cd: 0.115, atk: 38 })
 /* SIM END */
@@ -11221,9 +11510,9 @@ saved.collection ??= {
 }
 let demonGift = false
 const owns = (id) =>
-  id === 29 ? demonGift || (ownerHere && saved.name === 'jasem') : account().owned.includes(id)
+  account().owned.includes(id) || (id === 29 && (demonGift || (ownerHere && saved.name === 'jasem')))
 function showRoster() {
-  let ids = [0, 1, 2].map((n) => pageIndex * 3 + n).filter((id) => heroes[id] && (id !== 29 || owns(id)))
+  let ids = [0, 1, 2].map((n) => pageIndex * 3 + n).filter((id) => heroes[id])
   html(
     'select',
     ids
@@ -11299,7 +11588,6 @@ function portrait(id, scale = 1) {
   return a
 }
 function inspectHero(i, back = closeModal) {
-  if (i === 29 && !owns(i)) return
   let h = heroes[i],
     cost = h.price,
     ok = account().balance >= cost
@@ -12552,6 +12840,7 @@ function drawHat(i, x, y, s, t, wearer = sel) {
   if (wearer === 18 || wearer === 19) y -= 7 * s
   if (wearer >= 21) y -= flightLift(wearer) * s
   if (wearer === 29) y -= 13 * s
+  if (wearer === 30) y -= 23 * s
   if (wearer === 28) y -= 37 * s
   if (wearer === 27) y -= 27 * s
   if (wearer === 23) y -= 7 * s
@@ -13667,7 +13956,7 @@ function migrateCollection() {
 migrateCollection()
 function rewards() {
   let all = heroes.map((h, i) => ({ name: h.name, cost: h.price, id: i, owned: owns(i) }))
-  return all.filter((i) => !i.owned && i.id !== 29).sort((a, b) => a.cost - b.cost)
+  return all.filter((i) => !i.owned).sort((a, b) => a.cost - b.cost)
 }
 function refreshStars() {
   if (!$('starAmount')) return
@@ -13733,9 +14022,8 @@ function storeButtons() {
 }
 function survivorShop() {
   const c = account()
-  let cards = heroes
-    .filter((h, i) => i !== 29 || owns(i))
-    .sort((a, b) => (a === heroes[29] ? -1 : a.price) - (b === heroes[29] ? -1 : b.price))
+  let cards = [...heroes]
+    .sort((a, b) => a.price - b.price)
     .map((h) => {
       const i = heroes.indexOf(h),
         ready = c.balance >= h.price,
@@ -17262,27 +17550,9 @@ function luxArt(q, t) {
 }
 
 /* SIM START */
-// All three attacks use game time and the same paths on server and client.
-// Holding is sampled every tick. A release, an interrupted connection or a
-// new run can't leave the caster with an autonomous damage effect.
-function channelGate(held) {
-  if (sel !== 29 || !p.demon || p.observer) return
-  if (!held || p.hp <= 0 || G.won) {
-    if (p.powerT > 0) {
-      p.powerT = 0
-      // Another gifted Dreadlord may still be holding the gate open.
-      G.inferno =
-        !marathon() && [G.host || p, ...G.friends].some((q) => q.demon && q.hp > 0 && q.powerT > 0)
-    }
-    return
-  }
-  if (!(p.powerT > 0)) castSpecial()
-  p.powerT = 2
-}
 function beginRoyal() {
   p.judged = false
   if (sel === 29 && p.demon && !marathon()) {
-    G.inferno = true
     G.spawnT = min(G.spawnT, 0.16)
   }
 }
@@ -17300,6 +17570,7 @@ function lancePoint(i, k) {
   }
 }
 function royalPulse(d) {
+  if (sel === 30) return olympianPulse(d)
   const t = p.powerAge
   p.pulse = 0.11
   if (sel === 29) {
@@ -17782,6 +18053,7 @@ function neonAura(id, x, y, s, t, dir, run) {
 }
 
 function royalBody(id, f, run, blink) {
+  if (id === 30) return olympianBody(f, run, blink)
   if (id !== 29) return neonBody(id, f, run, blink)
   return sprite(
     'royal' + [id, f, run, blink],
@@ -17864,6 +18136,7 @@ function royalCrown(x, y, s) {
   ctx.restore()
 }
 function royalAura(id, x, y, s, t, dir, run) {
+  if (id === 30) return olympianAura(x, y, s, t, dir, run)
   if (id !== 29) return neonAura(id, x, y, s, t, dir, run)
   const h = heroes[id],
     w = sin(4 * t)
@@ -17973,6 +18246,7 @@ function siegePose(x, y, s, dir, a, kick, id) {
   ctx.restore()
 }
 function royalArt(q, t) {
+  if (q.id === 30) return olympianStorm(q, t)
   const id = q.id,
     red = id === 29,
     bone = id === 27,
@@ -18120,6 +18394,235 @@ function royalArt(q, t) {
         i % 2 ? light : c,
       )
     }
+  ctx.restore()
+}
+
+/* SIM START */
+// The impact grid comes from the cast clock on both ends. No storms or bolts
+// need to be streamed as extra projectiles, even with multiple casters.
+function olympianStrike(beat, i) {
+  const a = (i * TAU) / 6 + beat * 0.67
+  return { x: W * (0.5 + 0.38 * cos(a)), y: H * (0.53 + 0.35 * sin(a)) }
+}
+function olympianPulse(d) {
+  const t = p.powerAge,
+    beat = floor(t * 2)
+  p.pulse = 0.06
+  if (p.stormBeat === beat) return
+  p.stormBeat = beat
+  const finish = beat >= 18
+  const strikes = Array.from({ length: 6 }, (_, i) => olympianStrike(beat, i))
+  for (const z of G.zs) {
+    if (z.hp <= 0) continue
+    const direct = finish || strikes.some((a) => near(a, z, z.r + W * 0.15)) || near(p, z, 84)
+    if (direct) {
+      z.plates = 0
+      z.freeze = max(z.freeze || 0, 0.55)
+    }
+    damage(z, (finish ? 7400 : direct ? 1050 : 170) * d, false, direct)
+  }
+  for (const q of [G.host || p, ...G.friends])
+    if (q.hp > 0 && !q.observer) {
+      q.inv = max(q.inv, 0.55)
+      if (beat === 18) heal(q.maxhp, q)
+    }
+  if (beat === 18) {
+    G.shake = 4
+    fx('boom')
+  }
+}
+/* SIM END */
+function olympianBody(f, run, blink) {
+  return sprite(
+    'zeus' + [f, run, blink],
+    98,
+    94,
+    () => {
+      const gold = '#ffbc32',
+        lemon = '#fff5ae',
+        copper = '#bb5c23',
+        blue = '#234194',
+        sky = '#67ddff',
+        stone = '#9dadde',
+        shade = '#52649c',
+        skin = '#d8844f',
+        light = '#ffc580',
+        sway = round(sin((f * TAU) / 8) * (run ? 6 : 3))
+      // Windblown cloak, split at the gold clasp.
+      poly(blue, -20, -36, 17, -31, 26, -16, 32 + sway, -5, 10, -10, -12, -3, -39 + sway, -1, -29, -21)
+      poly('#5677ec', -23, -31, -8, -29, -16, -9, -36 + sway, -4, -26, -17)
+      line(-36 + sway, -3, -14, -8, gold, 2)
+      for (const s of [-1, 1]) {
+        ctx.save()
+        ctx.scale(s, 1)
+        const stride = run ? s * sway : 0
+        box(4, -15, 8, 12 + stride * 0.5, skin)
+        box(3, -8 + stride * 0.5, 11, 6, gold)
+        box(4, -7 + stride * 0.5, 8, 2, lemon)
+        box(3, -4 + stride * 0.5, 13, 3, copper)
+        poly(stone, 0, -23, 13, -21, 18, -9, 2, -6)
+        line(2, -9, 16, -11, gold, 2)
+        poly(white, 0, -22, 7, -21, 11, -12, 5, -11)
+        oval(17, -30, 9, 9, copper)
+        oval(17, -32, 9, 8, gold)
+        line(11, -36, 22, -36, lemon, 2)
+        oval(18, -31, 4, 4, blue)
+        star(18, -31, 3, sky)
+        ctx.restore()
+      }
+      poly(light, -14, -37, 14, -37, 10, -19, -11, -19)
+      poly(white, 10, -37, 18, -34, -7, -18, -15, -21)
+      line(-12, -21, 14, -36, stone, 2)
+      box(-13, -21, 26, 5, copper)
+      box(-13, -21, 26, 2, gold)
+      // Face framed by curls, beard and a two-sided laurel.
+      oval(-1, -50, 22, 21, shade)
+      for (let i = 0; i < 12; i++) {
+        const a = (i * TAU) / 12,
+          x = round(18 * cos(a)),
+          y = round(-51 + 16 * sin(a))
+        oval(x, y, 7, 7, stone)
+        oval(x, y - 2, 6, 5, white)
+      }
+      oval(1, -49, 16, 14, skin)
+      box(-11, -57, 26, 13, light)
+      for (const s of [-1, 1]) {
+        ctx.save()
+        ctx.scale(s, 1)
+        poly(stone, 0, -41, 16, -46, 17, -35, 11, -36, 12, -29, 6, -31, 0, -23)
+        poly(white, 0, -40, 11, -42, 13, -36, 8, -37, 7, -32, 4, -33, 0, -26)
+        line(3, -50, 12, -53, shade, 3)
+        line(3, -52, 12, -55, white, 3)
+        if (!blink) {
+          box(4, -48, 9, 4, blue)
+          box(5, -48, 7, 3, sky)
+          box(6, -48, 5, 2, white)
+        }
+        for (let i = 0; i < 4; i++) {
+          const x = 4 + i * 5,
+            y = -59 - i * 2
+          poly(gold, x, y + 2, x + 2, y - 7, x + 5, y - 3, x + 9, y - 9, x + 6, y + 1)
+          line(x + 2, y, x + 6, y - 5, lemon, 2)
+        }
+        ctx.restore()
+      }
+      poly(gold, 0, -73, 7, -62, 0, -55, -7, -62)
+      poly(blue, 0, -69, 4, -62, 0, -58, -4, -62)
+      star(0, -63, 3, sky)
+      box(-2, -43, 5, 2, skin)
+      line(-3, -40, 5, -40, shade)
+    },
+    '#12162f',
+  )
+}
+function olympianBolt(x, y, u, v, seed, width = 1) {
+  const dx = u - x,
+    dy = v - y
+  ctx.beginPath()
+  ctx.moveTo(x, y)
+  for (let j = 1; j < 9; j++) {
+    const n = 0.072 * sin(41 * j + seed * 7)
+    ctx.lineTo(round(x + (dx * j) / 9 + dy * n), round(y + (dy * j) / 9 - dx * n))
+  }
+  ctx.lineTo(u, v)
+  for (const [size, c] of [
+    [7, '#5160ff77'],
+    [3, '#46efff'],
+    [1, '#ffffff'],
+  ]) {
+    ctx.strokeStyle = c
+    ctx.lineWidth = width * size
+    ctx.stroke()
+  }
+}
+function olympianAura(x, y, s, t, dir, run) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(s * dir, s)
+  glow(0, -39, 91, '#319fff99')
+  ring(0, -43, 44, '#ffbd3e', 1, 2)
+  ring(0, -43, 47, '#fff5a1')
+  for (let i = 0; i < 12; i++) {
+    const a = t * 0.65 + (i * TAU) / 12
+    const u = cos(a),
+      v = sin(a)
+    line(u * 46, -43 + v * 46, u * 52, -43 + v * 52, '#ffc633', 2)
+    star(u * 53, -43 + v * 53, i % 3 ? 1 : 3, white)
+  }
+  if (!reducedFX) {
+    for (const side of [-1, 1]) {
+      ctx.save()
+      ctx.scale(side, 1)
+      const lift = sin(t * 3 + side * 0.45) * (run ? 8 : 5)
+      for (let i = 0; i < 4; i++) {
+        const u = 75 - i * 6,
+          v = -73 + 14 * i + lift
+        poly('#455ada', 18, -21, 35, v + 15, u, v, u - 14, v + 19, 37, v + 25)
+        poly('#99faff', 24, -28, 37, v + 16, u, v, u - 20, v + 15)
+        line(41, v + 14, u - 1, v, white, 2)
+      }
+      olympianBolt(11, -78, 60, -24, floor(t * 9) + side)
+      olympianBolt(60, -25, 34, -2, floor(t * 10))
+      ctx.restore()
+    }
+  }
+  ring(0, 2, 31 + 3 * sin(t * 4), '#7efdff', 0.2, 2)
+  ctx.restore()
+}
+function olympianStorm(q, t) {
+  const x = W / 2,
+    y = H * 0.53,
+    beat = floor(t * 2),
+    phase = t * 2 - beat,
+    final = t >= 9
+  ctx.save()
+  ctx.globalAlpha *= min(1, t * 5, q.powerT * 2) * (reducedFX ? 0.46 : 1)
+  const gradient = ctx.createRadialGradient(x, y, 20, x, y, hypot(x, y))
+  gradient.addColorStop(0, '#0e1d630d')
+  gradient.addColorStop(1, '#252180ce')
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, W, H)
+  // A revolving band of Greek keys surrounds the central thunder seal.
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(1, (H / W) * 0.88)
+  ctx.rotate(t * 0.43)
+  const r = W * 0.39
+  for (const k of [r - 13, r, r + 4]) ring(0, 0, k, '#ffdf799e', 1, 2)
+  for (let i = 0; i < 48; i++) {
+    ctx.rotate(TAU / 48)
+    box(r - 12, -6, 9, 2, '#fff5ae')
+    box(r - 5, -6, 2, 10, '#fff5ae')
+    box(r - 10, 2, 7, 2, '#fff5ae')
+  }
+  ctx.restore()
+  for (let i = 0; i < 6; i++) {
+    const a = olympianStrike(beat, i),
+      b = olympianStrike(beat + 1, i)
+    ring(b.x, b.y, 10 + phase * 15, '#fff8a4ae', 0.54, 2)
+    if (!reducedFX || i % 2 === 0) {
+      glow(a.x, a.y, 54, '#39cfff88')
+      olympianBolt(
+        final ? x : a.x + cos(i * 7) * 65,
+        -12,
+        a.x,
+        a.y,
+        beat * 9 + i + floor(t * 12),
+        final ? 2 : 1.2,
+      )
+      if (!reducedFX) olympianBolt(q.x, q.y - 35, a.x, a.y, i + floor(t * 8), 0.66)
+      ring(a.x, a.y, phase * 59, '#93ffff', 0.6, 2)
+      star(a.x, a.y, round(13 * (1 - phase)), white)
+    }
+  }
+  if (final) {
+    glow(x, y, W * 0.57, '#fff1a68a')
+    for (let j = -1; j <= 1; j++) olympianBolt(x + 100 * j, -12, x, y, floor(t * 16) + j, 3)
+    ring(x, y, (t - 9) * hypot(W, H) * 0.79, '#fff7c7', 1, 5)
+  } else if (!reducedFX) {
+    for (let i = 0; i < 13; i++)
+      oval(((i + 0.5) * W) / 13, 0, ceil(W / 13), 20 + 6 * sin(i + t * 4), '#17256bd1')
+  }
   ctx.restore()
 }
 
@@ -18547,9 +19050,8 @@ function prepareWave() {
     G.boss = spawn(6 + ((w / 5 - 1) % 4), W > 0.98 * H ? W * 0.78 : W * 0.5, W > 0.98 * H ? H * 0.53 : 133)
     G.boss.timer = 1.5
   }
-  G.inferno = false
   for (const q of [p, ...G.friends])
-    if (!q.observer && (q.id === 29 || (w === 1 && q.sovereign))) {
+    if (!q.observer && w === 1 && (q.id === 29 || q.sovereign)) {
       q.energy = 100
     }
   if (surge) for (let q of [p, ...G.friends]) if (!q.nextPower) chargeSpecial(q, 100)
@@ -18725,7 +19227,7 @@ const rushPlans = [
   ['Twin streams', 'Two groups are closing in. Watch for a gap.'],
 ]
 function coolSeconds(q = p) {
-  return q.id === 29 ? 0 : ceil(q.cooldown || 0)
+  return ceil(q.cooldown || 0)
 }
 function chargeSpecial(q, amount) {
   if (q.powerT > 0 || coolSeconds(q) || q.hp <= 0) return
@@ -18734,13 +19236,12 @@ function chargeSpecial(q, amount) {
 function endSpecial(q, now) {
   q.specialEnd = 0
   q.powerT = 0
-  if (q.id === 29) return
   q.energy = 0
   q.cooldown = 15
   q.coolEnd = now + 15000
 }
 function specialBoost(id) {
-  if (id >= 27) return [2.65, 3.25, 6][id - 27]
+  if (id >= 27) return [2.65, 3.25, 6, 4.65][id - 27]
   const price = heroes[id].price || 0
   if (price >= 500000000) return 2.15
   if (price >= 250000000) return 1.85
@@ -18756,6 +19257,7 @@ function specialBoost(id) {
 // Keep the choreography and damage on the same timeline, including final hits.
 const castTimeline = [
   4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5, 9, 10, 10,
+  10,
 ]
 function timedSpecial(id) {
   return heroes[id]?.price > 25000000
@@ -18781,11 +19283,11 @@ function castSpecial() {
     notice('Cooldown • ' + coolSeconds() + 's')
     return
   }
-  if (p.energy < 100 && sel !== 29) {
+  if (p.energy < 100) {
     notice('Fight to charge ' + heroes[sel].power)
     return
   }
-  p.energy = sel === 29 ? 100 : 0
+  p.energy = 0
   p.pulse = 0
   p.powerAge = 0
   if (timedSpecial(sel)) {
@@ -21920,11 +22422,6 @@ function power() {
   if (party?.duel) return
   if (G?.practice && G.practice.step !== 5) return
   if (scene !== 'play' || G.won || p.hp <= 0) return
-  if (sel === 29) {
-    if (isGuest()) party.flush?.()
-    else channelGate(holdingGate())
-    return
-  }
   if (isGuest()) {
     party.input.cast++
     party.flush?.()
@@ -21978,7 +22475,6 @@ function updateHero(dt) {
     shoot(trigger || keys.KeyF ? aimAngle() : pending.a)
     pending = null
   }
-  if (sel === 29) channelGate(holdingGate())
   pulseSpecial(dt)
   stepFriends(dt)
   stepBuilds(dt)
@@ -22314,7 +22810,12 @@ function update(dt) {
   if (marathon()) survivalClock()
   if ((G.spawnT -= dt) <= 0) {
     spawnGroup()
-    if (G.inferno && G.spawned < G.need) G.spawnT = min(G.spawnT, 0.18)
+    if (
+      !marathon() &&
+      G.spawned < G.need &&
+      [p, ...G.friends].some((q) => q.demon && q.hp > 0 && q.powerT > 0)
+    )
+      G.spawnT = min(G.spawnT, 0.18)
   }
   updateHero(dt)
   stepFoes(dt)
@@ -24313,32 +24814,6 @@ function hud() {
     ['super', power],
     ['dash', dash],
   ]) {
-    if (id === 'super' && sel === 29) {
-      special.setAttribute('aria-label', 'Hold for Hellgate, release to stop')
-      special.onpointerdown = (e) => {
-        if (e.button !== 0) return
-        e.preventDefault()
-        special.setPointerCapture(e.pointerId)
-        pressGate(e.pointerId)
-      }
-      special.onpointercancel =
-        special.onpointerup =
-        special.onlostpointercapture =
-          (e) => releaseGate(e.pointerId)
-      special.onkeydown = (e) => {
-        if (['Space', 'Enter'].includes(e.code)) {
-          e.preventDefault()
-          e.stopPropagation()
-          pressGate(e.code)
-        }
-      }
-      special.onkeyup = (e) => releaseGate(e.code)
-      special.onblur = () => {
-        releaseGate('Space')
-        releaseGate('Enter')
-      }
-      continue
-    }
     $(id).onpointerdown = (e) => {
       e.preventDefault()
       fn()
@@ -24530,22 +25005,16 @@ function updateHUD(force = false) {
     false,
     100 * max(0, 1 - p.dashWait / 2.45),
   )
-  const timed = sel !== 29 && p.powerT > 0
+  const timed = p.powerT > 0
   state(
     'super',
     timed
       ? 'Active ' + ceil(p.powerT) + 's'
-      : sel === 29
-        ? holdingGate()
-          ? 'Release to stop'
-          : touch
-            ? 'Hold for fire'
-            : 'Hold E'
-        : coolSeconds()
-          ? 'Cooldown ' + coolSeconds() + 's'
-          : p.energy >= 100
-            ? heroes[sel].power
-            : 'Special ' + floor(p.energy) + '%',
+      : coolSeconds()
+        ? 'Cooldown ' + coolSeconds() + 's'
+        : p.energy >= 100
+          ? heroes[sel].power
+          : 'Special ' + floor(p.energy) + '%',
     !timed && p.energy >= 100 && !coolSeconds(),
     timed ? (100 * p.powerT) / (timedSpecial(sel) ? 10 : castTimeline[sel]) : p.energy,
   )
@@ -24610,10 +25079,6 @@ function updateHUD(force = false) {
     (G.t > 30 && G.rushAlert <= 0 && !(G.quickUntil > G.total || G.doubleUntil > G.total))
   if (endless) tip = 'Keep moving • Boss every 30 seconds'
   if (!G.practice && G.t < 6 && G.zs.some((z) => z.plates > 0)) tip = 'Each blue bar blocks one hit'
-  if (sel === 29 && holdingGate()) {
-    tip = touch ? 'Release the flame to stop' : 'Release E to close Hellgate'
-    $('guidance').hidden = false
-  }
   if (tip !== G.lastTip) {
     $('guidance').textContent = tip
     G.lastTip = tip
@@ -25086,42 +25551,7 @@ window.addEventListener(
   },
   { capture: true, passive: true },
 )
-const gateControls = new Set()
-function holdingGate() {
-  return (
-    gateControls.size > 0 &&
-    !document.hidden &&
-    !chatOpen &&
-    $('veil').hidden &&
-    scene === 'play' &&
-    !G?.won &&
-    (!G?.practice || G.practice.step === 5)
-  )
-}
-function pressGate(key) {
-  if (
-    sel !== 29 ||
-    !owns(29) ||
-    party?.duel ||
-    p.hp <= 0 ||
-    G.won ||
-    scene !== 'play' ||
-    gateControls.has(key)
-  )
-    return
-  gateControls.add(key)
-  power()
-}
-function releaseGate(key) {
-  if (!gateControls.size) return
-  if (key === undefined) gateControls.clear()
-  else if (!gateControls.delete(key)) return
-  if (gateControls.size || !p || !G || sel !== 29) return
-  if (isGuest()) party.flush?.()
-  else channelGate(false)
-}
-function resetInput(keepGate = false) {
-  if (keepGate !== true) releaseGate()
+function resetInput() {
   keys = {}
   stick = aim = look = trigger = pending = null
 }
@@ -25196,7 +25626,7 @@ window.addEventListener('keydown', (e) => {
   keys[e.code] = true
   if (['Space', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
   if (e.code === 'Space' || e.code === 'ShiftLeft') dash()
-  if (e.code === 'KeyE') sel === 29 ? pressGate('E') : power()
+  if (e.code === 'KeyE') power()
   if (e.code === 'KeyF' && !G.place) pending = { a: aimAngle(), life: 0.17 }
   if (e.code === 'KeyF' && isGuest() && !G.place) {
     party.input.tap++
@@ -25204,7 +25634,6 @@ window.addEventListener('keydown', (e) => {
   }
 })
 window.addEventListener('keyup', (e) => {
-  if (e.code === 'KeyE') releaseGate('E')
   delete keys[e.code]
   if (e.code === 'KeyF' && isGuest()) party.flush?.()
 })
@@ -25319,7 +25748,6 @@ window.addEventListener('blur', () => {
   if (!party && (scene === 'play' || scene === 'rest')) pause()
 })
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) releaseGate()
   if (!party && document.hidden && (scene === 'play' || scene === 'rest')) pause()
 })
 
@@ -26637,7 +27065,7 @@ function guestMenu() {
   resetInput()
   modal(
     (party.duel
-      ? '<h1>1V1</h1><p>Win two rounds. The duel continues while this menu is open.</p>'
+      ? '<h1>1V1</h1><p>' + duelSummary(party.rules) + ' • The duel continues while this menu is open.</p>'
       : '<h1>PARTY RUN</h1><p>Shop with your own coins. The run continues while this panel is open.</p>') +
       '<div class="stack"><button class="gold pixel" id="stayParty">Back to run</button><button class="pixel" id="guestSound">Settings</button><button class="pixel" id="leaveParty">Leave run</button></div>',
     closeModal,
@@ -26723,8 +27151,7 @@ function stepFriends(dt) {
     try {
       p = q
       sel = q.id
-      if (sel === 29) channelGate(i.gate === true)
-      else if (i.cast > q.lastCast) {
+      if (i.cast > q.lastCast) {
         q.lastCast = i.cast
         castSpecial()
       }
@@ -26899,7 +27326,6 @@ function partyPacket(squad) {
   if (squad.started && scene === 'play' && $('transit').hidden) {
     if (!squad.dedicated) Object.assign(input, { wave: G.wave, px: p.x, py: p.y })
     if (!chatOpen && $('veil').hidden && !G.sideShop && !G.place && p.hp > 0) {
-      if (sel === 29) input.gate = holdingGate()
       let [x, y] = moveDir()
       Object.assign(input, { x, y, a: pending?.a ?? aimAngle(), fire: !!(trigger || keys.KeyF) })
     }
@@ -27279,7 +27705,7 @@ function applyFrame(f, arrived = performance.now()) {
   const refresh = !predict || !!party.order || me.hp !== p.hp || me.coins !== G.coins || f.done !== G.done
   if (f.wave !== oldWave) {
     $('intermission').hidden = true
-    resetInput(true)
+    resetInput()
     if (!party.duel && !party.visitor) {
       fx('start')
       recordWave(f.wave)
@@ -27507,9 +27933,7 @@ function tweenParty(dt) {
     party.flashAt =
       time +
       (party.duel
-        ? p.burstTime > 0
-          ? 0.135
-          : 0.24
+        ? duelDelay(duelGuns[p.duelGun], p.burstTime)
         : p.colossus
           ? 0.145
           : (weapon().cd * (sel === 1 && p.powerT > 0 ? 0.46 : 1)) /
@@ -27539,7 +27963,7 @@ function tweenParty(dt) {
         (!t && heroes[sel].base === 0))
     // Tracers are cosmetic. Only server hits change HP or credit a kill.
     const offsets = party.duel
-      ? [0]
+      ? duelPattern(duelGuns[p.duelGun], G.duel.modifier, (p.volley || 0) + 1)
       : p.colossus
         ? [-0.22, 0, 0.22]
         : t === 2
@@ -27574,8 +27998,8 @@ function tweenParty(dt) {
           type: 'tracer',
           x,
           y,
-          dx: u * (t >= 3 ? 512 : 425),
-          dy: v * (t >= 3 ? 512 : 425),
+          dx: u * (party.duel ? duelGuns[p.duelGun].speed : t >= 3 ? 512 : 425),
+          dy: v * (party.duel ? duelGuns[p.duelGun].speed : t >= 3 ? 512 : 425),
           l: 0.21,
           c,
           untilShot: party.duel ? undefined : count,
@@ -27622,7 +28046,149 @@ function tweenParty(dt) {
 // Duel invitations use the same nearby-player card as party invitations.
 const duelCall = (action, fields) => callServer('duel', { action, ...fields })
 const duelColors = ['#ffda58', '#63efff']
-const duelRules = 'Win two rounds. Grab a shield or rapid fire. Watch for bouncing and split shots!'
+function duelSummary({ targetScore = 1, rounds = 3 } = {}) {
+  return (
+    targetScore +
+    ' KO' +
+    (targetScore === 1 ? '' : 's') +
+    ' per round • ' +
+    (rounds === 1 ? '1 round' : 'Best of ' + rounds)
+  )
+}
+function duelSetup(q, inv = null) {
+  const rules = { targetScore: 1, rounds: 3, stake: 0, ...inv?.rules }
+  const cancel = () => {
+    closeModal()
+    if (inv) duelCall('decline', { code: inv.code }).catch(() => {})
+  }
+  const expires = performance.now() + (inv?.remaining || 30000)
+  modal(
+    `<div id="duelSetup">
+ <h1>1V1 <em>VS ${tag(q.name)}</em></h1>
+ ${
+   inv
+     ? '<div id="fixedRules">' + duelSummary(rules) + '</div>'
+     : `<div class="duelSettings">
+ <label>KOs to win a round<select id="koTarget">${Array.from({ length: 10 }, (_, i) => '<option>' + (i + 1) + '</option>').join('')}</select></label>
+ <label>Rounds<select id="bestOf">${[1, 3, 5, 7, 9].map((n) => '<option value="' + n + '" ' + (n === 3 ? 'selected' : '') + '>' + (n === 1 ? '1 round' : 'Best of ' + n) + '</option>').join('')}</select></label></div>`
+ }
+ <div id="roundHelp"></div>
+ <div id="chooseBlaster">CHOOSE YOUR GUN</div>
+ <div id="gunList"></div>
+ <div id="rangePanel"><canvas id="testRange" width="330" height="62"></canvas><div id="gunTip"></div></div>
+ ${inv ? '' : `<label id="bidRow">${ticket(3)} Optional bid <input autocomplete="off" id="duelBid" maxlength="22" placeholder="0 • No bid"></label>`}
+ <div id="stakeText"></div><label id="confirmRow" hidden><input type="checkbox" id="confirmBid"><span></span></label>
+ <button class="pixel gold" id="sendDuel"></button></div>`,
+    cancel,
+    true,
+  )
+  const range = $('testRange'),
+    pen = range.getContext('2d'),
+    send = $('sendDuel')
+  let gun = 0,
+    startAt = 0
+  const art = duelGuns.map((g) => gunSprite(g.tier))
+  function choose(index) {
+    gun = index
+    startAt = performance.now()
+    for (const [i, b] of [...$('gunList').children].entries()) b.setAttribute('aria-pressed', i === gun)
+    const g = duelGuns[gun]
+    $('gunTip').textContent = g.tip + ' • ' + g.power + (g.spread.length > 1 ? ' per pellet' : ' damage')
+  }
+  for (const [i, g] of duelGuns.entries()) {
+    const b = document.createElement('button')
+    const tile = make(39, 18, () => stamp(art[i], 9, 13, 1))
+    b.append(tile, document.createTextNode(g.name))
+    b.onclick = () => {
+      choose(i)
+      fx(shotSound(g.tier, 0))
+    }
+    $('gunList').append(b)
+  }
+  function update() {
+    if (!inv) {
+      rules.targetScore = +$('koTarget').value
+      rules.rounds = +$('bestOf').value
+      rules.stake = readCash($('duelBid').value.trim() || 0)
+    }
+    const n = rules.stake,
+      needed = (rules.rounds + 1) / 2
+    $('roundHelp').textContent =
+      'Win ' + needed + (needed === 1 ? ' round' : ' rounds') + ' to take the match • 200 HP each'
+    const valid = Number.isSafeInteger(n) && n >= 0 && n <= Math.floor(Number.MAX_SAFE_INTEGER / 2)
+    const enough = valid && cashSub(account().balance, n) >= 0
+    $('stakeText').textContent = !valid
+      ? 'Enter a whole number, like 1.5k.'
+      : !enough
+        ? 'Not enough trophies. You have ' + exactCash(account().balance)
+        : n
+          ? 'Winner takes ' + exactCash(n) + ' trophies from the loser. Leaving counts as a loss.'
+          : 'Friendly duel • No trophies at risk'
+    $('confirmRow').hidden = !enough || !n
+    $('confirmRow').querySelector('span').textContent = n
+      ? 'I agree to bid ' + exactCash(n) + ' trophies'
+      : ''
+    send.disabled = !enough || (!!n && !$('confirmBid').checked)
+    send.textContent = inv ? 'Accept & play' : 'Send challenge'
+  }
+  if (!inv) {
+    $('duelBid').oninput = () => {
+      $('confirmBid').checked = false
+      update()
+    }
+    $('koTarget').onchange = $('bestOf').onchange = update
+  }
+  $('confirmBid').onchange = update
+  send.onclick = () => {
+    update()
+    if (send.disabled) return
+    const choice = { gun, ...rules, confirmStake: rules.stake }
+    if (inv) acceptDuel(inv, choice)
+    else sendChallenge(q, choice)
+  }
+  choose(0)
+  update()
+  function preview(now) {
+    if (!range.isConnected || $('veil').hidden) return
+    if (inv) {
+      const secs = ceil((expires - now) / 1000)
+      if (secs <= 0) return duelNote('The invitation expired.')
+      setLabel(send, 'Accept & play • ' + secs + 's')
+    }
+    const g = duelGuns[gun],
+      col = weapon(g.tier).color
+    pen.clearRect(0, 0, 330, 62)
+    pen.fillStyle = '#24304c'
+    for (let x = 0; x < 330; x += 15) for (let y = 0; y < 62; y += 15) pen.fillRect(x, y, 2, 2)
+    const age = (now - startAt) / 1000
+    pen.drawImage(art[gun], -34 + (age % g.delay < 0.07 ? -3 : 0), 2, 96, 37)
+    pen.fillStyle = '#56648c'
+    pen.fillRect(310, 4, 4, 54)
+    for (let k = 0; k < 12; k++) {
+      const distance = ((age % g.delay) + k * g.delay) * g.speed * 0.65
+      if (distance > 245 && !g.banks) continue
+      if (distance > 490) break
+      for (const a of g.spread) {
+        const x = 65 + (distance > 245 ? 490 - distance : distance),
+          y = 30 + sin(a) * distance * 0.47
+        pen.fillStyle = col
+        pen.fillRect(x - 5, y - 2, g.tier === 7 ? 17 : 8, 5)
+        pen.fillStyle = '#fff'
+        pen.fillRect(x, y - 1, 3, 3)
+      }
+    }
+    const impact = (age - 245 / (g.speed * 0.65)) % g.delay
+    if (impact >= 0 && impact < 0.15) {
+      pen.strokeStyle = col
+      pen.lineWidth = 2
+      pen.beginPath()
+      pen.arc(309, 31, impact * (g.splash ? 190 : 65), 0, TAU)
+      pen.stroke()
+    }
+    requestAnimationFrame(preview)
+  }
+  requestAnimationFrame(preview)
+}
 function duelNote(text) {
   modal(
     '<h1>1V1</h1><p id="duelNote">' +
@@ -27637,6 +28203,9 @@ function challengePlayer(q) {
     duelNote('Open the Render game link to play 1v1.')
     return
   }
+  duelSetup(q)
+}
+function sendChallenge(q, choice) {
   let code,
     stopped = false,
     alarm
@@ -27656,7 +28225,10 @@ function challengePlayer(q) {
     '<h1>1V1 CHALLENGE</h1><div class="versusPair" id="opponents"><em>VS</em></div><p id="duelWait">Waiting for ' +
       tag(q.name) +
       '…</p><small>' +
-      duelRules +
+      duelSummary(choice) +
+      ' • ' +
+      duelGuns[choice.gun].name +
+      (choice.stake ? ' • Bid ' + exactCash(choice.stake) : ' • Friendly') +
       '</small><button id="duelCancel" class="pixel">Cancel</button>',
     cancel,
   )
@@ -27664,12 +28236,12 @@ function challengePlayer(q) {
   $('opponents').prepend(portrait(sel, 1.3))
   $('opponents').append(portrait(q.hero, 1.3))
   $('duelCancel').onclick = cancel
-  const until = Date.now() + 33000
+  const until = Date.now() + 64000
   async function check() {
     try {
       const result = code
         ? await duelCall('status', { code })
-        : await duelCall('challenge', { target: q.name })
+        : await duelCall('challenge', { target: q.name, ...choice })
       if (stopped || !panel.isConnected || $('veil').hidden || party || !inTown()) {
         if (!code && result.code) duelCall('cancel', { code: result.code }).catch(() => {})
         return
@@ -27681,11 +28253,13 @@ function challengePlayer(q) {
       }
       if (!['waiting', 'starting'].includes(result.status)) {
         duelNote(
-          result.status === 'declined'
-            ? q.name + ' declined your challenge.'
-            : result.status === 'left'
-              ? 'That player left the lobby.'
-              : 'The challenge expired.',
+          result.status === 'funds'
+            ? 'Both players need enough trophies.'
+            : result.status === 'declined'
+              ? q.name + ' declined your challenge.'
+              : result.status === 'left'
+                ? 'That player left the lobby.'
+                : 'The challenge expired.',
         )
         return
       }
@@ -27712,7 +28286,10 @@ function duelInvite(inv) {
     el,
     '<span><em>' +
       tag(inv.name) +
-      '</em> wants to 1v1 • First to 2</span><button class="gold pixel" id="accept">Accept</button><button class="pixel" id="decline">Deny</button>',
+      '</em> • 1v1<br>' +
+      duelSummary(inv.rules) +
+      (inv.rules?.stake ? '<br>Bid • ' + exactCash(inv.rules.stake) + ' trophies each' : ' • Friendly') +
+      '</span><button class="gold pixel" id="accept">Pick gun</button><button class="pixel" id="decline">Deny</button>',
   )
   $('decline').onclick = () => {
     town.skip = inv.ts
@@ -27723,19 +28300,26 @@ function duelInvite(inv) {
     el.hidden = true
     town.skip = inv.ts
     if (party || !inTown()) return
-    modal('<h1>1V1</h1><p id="duelJoin">Joining ' + tag(inv.name) + '…</p>')
-    try {
-      const data = await duelCall('accept', { code: inv.code })
-      if (!data.room) {
-        duelNote('That challenge is no longer available.')
-        return
-      }
-      beginDuel(data)
-    } catch (e) {
-      duelNote(e.message)
-    }
+    duelSetup(inv, inv)
   }
   fx('pick')
+}
+async function acceptDuel(inv, choice) {
+  modal('<h1>1V1</h1><p id="duelJoin">Joining ' + tag(inv.name) + '…</p>')
+  try {
+    const data = await duelCall('accept', { code: inv.code, ...choice })
+    if (!data.room) {
+      duelNote(
+        data.status === 'funds'
+          ? 'Both players need enough trophies.'
+          : 'That challenge is no longer available.',
+      )
+      return
+    }
+    beginDuel(data)
+  } catch (e) {
+    duelNote(e.message)
+  }
 }
 function beginDuel(data) {
   if (party || !inTown()) return
@@ -27771,7 +28355,9 @@ function duelHud() {
     el.innerHTML =
       '<div class="duelFace"></div><div class="duelStats"><div class="duelName"><span>' +
       tag(user.name) +
-      '</span><b></b></div><div class="duelHP"><i></i></div></div><div class="duelPoints"><i></i><i></i></div>'
+      '</span><b></b></div><div class="duelHP"><i></i></div></div><div class="duelPoints"><strong></strong><div>' +
+      '<i></i>'.repeat(((party.rules?.rounds || 3) + 1) / 2) +
+      '</div></div>'
     el.id = 'fighter' + user.slot
     el.querySelector('.duelFace').append(portrait(user.hero, 0.64))
     if (user.slot) panel.append(el)
@@ -27788,12 +28374,13 @@ function updateDuelHud() {
   for (const q of [p, ...G.friends]) {
     const row = $('fighter' + q.slot)
     setLabel(row.querySelector('b'), q.hp + ' HP')
-    row.querySelector('.duelHP i').style.width = q.hp + '%'
+    row.querySelector('.duelHP i').style.width = (100 * q.hp) / q.maxhp + '%'
+    setLabel(row.querySelector('.duelPoints strong'), d.kos[q.slot] + '/' + d.targetScore + ' KO')
     ;[...row.querySelectorAll('.duelPoints i')].forEach((dot, i) =>
       dot.classList.toggle('won', d.score[q.slot] > i),
     )
   }
-  setLabel($('roundTitle'), 'ROUND ' + G.wave)
+  setLabel($('roundTitle'), 'R ' + d.round + '/' + d.rounds)
   setLabel($('roundClock'), d.status === 'fight' ? String(ceil(d.clock)).padStart(2, '0') : 'VS')
   $('roundClock').classList.toggle('urgent', d.status === 'fight' && d.clock <= 10)
   const dash = $('dash')
@@ -27803,11 +28390,7 @@ function updateDuelHud() {
   banner.hidden = d.status === 'fight' || d.status === 'ended'
   const hint = $('duelHint')
   hint.hidden = d.status !== 'ready' && !(d.status === 'fight' && (d.pickup || p.burstTime > 0))
-  if (d.status === 'ready')
-    setLabel(
-      hint,
-      touch ? 'Drag FIRE to aim • Tap Dash to dodge' : 'WASD to move • Hold click to shoot • Space to dash',
-    )
+  if (d.status === 'ready') setLabel(hint, duelGuns[p.duelGun].name + ' • Dash into shots to reflect them!')
   else if (!hint.hidden)
     setLabel(
       hint,
@@ -27817,6 +28400,10 @@ function updateDuelHud() {
           ? 'Grab the shield to block a hit'
           : 'Grab the bolt for 4s of rapid fire',
     )
+  if (d.status === 'fight' && d.clock <= 10) {
+    hint.hidden = false
+    setLabel(hint, 'FINAL 10 • Double damage!')
+  }
   if (banner.hidden) return
   const ready = d.status === 'ready'
   const title = ready
@@ -27824,15 +28411,21 @@ function updateDuelHud() {
     : d.point < 0
       ? 'DRAW'
       : d.point === p.slot
-        ? 'ROUND WON'
-        : 'ROUND LOST'
+        ? d.roundWon
+          ? 'ROUND WON'
+          : '+1 KO'
+        : d.roundWon
+          ? 'ROUND LOST'
+          : 'KNOCKED OUT'
   const info = ready
     ? d.modifier === 'split'
       ? 'Every third shot splits into three'
       : d.modifier === 'bounce'
         ? 'Shots bounce off walls once'
-        : 'First to 2 • You’re ' + (p.slot ? 'blue' : 'gold')
-    : d.score.join('  –  ')
+        : duelSummary(d) + ' • You’re ' + (p.slot ? 'blue' : 'gold')
+    : d.roundWon
+      ? 'Rounds • ' + d.score.join(' – ')
+      : 'KOs • ' + d.kos.join(' – ')
   if (banner.firstChild.textContent !== title) {
     setLabel(banner.firstChild, title)
     banner.firstChild.style.color = ready ? duelColors[p.slot] : d.point < 0 ? white : duelColors[d.point]
@@ -27895,6 +28488,7 @@ function finishDuel(result) {
       escapeText(detail) +
       '</em></div><p>1v1 against ' +
       tag(enemy.name) +
+      (result?.stake ? ' • Bid result in your bell' : '') +
       '</p><button id="duelHome" class="pixel gold">Back to lobby</button>',
     home,
   )
@@ -30469,7 +31063,7 @@ function guestCard(q) {
       heroes[q.hero].power +
       '</p><div class="stack">' +
       (town.zone === 'lobby' && town.duels
-        ? '<button class="gold pixel" id="duelGuest">Challenge to 1v1</button><small>First to 2 rounds • Equal gear</small>'
+        ? '<button class="gold pixel" id="duelGuest">Challenge to 1v1</button><small>Set the rules • Pick your gun</small>'
         : '') +
       '<button class="pixel" id="inviteGuest">Invite to party</button></div>',
     closeModal,
@@ -31572,6 +32166,14 @@ function staffAlert({
     if ($('rewardDrop').hidden && !seen) nextDrop()
   }
   switch (action) {
+    case 'duelResult':
+      show(
+        '1v1 vs ' + sender,
+        amount ? (amount > 0 ? '+' : '') + exactCash(amount) + ' trophies' : 'No trophies exchanged',
+        'cup',
+        amount > 0 ? 'reward' : 'info',
+      )
+      break
     case 'giftHero':
       if (heroes[hero]) show(gift, heroes[hero].name + ' unlocked!', 'hero', 'hero')
       break
@@ -33104,7 +33706,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v8.9.5 · ' +
+    'v8.9.6 · ' +
     (inRoom && party.dedicated ? 'Server match · ' : '') +
     transport +
     ping +

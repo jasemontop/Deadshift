@@ -1,25 +1,7 @@
 /* SIM START */
-// All three attacks use game time and the same paths on server and client.
-// Holding is sampled every tick. A release, an interrupted connection or a
-// new run can't leave the caster with an autonomous damage effect.
-function channelGate(held) {
-  if (sel !== 29 || !p.demon || p.observer) return
-  if (!held || p.hp <= 0 || G.won) {
-    if (p.powerT > 0) {
-      p.powerT = 0
-      // Another gifted Dreadlord may still be holding the gate open.
-      G.inferno =
-        !marathon() && [G.host || p, ...G.friends].some((q) => q.demon && q.hp > 0 && q.powerT > 0)
-    }
-    return
-  }
-  if (!(p.powerT > 0)) castSpecial()
-  p.powerT = 2
-}
 function beginRoyal() {
   p.judged = false
   if (sel === 29 && p.demon && !marathon()) {
-    G.inferno = true
     G.spawnT = min(G.spawnT, 0.16)
   }
 }
@@ -37,6 +19,7 @@ function lancePoint(i, k) {
   }
 }
 function royalPulse(d) {
+  if (sel === 30) return olympianPulse(d)
   const t = p.powerAge
   p.pulse = 0.11
   if (sel === 29) {
@@ -519,6 +502,7 @@ function neonAura(id, x, y, s, t, dir, run) {
 }
 
 function royalBody(id, f, run, blink) {
+  if (id === 30) return olympianBody(f, run, blink)
   if (id !== 29) return neonBody(id, f, run, blink)
   return sprite(
     'royal' + [id, f, run, blink],
@@ -601,6 +585,7 @@ function royalCrown(x, y, s) {
   ctx.restore()
 }
 function royalAura(id, x, y, s, t, dir, run) {
+  if (id === 30) return olympianAura(x, y, s, t, dir, run)
   if (id !== 29) return neonAura(id, x, y, s, t, dir, run)
   const h = heroes[id],
     w = sin(4 * t)
@@ -710,6 +695,7 @@ function siegePose(x, y, s, dir, a, kick, id) {
   ctx.restore()
 }
 function royalArt(q, t) {
+  if (q.id === 30) return olympianStorm(q, t)
   const id = q.id,
     red = id === 29,
     bone = id === 27,

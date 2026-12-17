@@ -80,10 +80,16 @@ CREATE TABLE IF NOT EXISTS deadshift_private.player_gifts94(
  recipient TEXT NOT NULL,
  receipt TEXT NOT NULL,
  stars BIGINT NOT NULL DEFAULT 0 CHECK(stars>=0),
- hero INTEGER CHECK(hero BETWEEN 0 AND 29),
+ hero INTEGER CONSTRAINT gifts_hero96 CHECK(hero BETWEEN 0 AND 30),
  PRIMARY KEY(recipient,receipt),
  UNIQUE(recipient,hero)
 );
+DO $zeus$
+BEGIN
+ IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='deadshift_private.player_gifts94'::regclass AND conname='player_gifts94_hero_check') THEN
+   ALTER TABLE deadshift_private.player_gifts94 DROP CONSTRAINT player_gifts94_hero_check, ADD CONSTRAINT gifts_hero96 CHECK(hero BETWEEN 0 AND 30);
+ END IF;
+END $zeus$;
 ALTER TABLE deadshift_private.player_gifts94 ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE deadshift_private.player_gifts94 FROM PUBLIC;
 
