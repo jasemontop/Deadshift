@@ -3,7 +3,7 @@ const inTown = () => town.mode && scene === 'home' && !blocked
 const townBounds = () =>
   town.zone === 'shop'
     ? { left: 48, right: 552, bottom: 303, edge: 0 }
-    : { left: -175, right: 775, bottom: 397, edge: 220 }
+    : { left: -375, right: 975, bottom: 397, edge: 420 }
 const walking = () => inTown() && town.mode !== 'inventory' && $('veil').hidden && !party
 const atStand = () =>
   town.zone === 'lobby' && near(town, keeperPlace(), 47)
@@ -343,6 +343,7 @@ function boothAt(m) {
 cv.addEventListener('pointerdown', (e) => {
   if (!walking() || e.button !== 0) return
   e.preventDefault()
+  if (town.pointer && e.pointerType === 'touch') return
   const m = townPoint(e)
   const guest = guestAt(m)
   if (guest) {
@@ -371,7 +372,10 @@ cv.addEventListener('pointermove', (e) => {
     dy = b.y - a.y
   if (hypot(dx, dy) > 5 || stick) {
     town.path = null
-    stick = { ...a, dx, dy }
+    if (e.pointerType === 'touch') {
+      moveThumb(a, b, 19)
+      stick = a
+    } else stick = { ...a, dx, dy }
   }
 })
 for (let n of ['pointerup', 'pointercancel', 'lostpointercapture'])
@@ -554,7 +558,9 @@ function drawTown(dt) {
   }
   const labels = []
   for (const q of players) {
-    let y = q.y - (q.hero >= 25 ? 97 : q.hero >= 21 ? 85 : q.hat || q.hero >= 18 ? 68 : 51),
+    let y =
+        q.y -
+        (q.hero === 29 ? 116 : q.hero >= 25 ? 97 : q.hero >= 21 ? 85 : q.hat || q.hero >= 18 ? 68 : 51),
       n = 0
     while (
       n++ < 5 &&

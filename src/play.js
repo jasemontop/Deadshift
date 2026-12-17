@@ -106,6 +106,7 @@ function initialPlayer() {
 }
 /* SIM END */
 function start(training = false, duration = 1000) {
+  if (sel === 29 && !owns(29)) sel = 1
   transit(party?.duel ? '1V1' : training ? 'TRAINING' : stages[stage].toUpperCase(), duration)
   departTown()
   resetInput()
@@ -185,7 +186,8 @@ function spawn(id, x, y, elite = false, small = false, swarm = false) {
       multiplier *
       difficulty().hp *
       (1 + G.friends.filter((q) => !q.observer).length * 0.29) *
-      (elite ? 2.15 : 1) *
+      (elite ? 3 : 1) *
+      (boss ? 1.45 : [3, 11, 13, 16].includes(id) ? 1.8 : 1) *
       (small ? 0.44 : 1),
   )
   let z = {
@@ -222,6 +224,16 @@ function spawn(id, x, y, elite = false, small = false, swarm = false) {
     z.hp = z.maxhp = ceil((9 + w * 2.2) * difficulty().hp)
     z.d = min(19, 6 + floor(w / 3)) * difficulty().hit
   }
+  if (marathon()) {
+    // Tougher swarms over time without increasing the concurrent entity cap.
+    const phase = G.t / 60
+    if (swarm) z.hp = z.maxhp = ceil(z.hp * (1.2 + 0.55 * phase))
+    z.speed *= 1 + min(0.52, 0.115 * phase)
+    z.d = ceil(z.d * (1 + 0.19 * phase))
+  }
+  // Visible plating absorbs a full hit even from a high-tier weapon.
+  // It never gates area specials or deaths from a zombie's own fuse.
+  if (!small && (elite || id === 3 || id === 13 || boss)) z.plates = boss ? 3 : elite ? 2 : 1
   if (G.night === 'bloodmoon') moonBoost(z)
   G.zs.push(z)
   return z
@@ -235,7 +247,7 @@ function extraHorde(kind, count, ownPaused = false) {
     G.cleared >= G.wave ||
     !Number.isInteger(kind) ||
     !kinds[kind] ||
-    (isBoss(kind) && count !== 1) ||
+    (isBoss(kind) && count !== 1 && count !== 50) ||
     !Number.isInteger(count) ||
     count < 1 ||
     (count > 20 && count !== 50)
@@ -247,7 +259,7 @@ function extraHorde(kind, count, ownPaused = false) {
   for (let i = 0; i < n; i++) {
     const unit = spawn(kind)
     if (unit?.boss) {
-      unit.timer = 1.5
+      unit.timer = n === 1 ? 1.5 : 1.2 + i * 0.065
       if (!G.boss || G.boss.hp <= 0) G.boss = unit
     }
   }
@@ -314,8 +326,15 @@ function hurt(d, q = p) {
   burst(q.x, q.y - 12, '#ff5047')
   textPop(q.x, q.y - 35, '-' + ceil(d * q.armor), '#ff7a7a')
 }
-function damage(z, n, crit = false) {
+function damage(z, n, crit = false, piercesArmor = false) {
   if (!z || z.hp <= 0) return
+  if (z.plates && n > 0 && Number.isFinite(n) && !piercesArmor) {
+    z.plates--
+    z.flash = 0.09
+    burst(z.x, z.y - 18, '#8beeff', 5, 42)
+    if (!z.plates) circleFX(z.x, z.y - 11, z.r + 5, '#b5faff', 0.15)
+    return
+  }
   z.hp -= n
   z.flash = 0.085
   if (crit) textPop(z.x, z.y - 28, round(n) + '!', '#ffec5b')
@@ -791,7 +810,10 @@ function update(dt) {
     return
   }
   if (marathon()) survivalClock()
-  if ((G.spawnT -= dt) <= 0) spawnGroup()
+  if ((G.spawnT -= dt) <= 0) {
+    spawnGroup()
+    if (G.inferno && G.spawned < G.need) G.spawnT = min(G.spawnT, 0.18)
+  }
   updateHero(dt)
   stepFoes(dt)
   stepItems(dt)

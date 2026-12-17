@@ -613,6 +613,7 @@ function reconcileOrders(changed) {
 /* SIM START */
 function applyGear(q, input) {
   if (q.observer) return
+  if (q.sovereign && typeof input.colossus === 'boolean') q.colossus = input.colossus
   if (!q.skills && input.skills && q.hp > 0) {
     const s = (q.skills = input.skills)
     q.speed = 105 + 4.2 * s[0]
@@ -679,6 +680,7 @@ function runSkills() {
 function setupPlayers() {
   Object.assign(p, {
     name: saved.name,
+    sovereign: ownerHere && saved.name === 'jasem' && !party?.duel,
     slot: party?.slot || 0,
     id: sel,
     human: true,
@@ -706,6 +708,7 @@ function setupPlayers() {
       G.friends.push({
         ...p,
         ...q,
+        sovereign: q.sovereign === true,
         id: q.hero,
         damage: 1 + heroes[q.hero].bonus / 100,
         hp,
@@ -755,6 +758,7 @@ function stepFriends(dt) {
     original = sel
   for (let q of G.friends) {
     let i = q.rx
+    if (q.sovereign && typeof i.colossus === 'boolean') q.colossus = i.colossus
     let x = i.x || 0,
       y = i.y || 0,
       d = max(1, hypot(x, y))
@@ -848,7 +852,9 @@ function packFoe(z) {
     (z.lunge > 0 ? 2048 : 0) |
     (z.target ? 4096 : 0) |
     (z.boss ? 8192 : 0) |
-    (z.nest ? 16384 : 0)
+    (z.nest ? 16384 : 0) |
+    ((z.plates || 0) << 15) |
+    (z.gilded ? 131072 : 0)
   const row = [z.uid, round(z.x * 4), round(z.y * 4), flags, round(z.scale * 100), ceil(z.maxhp)]
   if (z.warp || z.hp !== z.maxhp) row.push(ceil(z.hp))
   if (z.warp) row.push(z.warp)
@@ -875,10 +881,12 @@ function unpackFoe([uid, x, y, b, s, maxhp, hp = maxhp, warp]) {
     target: !!(b & 4096),
     boss: !!(b & 8192),
     nest: !!(b & 16384),
+    plates: (b >> 15) & 3,
+    gilded: !!(b & 131072),
   }
 }
 const personFields =
-  'name slot id skin hat aura pet effect human ghost observer hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
+  'name slot id skin hat aura pet effect human ghost observer colossus gateUntil hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
     ' ',
   )
 function pickFields(obj, fields) {
@@ -970,6 +978,7 @@ function partyPacket(squad) {
   if (!squad.slot && !squad.dedicated) return { op: 'push', room, frame: snapshot(), arena: arenaState() }
   const input = {
     ...squad.input,
+    colossus: squad.colossus,
     order: squad.order,
     orders: squad.orders?.length > 1 ? squad.orders : undefined,
     skills: (squad.training ??= runSkills()),
@@ -1586,14 +1595,23 @@ function tweenParty(dt) {
     const a = pending?.a ?? aimAngle(),
       t = shotPattern(p.tier),
       element = !party.duel && sel >= 18 ? sel : 0,
-      c = party.duel ? duelColors[p.slot] : element ? heroes[sel].color : weapon().color
+      c = p.colossus
+        ? '#ff6951'
+        : party.duel
+          ? duelColors[p.slot]
+          : element
+            ? heroes[sel].color
+            : weapon().color
     party.flashAt =
       time +
       (party.duel
         ? p.burstTime > 0
           ? 0.135
           : 0.24
-        : (weapon().cd * (sel === 1 && p.powerT > 0 ? 0.46 : 1)) / (heroes[sel].base === 1 && t ? 1.12 : 1))
+        : p.colossus
+          ? 0.145
+          : (weapon().cd * (sel === 1 && p.powerT > 0 ? 0.46 : 1)) /
+            (heroes[sel].base === 1 && t ? 1.12 : 1))
     pending = null
     p.kick = party.localKick = 1
     faceDir(p, a)
@@ -1610,17 +1628,25 @@ function tweenParty(dt) {
     // while the input travels there and the result travels back.
     const beam =
       !party.duel &&
-      (t === 4 || t === 6 || t === -6 || t === -10 || t === -11 || (!t && heroes[sel].base === 0))
+      (p.colossus ||
+        t === 4 ||
+        t === 6 ||
+        t === -6 ||
+        t === -10 ||
+        t === -11 ||
+        (!t && heroes[sel].base === 0))
     // Tracers are cosmetic. Only server hits change HP or credit a kill.
     const offsets = party.duel
       ? [0]
-      : t === 2
-        ? [-0.29, -0.145, 0, 0.145, 0.29]
-        : t === 6
-          ? [-0.175, 0, 0.175]
-          : t === 1 || t === -3
-            ? [-0.075, 0.075]
-            : [0]
+      : p.colossus
+        ? [-0.22, 0, 0.22]
+        : t === 2
+          ? [-0.29, -0.145, 0, 0.145, 0.29]
+          : t === 6
+            ? [-0.175, 0, 0.175]
+            : t === 1 || t === -3
+              ? [-0.075, 0.075]
+              : [0]
     const count = max(p.shotNo || 0, party.previewCount || 0) + 1
     party.previewCount = count
     for (const offset of offsets) {

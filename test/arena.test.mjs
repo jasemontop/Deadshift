@@ -297,3 +297,74 @@ test('An owner who spectates a server match can move but cannot fight or buy', (
   assert.equal(q.tier, 0)
   assert(!q.shotNo)
 })
+
+test('Hellgate clears ten real wave budgets and stops at eleven', () => {
+  const g = createSimulation(
+    [{ slot: 0, name: 'jasem', hero: 29, sovereign: true }, roster[1]],
+    options,
+    createMovement(),
+  )
+  let now = 0
+  g.controls(0, { cast: 1, wave: 1 }, now)
+  let kills = 0
+  for (let wave = 1; wave <= 10; wave++) {
+    for (let i = 0; g.phase === 'play' && i < 600; i++) g.tick((now += 25), 0.025)
+    const f = g.frame(0)
+    assert.equal(g.phase, 'rest')
+    assert.equal(f.cleared, wave)
+    assert.equal(f.kills - kills, f.need)
+    assert.equal(f.people[0].energy, 100)
+    kills = f.kills
+    g.controls(0, { advance: true, wave }, now)
+  }
+  for (let i = 0; i < 49; i++) g.tick((now += 25), 0.025)
+  const f = g.frame(0)
+  assert.equal(f.wave, 11)
+  assert.equal(f.people[0].powerT, 0)
+  assert(f.zs.length > 0)
+})
+test('Only sealed owner has repeat casts and Colossus, including as a guest', () => {
+  const g = createSimulation(
+    [
+      { slot: 0, name: 'Fake', hero: 29 },
+      { slot: 1, name: 'jasem', sovereign: true, hero: 26 },
+    ],
+    options,
+    createMovement(),
+  )
+  for (let i = 1; i < 3; i++) {
+    for (let slot = 0; slot <= 1; slot++)
+      g.controls(slot, { cast: i, colossus: true, fire: true, a: 1 }, i * 100)
+    for (let j = 0; j < 4; j++) g.tick(i * 100 + j * 25, 0.025)
+    const [fake, admin] = g.frame(0).people
+    assert.equal(fake.id, 1)
+    assert(!fake.colossus && !fake.powerT)
+    assert(admin.colossus && admin.powerAge < 0.11 && admin.energy === 100)
+  }
+  g.controls(1, { colossus: false }, 400)
+  assert.equal(g.frame(0).people[1].colossus, false)
+})
+test('Fifty bosses spawn with intact armor and advance the correct wave budget', () => {
+  const g = createSimulation(roster, options, createMovement())
+  const need = g.frame(0).need
+  assert.equal(g.extraHorde(6, 50), 50)
+  const f = g.frame(0)
+  assert.equal(f.need, need + 50)
+  assert.equal(f.zs.length, 50)
+  assert(f.zs.every((z) => (z[3] & 31) === 6 && z[3] >> 15 === 3))
+  assert.equal(g.extraHorde(6, 49), 0)
+})
+test('Endless Hellgate burns for ten seconds, with no wave completion or permanent effect', () => {
+  const g = createSimulation(
+    [{ slot: 0, name: 'jasem', hero: 29, sovereign: true }],
+    { ...options, hard: 3 },
+    createMovement(),
+  )
+  g.controls(0, { cast: 1 }, 0)
+  for (let i = 0; i < 460; i++) g.tick(i * 25, 0.025)
+  const f = g.frame(0)
+  assert.equal(f.wave, 1)
+  assert.equal(f.cleared, 0)
+  assert.equal(f.timeBonus, 150)
+  assert(f.kills > 150 && f.zs.length && f.people[0].powerT <= 0)
+})

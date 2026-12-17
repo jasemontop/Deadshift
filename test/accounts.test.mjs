@@ -95,7 +95,9 @@ test('Lobby peers see both rooftop extensions and the shop keeps separate bounda
   for (const [zone, x, y, expected] of [
     ['lobby', -175, 397, [-175, 397]],
     ['lobby', 775, 207, [775, 207]],
-    ['lobby', 900, 100, [775, 207]],
+    ['lobby', 900, 100, [900, 207]],
+    ['lobby', -500, 397, [-375, 397]],
+    ['lobby', 1200, 397, [975, 397]],
     ['shop', -175, 397, [48, 303]],
     ['shop', 775, 207, [552, 207]],
   ]) {
@@ -347,4 +349,32 @@ test('Quest ranking keeps one row per account and saves the current objective ac
   const c = token()
   await send(c, 'claim', { name: 'Blue', pin: '1234', mode: 'login' })
   assert.deepEqual((await send(c, 'resume')).progress.trail, trail)
+})
+
+test('The admin seal gates Bang and owner gear. Helpers retain ordinary broadcasts.', async () => {
+  const { send, ownerCode } = server(),
+    owner = token(),
+    helper = token(),
+    player = token(),
+    pin = '6841'
+  await send(owner, 'claim', { name: 'jasem', code: ownerCode, pin })
+  await send(helper, 'claim', { name: 'Luna', pin })
+  await send(player, 'claim', {
+    name: 'Sunny',
+    pin,
+    progress: { sel: 29, collection: { owned: [0, 1, 2, 29] } },
+  })
+  await send(owner, 'admin', { action: 'grantHelper', target: 'Luna' })
+  for (const user of [player, helper]) {
+    assert((await send(user, 'admin', { action: 'colossus' })).error)
+    assert((await send(user, 'admin', { action: 'broadcast', text: 'test', bang: true })).error)
+  }
+  assert((await send(owner, 'admin', { action: 'colossus' })).ok)
+  assert((await send(owner, 'admin', { action: 'broadcast', text: 'hello', bang: true })).ok)
+  assert.equal((await send(helper, 'news')).news.bang, true)
+  assert((await send(helper, 'admin', { action: 'broadcast', text: 'ordinary' })).ok)
+  assert(!(await send(player, 'news')).news.bang)
+  const data = await send(player, 'resume')
+  assert.equal(data.progress.sel, 1)
+  assert.deepEqual(data.progress.collection.owned, [0, 1, 2])
 })

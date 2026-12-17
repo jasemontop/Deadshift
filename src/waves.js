@@ -86,6 +86,12 @@ function prepareWave() {
     G.boss = spawn(6 + ((w / 5 - 1) % 4), W > 0.98 * H ? W * 0.78 : W * 0.5, W > 0.98 * H ? H * 0.53 : 133)
     G.boss.timer = 1.5
   }
+  G.inferno = false
+  for (const q of [p, ...G.friends])
+    if (q.sovereign && !q.observer) {
+      q.energy = 100
+      if (q.id === 29 && q.gateUntil >= w && !marathon()) openGate(q)
+    }
   if (surge) for (let q of [p, ...G.friends]) chargeSpecial(q, 100)
   G.title = boss
     ? kinds[G.boss.id][0]
@@ -138,7 +144,7 @@ function spawnGroup() {
   }
   const crowd = endless || surge || (w > 3 && G.batch % 5 === 3)
   const cap = endless
-    ? min(132, 91 + floor(G.t / 3) + G.friends.length * 6)
+    ? min(132, 100 + floor(G.t / 2) + G.friends.length * 6)
     : crowd
       ? 145
       : min(112, 43 + 4 * w)
@@ -147,8 +153,8 @@ function spawnGroup() {
     cap - G.zs.length,
     endless
       ? G.batch === 0
-        ? 24
-        : min(28, 10 + floor(w * 0.9) + G.friends.length * 2 + (G.batch % 6 === 0 ? 10 : 0))
+        ? 40
+        : min(37, 16 + w + G.friends.length * 2 + (G.batch % 5 === 0 ? 11 : 0))
       : crowd
         ? min(51, 22 + 2 * w)
         : G.batch === 0
@@ -198,24 +204,28 @@ function spawnGroup() {
       x = j % 2 ? (k % 2 ? W + 6 : -6) : f * W
       y = j % 2 ? 45 + f * (H - 58) : k % 2 ? H + 9 : 20
     }
-    let swarm = crowd && rand() < max(0.45, 0.85 - 0.019 * w)
+    let swarm = crowd && rand() < (endless ? max(0.16, 0.45 - 0.025 * w) : max(0.45, 0.85 - 0.019 * w))
     let id = swarm
       ? one([0, 0, 0, 1, 10])
       : w > 9 && rand() < 0.24
         ? one([0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17])
         : one(ids)
     if (w === 1) id = (k + j) % 5 === 3 ? 1 : 0
+    // Start introducing mixed packs early, even when the current
+    // pattern would otherwise send one type of zombie down a single lane.
+    if (endless && !swarm && k % 5 === 0)
+      id = one(w < 4 ? [1, 3, 10] : w < 7 ? [1, 3, 5, 11, 13] : [2, 5, 10, 11, 13, 14, 17])
     spawn(
       id,
       clamp(x, -14, W + 14),
       clamp(y, 17, H + 19),
-      !swarm && w >= 4 && rand() < min(0.17, w * 0.009),
+      !swarm && (endless ? rand() < min(0.43, 0.058 + 0.019 * w) : w >= 4 && rand() < min(0.17, w * 0.009)),
       swarm,
       swarm,
     )
   }
   G.spawnT = endless
-    ? max(0.43, 0.87 - w * 0.022)
+    ? max(0.29, 0.57 - w * 0.025)
     : crowd
       ? rand(1.45, 2.15)
       : rand(0.95, 1.5) / min(1.6, 1 + w * 0.026)

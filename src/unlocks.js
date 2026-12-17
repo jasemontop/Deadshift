@@ -28,7 +28,7 @@ function migrateCollection() {
 migrateCollection()
 function rewards() {
   let all = heroes.map((h, i) => ({ name: h.name, cost: h.price, id: i, owned: owns(i) }))
-  return all.filter((i) => !i.owned).sort((a, b) => a.cost - b.cost)
+  return all.filter((i) => !i.owned && i.id !== 29).sort((a, b) => a.cost - b.cost)
 }
 function refreshStars() {
   if (!$('starAmount')) return
@@ -95,8 +95,8 @@ function storeButtons() {
 function survivorShop() {
   const c = account()
   let cards = heroes
-    .slice()
-    .sort((a, b) => a.price - b.price)
+    .filter((h, i) => i !== 29 || owns(i))
+    .sort((a, b) => (a === heroes[29] ? -1 : a.price) - (b === heroes[29] ? -1 : b.price))
     .map((h) => {
       const i = heroes.indexOf(h),
         ready = c.balance >= h.price,
@@ -108,8 +108,10 @@ function survivorShop() {
         h.color +
         '" data-hero="' +
         i +
+        '" aria-pressed="' +
+        (sel === i) +
         '"><i></i><span><b>' +
-        h.name +
+        (i === 29 ? '♛ ' + h.name : h.name) +
         '</b><small>' +
         h.power +
         '</small><span class="costLine">' +
@@ -123,7 +125,7 @@ function survivorShop() {
     : ''
   modal(
     shopHeader(0) +
-      '<p>Trophies come from kills and waves. Keep them even if you lose. Pick a character to see their power.</p>' +
+      '<div id="heroFilter" class="row"><button type="button" aria-pressed="true">All</button><button type="button">Owned</button><button type="button">To unlock</button><button type="button">Highest price</button></div>' +
       extra +
       '<div id="rewardGrid">' +
       cards +
@@ -136,6 +138,22 @@ function survivorShop() {
     save()
   }
   storeButtons()
+  const grid = $('rewardGrid'),
+    allCards = [...grid.children]
+  const filters = [...$('heroFilter').children]
+  function arrange(i) {
+    for (const [j, b] of filters.entries()) b.setAttribute('aria-pressed', i === j)
+    const list = allCards.filter((el) =>
+      i === 1 ? owns(+el.dataset.hero) : i === 2 ? !owns(+el.dataset.hero) : true,
+    )
+    if (i === 3) list.sort((a, b) => heroes[+b.dataset.hero].price - heroes[+a.dataset.hero].price)
+    grid.replaceChildren(
+      ...(list.length
+        ? list
+        : [Object.assign(document.createElement('small'), { textContent: 'All characters unlocked!' })]),
+    )
+  }
+  filters.forEach((b, i) => (b.onclick = () => arrange(i)))
   document.querySelectorAll('[data-hero]').forEach((btn) => {
     const i = +btn.dataset.hero
     btn.firstChild.append(portrait(i, 1))

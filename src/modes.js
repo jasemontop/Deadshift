@@ -3,7 +3,7 @@ const modes = [
   { name: 'Normal', wave: 0, hp: 1, count: 1, speed: 1, pay: 1, hit: 1 },
   { name: 'Hard', wave: 20, hp: 1.42, count: 1.27, speed: 1.16, pay: 1.3, hit: 1.16 },
   { name: 'Impossible', wave: 50, hp: 1.88, count: 1.68, speed: 1.34, pay: 1.75, hit: 1.33 },
-  { name: 'Endless', wave: 0, hp: 1, count: 1, speed: 1, pay: 1, hit: 1 },
+  { name: 'Endless', wave: 0, hp: 2.05, count: 1, speed: 1.38, pay: 1, hit: 1.65 },
 ]
 const difficulty = () => modes[Number(hard)] || modes[0]
 function gainScore(points) {
@@ -33,7 +33,7 @@ function chooseMode(next, back = closeModal) {
             (locked
               ? 'Reach wave ' + m.wave
               : i === 3
-                ? 'One nonstop wave • Survive as long as you can'
+                ? 'No breaks • Boss every 30s'
                 : i === 0
                   ? 'Start here'
                   : '+' + round((m.count - 1) * 100) + '% zombies • faster and tougher') +

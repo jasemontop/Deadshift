@@ -13,7 +13,7 @@ const counters = [
 ]
 const stands = () => (town.zone === 'shop' ? counters : locations)
 function buildStreet(shop, width) {
-  const size = max(shop ? 600 : 1040, width),
+  const size = max(shop ? 600 : 1440, width),
     r = seeded(1098),
     depth = shop ? 0 : 100
   const bg = shop ? null : city(size, 360)
@@ -280,6 +280,58 @@ function buildStreet(shop, width) {
         for (let y of [187, 189]) box(x - 10, y, 20, 1, '#584060')
         glow(x, 135, 21, c + '40')
       }
+      // Two illuminated rooftop courts on either side of the market.
+      for (const side of [-1, 1]) {
+        const x = 300 + side * 594,
+          c = side < 0 ? '#5bfbed' : '#ffad54',
+          mid = side < 0 ? '#208c98' : '#be5362'
+        cable(side < 0 ? -398 : 795, side < 0 ? -195 : 998, 74, 20)
+        for (const sign of [-1, 1]) {
+          const post = x + sign * 93
+          box(post - 4, 69, 9, 125, ink)
+          box(post - 2, 71, 3, 118, '#7d5774')
+          box(post - 8, 64, 17, 14, ink)
+          box(post - 6, 66, 13, 9, mid)
+          box(post - 5, 67, 11, 6, c)
+          box(post - 4, 67, 9, 3, white)
+          glow(post, 72, 27, c + '7d')
+          parcel(post - 8, 197)
+          pot(post - sign * 23, 197)
+          for (let j = 0; j < 3; j++) {
+            const px = x + sign * (73 + j * 8)
+            box(px, 146, 3, 32, mid)
+            box(px, 148, 2, 17, c)
+          }
+        }
+        for (let xx = x - 66; xx <= x + 66; xx += 118) box(xx, 128, 9, 63, ink)
+        box(x - 71, 107, 142, 61, ink)
+        box(x - 68, 110, 136, 55, mid)
+        box(x - 66, 112, 132, 51, '#19152f')
+        for (let j = 0; j < 12; j++) box(x - 65, 114 + j * 4, 130, 1, '#353052')
+        label(side < 0 ? 'WEST • 01' : 'EAST • 02', x, 135, 23, c)
+        label(side < 0 ? 'MARKET   >>' : '<<   MARKET', x, 155, 12, white)
+        for (let sign of [-1, 1])
+          for (let d of [0, 1]) {
+            const px = x + sign * 67,
+              py = 110 + d * 53
+            box(px - 1, py, 3, 3, c)
+          }
+        glow(x, 136, 72, c + '2e')
+        ring(x, 298, 81, mid, 0.71, 2)
+        ring(x, 298, 75, '#fff7df4a', 0.71)
+        ring(x, 298, 33, c + '7c', 0.71, 2)
+        for (let d of [-1, 1]) {
+          box(x + d * 81, 224, 2, 147, mid)
+          box(x - 81, 298 + d * 73, 163, 2, mid)
+          for (let j = 0; j < 4; j++) box(x - 76 + j * 46, 298 + d * 70, 14, 1, c)
+          for (let j = 0; j < 2; j++) {
+            const y = 298 + d * 32,
+              xx = x - side * (9 + j * 12)
+            line(xx, y - 5, xx - side * 7, y, c, 2)
+            line(xx - side * 7, y, xx, y + 5, c, 2)
+          }
+        }
+      }
       pot(775, 197)
       parcel(653, 197)
       for (let side of [-1, 1]) {
@@ -474,7 +526,7 @@ function drawStreet(shop) {
   }
   blit(town.base, -floor((town.base.width - 600) / 2), 0)
   if (!shop) {
-    const x = 820 - ((time * 33) % 1090),
+    const x = 1020 - ((time * 33) % 1490),
       y = 105 + 6 * sin(time * 2)
     // The west garden cat naps while the arcade displays cycle across the street.
     if (town.camera < 0) {
@@ -565,7 +617,7 @@ function drawStreet(shop) {
   }
   if (reducedFX) return
   for (let i = 0; i < (shop ? 31 : 50); i++) {
-    const u = ((time * 11 + i * 221) % (shop ? 600 : 1040)) - (shop ? 0 : 220),
+    const u = ((time * 11 + i * 221) % (shop ? 600 : 1440)) - (shop ? 0 : 420),
       v = (shop ? 300 : 390) - ((time * 13 + i * 319) % (shop ? 240 : 320))
     if (i % 5 === 0) star(u, v, 1, '#ffe49898')
     else box(u, v, 1, 1, '#ffcf80')

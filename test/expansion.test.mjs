@@ -154,7 +154,7 @@ test('Endless never advances or clears, grows the survival bonus and sends a bos
   assert.equal(g.wave, 1)
   assert.equal(g.timeBonus, 1650)
   assert.equal(g.boss.id, 7)
-  assert.equal(ctx.threat(), 9)
+  assert.equal(ctx.threat(), 13)
   const game = createSimulation(
     [{ slot: 0, name: 'Lux', hero: 26 }],
     { w: 550, h: 300, stage: 0, hard: 3 },

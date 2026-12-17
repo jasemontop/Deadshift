@@ -72,7 +72,7 @@ function alertCard(title, detail, id = 'questPop') {
   box.lastElementChild.textContent = detail
   box.hidden = false
   clearTimeout(box.timer)
-  box.timer = setTimeout(() => (box.hidden = true), id === 'mailPop' ? 5100 : 6200)
+  box.timer = setTimeout(() => (box.hidden = true), 6200)
 }
 function trackQuest(clear = false) {
   if (
@@ -135,7 +135,7 @@ function trackQuest(clear = false) {
         plus++
     }
   }
-  if (!plus || threat() < spec.gate) return
+  if (!plus || (marathon() ? 1 + floor(G.t / 15) : G.wave) < spec.gate) return
   progress.value += plus
   if (progress.value < spec.count) return
   progress.done++

@@ -154,7 +154,7 @@ function practiceTick(dt) {
       if (p.dashWait > 0 && p.dash <= 0) showLesson(5)
       break
     case 5:
-      if (p.energy < 100) showLesson(6)
+      if (p.energy < 100 || p.powerT > 0) showLesson(6)
       break
     case 6:
       if ((lesson.remaining -= dt) <= 0) practiceComplete()

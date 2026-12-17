@@ -311,6 +311,7 @@ function dragon(q, side, t) {
   return { x: q.x + r * cos(a), y: q.y + r * sin(a) * 0.89 }
 }
 function beginSpiritPower() {
+  if (sel >= 27) beginRoyal()
   if (sel === 23) {
     p.landings = Array(ballCount).fill(0)
     p.arcHits = Array.from({ length: ballCount }, () => new WeakMap())
@@ -332,6 +333,7 @@ function beginSpiritPower() {
   }
 }
 function spiritPulse(d) {
+  if (sel >= 27) return royalPulse(d)
   if (sel === 26) return luxPulse(d)
   if (sel === 25) return daybreakPulse(d)
   if (sel === 23) return reboundPulse(d)
@@ -417,6 +419,7 @@ function heavenLight(x, y, l) {
   pinions(x, y - 15, 0.53, 4 * l)
 }
 function spiritTalent(q, t) {
+  if (q.id >= 27) return royalArt(q, t)
   if (q.id === 26) return luxArt(q, t)
   if (q.id === 25) return daybreakArt(q, t)
   if (q.id === 23) return reboundArt(q, t)
@@ -482,6 +485,13 @@ function spiritTalent(q, t) {
   }
 }
 function elementalShot(s, x, y) {
+  if (s.element >= 27) {
+    const c = heroes[s.element]
+    line(x - s.vx * 0.047, y - s.vy * 0.047, x, y, c.color, 4)
+    star(x, y, 6, c.light)
+    star(x, y, 3, white)
+    return
+  }
   if (s.element === 26) {
     line(x, y, x - s.vx * 0.07, y - s.vy * 0.07, '#9fffff97', 3)
     star(x, y, 6, '#ffffff')

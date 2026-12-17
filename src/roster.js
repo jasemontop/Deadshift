@@ -217,10 +217,37 @@ const premium = [
     '#adffff',
     500000000,
   ],
+  [
+    'Revenant',
+    'Grave March',
+    'Eight spectral scythes sweep through the horde. They freeze enemies and steal health. A giant skull shatters every frozen enemy.',
+    '#63ffd7',
+    '#387d91',
+    '#eaffed',
+    1000000000,
+  ],
+  [
+    'Aureus',
+    'King’s Decree',
+    'A golden crown summons falling lances. Each impact locks enemies in gold. The final crown crushes the map and fully heals your team.',
+    '#ffbc21',
+    '#be510f',
+    '#fff8ab',
+    2500000000,
+  ],
+  [
+    'Dreadlord',
+    'Hellgate',
+    'Open the gates of fire. Clear this wave and the next nine as they start. In Endless, scorch the map for 10 seconds.',
+    '#ff364f',
+    '#851438',
+    '#ffbb4e',
+    0,
+  ],
 ]
 for (let [i, h] of heroes.entries()) Object.assign(h, { price: 0, bonus: 0, base: i })
 for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries()) {
-  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0, 1, 0][i]
+  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0, 1, 0, 0, 1, 2][i]
   heroes.push({
     ...heroes[base],
     name,
@@ -233,6 +260,7 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     base,
     bonus: [
       10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175, 150, 160, 160, 210, 250,
+      315, 425, 900,
     ][i],
   })
 }
@@ -244,6 +272,9 @@ Object.assign(heroes[22], { gun: 'Umbra', cd: 0.19, atk: 31 })
 Object.assign(heroes[23], { gun: 'Fast break', cd: 0.16, atk: 26 })
 Object.assign(heroes[24], { gun: 'Light cutter', cd: 0.21, atk: 41 })
 Object.assign(heroes[25], { gun: 'Sunburst', cd: 0.13, atk: 34 })
+Object.assign(heroes[27], { gun: 'Bone splinter', cd: 0.14, atk: 48 })
+Object.assign(heroes[28], { gun: 'Royal sun', cd: 0.115, atk: 54 })
+Object.assign(heroes[29], { gun: 'Hellfire', cd: 0.09, atk: 90 })
 Object.assign(heroes[26], { gun: 'Wisp', cd: 0.115, atk: 38 })
 /* SIM END */
 const rosterPages = ceil(heroes.length / 3)
@@ -271,9 +302,9 @@ saved.collection ??= {
   effect: 0,
   pet: 0,
 }
-const owns = (id) => account().owned.includes(id)
+const owns = (id) => (id === 29 ? ownerHere && saved.name === 'jasem' : account().owned.includes(id))
 function showRoster() {
-  let ids = [0, 1, 2].map((n) => pageIndex * 3 + n).filter((id) => heroes[id])
+  let ids = [0, 1, 2].map((n) => pageIndex * 3 + n).filter((id) => heroes[id] && (id !== 29 || owns(id)))
   html(
     'select',
     ids
@@ -324,7 +355,17 @@ function portrait(id, scale = 1) {
       const old = ctx
       target(frame)
       ctx.clearRect(0, 0, frame.width, frame.height)
-      hero(id, frame.width / 2, id >= 25 ? 116 : id >= 21 ? 102 : 73, 1, time + id, 1, false, 0.12, 0)
+      hero(
+        id,
+        frame.width / 2,
+        id === 29 ? 125 : id >= 25 ? 116 : id >= 21 ? 102 : 73,
+        1,
+        time + id,
+        1,
+        false,
+        0.12,
+        0,
+      )
       ctx = old
       if (wide)
         requestAnimationFrame(() => {
@@ -339,6 +380,7 @@ function portrait(id, scale = 1) {
   return a
 }
 function inspectHero(i, back = closeModal) {
+  if (i === 29 && !owns(i)) return
   let h = heroes[i],
     cost = h.price,
     ok = account().balance >= cost
@@ -367,6 +409,7 @@ function inspectHero(i, back = closeModal) {
       '</small><button class="pixel" id="returnHero">Back</button></div>',
     back,
   )
+  $('model').style.setProperty('--glow', h.color)
   $('model').append(portrait(i, 1.55))
   $('returnHero').onclick = back
   if (owns(i)) {

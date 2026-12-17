@@ -9,6 +9,7 @@ const rushPlans = [
   ['Twin streams', 'Two groups are closing in. Watch for a gap.'],
 ]
 function coolSeconds(q = p) {
+  if (q.sovereign) return 0
   return ceil(max(0, (q.nextPower || 0) - G.total))
 }
 function chargeSpecial(q, amount) {
@@ -16,6 +17,7 @@ function chargeSpecial(q, amount) {
   q.energy = min(100, q.energy + amount)
 }
 function specialBoost(id) {
+  if (id >= 27) return [2.65, 3.25, 6][id - 27]
   const price = heroes[id].price || 0
   if (price >= 500000000) return 2.15
   if (price >= 250000000) return 1.85
@@ -34,18 +36,18 @@ function castSpecial() {
     notice('Cooldown • ' + coolSeconds() + 's')
     return
   }
-  if (p.energy < 100) {
+  if (p.energy < 100 && !p.sovereign) {
     notice('Fight to charge ' + heroes[sel].power)
     return
   }
-  p.energy = 0
+  p.energy = p.sovereign ? 100 : 0
   p.pulse = 0
   p.powerAge = 0
-  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5][
-    sel
-  ]
+  p.powerT = [
+    4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5, 9, 10, 10,
+  ][sel]
   // The charge meter stays empty for the entire lockout.
-  p.nextPower = G.total + 15
+  p.nextPower = p.sovereign ? G.total : G.total + 15
   p.cx = p.x
   p.cy = p.y
   p.trail = []

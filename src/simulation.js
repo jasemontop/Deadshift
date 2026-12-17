@@ -40,12 +40,15 @@ export function createSimulation(roster, options, motion) {
   /* SHARED RULES */
 
   function makePlayer(row) {
-    const id = row.hero,
+    const sovereign = row.sovereign === true && row.name === 'jasem' && !row.observer
+    const id = row.hero === 29 && !sovereign && !row.observer ? 1 : row.hero,
       bonus = heroes[id].bonus,
       hp = 100 + bonus
     return {
       ...initialPlayer(),
       name: row.name,
+      sovereign,
+      energy: sovereign ? 100 : 0,
       slot: row.slot,
       id,
       human: true,
