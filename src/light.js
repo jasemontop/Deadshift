@@ -231,6 +231,7 @@ function daybreakSky(players, slots) {
 
 // Keep cosmetic motion separate from movement, damage and targeting.
 function flightLift(id) {
+  if (id >= 27) return reducedFX ? 3 : 4 + sin(time * 3.55) * 2.7
   if (id === 26) return reducedFX ? 5 : 8 + sin(time * 3.3) * 4
   if (id === 25) return lightLift()
   if (reducedFX) return 0

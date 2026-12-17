@@ -394,7 +394,7 @@ export function roomRelay(db) {
         !Number.isInteger(b.kind) ||
         b.kind < 0 ||
         b.kind > 17 ||
-        (b.kind >= 6 && b.kind <= 9 && b.count !== 1) ||
+        (b.kind >= 6 && b.kind <= 9 && b.count !== 1 && b.count !== 50) ||
         ![1, 5, 10, 20, 50].includes(b.count)
       )
         return { error: 'Choose a live wave and group size.' }
@@ -435,7 +435,7 @@ export function roomRelay(db) {
         !Number.isInteger(b.kind) ||
         b.kind < 0 ||
         b.kind > 17 ||
-        (b.kind >= 6 && b.kind <= 9 && b.count !== 1) ||
+        (b.kind >= 6 && b.kind <= 9 && b.count !== 1 && b.count !== 50) ||
         ![1, 5, 10, 20, 50].includes(b.count)
       )
         return { error: 'Choose a zombie and group size.' }

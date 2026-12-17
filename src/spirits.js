@@ -317,7 +317,7 @@ function beginSpiritPower() {
     p.arcHits = Array.from({ length: ballCount }, () => new WeakMap())
   }
   if (sel === 24) p.refraction = (p.refraction || 0) + 1
-  p.inv = max(p.inv, 1.25)
+  if (sel !== 29) p.inv = max(p.inv, 1.25)
   if (sel === 18) p.iceCast = (p.iceCast || 0) + 1
   if (sel === 20) {
     for (const unit of new Set([G.host || p, ...G.friends])) {

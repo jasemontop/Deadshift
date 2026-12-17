@@ -137,7 +137,7 @@ function start(training = false, duration = 1000) {
   else beginWave()
 }
 function beginWave() {
-  resetInput()
+  resetInput(true)
   closeModal()
   scene = 'play'
   $('intermission').hidden = true
@@ -424,6 +424,11 @@ function power() {
   if (party?.duel) return
   if (G?.practice && G.practice.step !== 5) return
   if (scene !== 'play' || G.won || p.hp <= 0) return
+  if (sel === 29) {
+    if (isGuest()) party.flush?.()
+    else channelGate(holdingGate())
+    return
+  }
   if (isGuest()) {
     party.input.cast++
     party.flush?.()
@@ -477,6 +482,7 @@ function updateHero(dt) {
     shoot(trigger || keys.KeyF ? aimAngle() : pending.a)
     pending = null
   }
+  if (sel === 29) channelGate(holdingGate())
   pulseSpecial(dt)
   stepFriends(dt)
   stepBuilds(dt)
@@ -830,7 +836,7 @@ function update(dt) {
   if (!marathon() && G.done === G.need && G.spawned === G.need && !G.zs.length) {
     G.place = 0
     G.gift = G.mission = null
-    resetInput()
+    resetInput(true)
     G.won = 0.79
     G.fields = []
     G.danger = []

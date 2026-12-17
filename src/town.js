@@ -560,7 +560,17 @@ function drawTown(dt) {
   for (const q of players) {
     let y =
         q.y -
-        (q.hero === 29 ? 116 : q.hero >= 25 ? 97 : q.hero >= 21 ? 85 : q.hat || q.hero >= 18 ? 68 : 51),
+        (q.hero === 28
+          ? 135
+          : q.hero >= 27
+            ? 116
+            : q.hero >= 25
+              ? 97
+              : q.hero >= 21
+                ? 85
+                : q.hat || q.hero >= 18
+                  ? 68
+                  : 51),
       n = 0
     while (
       n++ < 5 &&
@@ -904,9 +914,10 @@ function transit(text, duration = 750) {
     target(runner)
     ctx.clearRect(0, 0, runner.width, runner.height)
     const outfit = account()
-    if (!reducedFX && outfit.aura) drawAura(outfit.aura, runner.width / 2, 124, 1.2, time)
-    hero(sel, runner.width / 2, 124, 1.2, performance.now() / 620, 1, true, 0.14)
-    if (outfit.hat) drawHat(outfit.hat, runner.width / 2, 123, 1.2, time, sel)
+    const foot = sel >= 27 ? 136 : 124
+    if (!reducedFX && outfit.aura) drawAura(outfit.aura, runner.width / 2, foot, 1.2, time)
+    hero(sel, runner.width / 2, foot, 1.2, performance.now() / 620, 1, true, 0.14)
+    if (outfit.hat) drawHat(outfit.hat, runner.width / 2, foot - 1, 1.2, time, sel)
     ctx = old
     requestAnimationFrame(go)
   }

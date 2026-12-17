@@ -12,6 +12,8 @@ function loadAlerts() {
     const log = JSON.parse(localStorage.getItem(key))
     if (Array.isArray(log?.rows)) eventsData = log
   } catch {}
+  eventsData.rows = eventsData.rows.filter((e) => e.title !== 'Level up')
+  dismissMail()
   $('eventToast').hidden = true
   markBell()
 }
@@ -56,9 +58,9 @@ function watchAlerts(data) {
       eventsData.lastMail = max(latest, eventsData.lastMail || 0)
       const line = data.newMail?.name ? 'From ' + crownName(data.newMail.name) : 'Open Messages to read it.'
       addAlert('New message', line)
-      alertCard('NEW MESSAGE', line, 'mailPop')
+      notifyMail(data.newMail?.name, line)
     } else if (changed) storeAlerts()
-    if (!data.mail) $('mailPop').hidden = true
+    if (!data.mail) dismissMail()
   }
   if (data.daily) {
     const day = floor(data.daily.now / 86400000)

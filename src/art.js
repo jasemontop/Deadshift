@@ -838,6 +838,7 @@ function fringe(id) {
   }
 }
 function person(id, t, run, blink) {
+  if (id >= 27) return royalBody(id, t, run, blink)
   if (id === 26) return luxBody(t, run, blink)
   if (id === 25) return lightBody(t, run, blink)
   if (id >= 23) return legendBody(id, t, run, blink)
@@ -968,7 +969,8 @@ function hero(
     bob = run ? [0, 1, 2, 1, 0, 1, 2, 1][f] : f < 4 ? 0 : 1
   const motion = id === 21 || id === 22 || id === 24
   let yy = y - (motion || id >= 25 ? flightLift(id) : bob) * s
-  if (id === 26) luxAura(x, yy, s, time, dir, run)
+  if (id >= 27) royalAura(id, x, yy, s, time, dir, run)
+  else if (id === 26) luxAura(x, yy, s, time, dir, run)
   else if (id === 25) {
     if (!reducedFX) {
       lightAura(x, yy, s, time)
@@ -983,6 +985,7 @@ function hero(
   } else if (id >= 18 && !reducedFX) spiritGlow(id, x, yy, s, time)
   if (motion && !reducedFX) eliteMovement(id, x, yy, s, dir, run, f)
   stamp(person(id, f, run, blink), x, yy, s, dir)
+  if (tier === -99) return siegePose(x, yy, s, dir, angle, kick, id)
   if (id >= 18 && id !== 20) return quasarPose(x, yy, s, dir, angle, kick, tier, skin, id)
   if (skin && sets[skin - 1]) {
     const u = x + dir * 14 * s * cos(angle),

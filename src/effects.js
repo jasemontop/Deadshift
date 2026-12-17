@@ -74,6 +74,14 @@ function drawFX(a, weight = 1) {
   if (type === 'txt') label(a.str, x, y, 13, c)
   if (type === 'ring') ring(x, y, a.r * sqrt(max(0, 1 - a.l / a.life)), c, 0.91, 2)
   if (type === 'heaven') heavenLight(x, y, l)
+  if (type === 'siege') {
+    ctx.save()
+    ctx.globalAlpha *= min(1, l * 10)
+    line(x - 5, y - 5, u - 5, v - 5, '#ff3542a8', 10)
+    line(x - 3, y - 3, u - 3, v - 3, '#ff9e19', 6)
+    line(x - 1, y - 1, u - 1, v - 1, '#fffbea', 3)
+    ctx.restore()
+  }
   if (type === 'ray') {
     if (a.element) {
       const d = hypot(x - u, y - v)
@@ -229,7 +237,7 @@ function render() {
         z.move ?? p.move,
         z.face,
         z.kick * 2,
-        z.human ? z.tier : 0,
+        z.colossus ? -99 : z.human ? z.tier : 0,
         z.skin || 0,
       )
       ctx.globalAlpha = 1
@@ -241,7 +249,19 @@ function render() {
       }
       if (main) {
         let x = clamp(p.x, 35, W - 35),
-          y = p.y - (sel >= 25 ? 88 : sel >= 21 ? 74 : p.hat || sel >= 18 ? 59 : 46)
+          y =
+            p.y -
+            (sel === 28
+              ? 113
+              : sel >= 27
+                ? 104
+                : sel >= 25
+                  ? 88
+                  : sel >= 21
+                    ? 74
+                    : p.hat || sel >= 18
+                      ? 59
+                      : 46)
         if (!party && y > 33 && G.intro < 0.1) leveledName(p.name || saved.name, x, y, 11, '#fffbd8')
         poly(
           G.duel ? duelColors[p.slot] : party ? partyColors[p.slot] : sun,
@@ -463,7 +483,21 @@ function partyLabels() {
     const up = 13 + (art?.height || 0),
       bottom = top + vh - 9
     const ceiling = top + (art ? 34 : 15) + up
-    const anchor = q.y - (q.ghost ? 46 : q.id >= 25 ? 88 : q.id >= 21 ? 74 : q.hat || q.id >= 18 ? 59 : 46)
+    const anchor =
+      q.y -
+      (q.ghost
+        ? 46
+        : q.id === 28
+          ? 113
+          : q.id >= 27
+            ? 104
+            : q.id >= 25
+              ? 88
+              : q.id >= 21
+                ? 74
+                : q.hat || q.id >= 18
+                  ? 59
+                  : 46)
     let x = clamp(q.x, left + w + 2, left + vw - w - 2),
       y = anchor
     if (!art && y < ceiling) y = q.y + 17

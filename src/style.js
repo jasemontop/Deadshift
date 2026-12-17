@@ -3,7 +3,8 @@ function drawHat(i, x, y, s, t, wearer = sel) {
   if (wearer === 18 || wearer === 19) y -= 7 * s
   if (wearer >= 21) y -= flightLift(wearer) * s
   if (wearer === 29) y -= 13 * s
-  if (wearer === 28) y -= 15 * s
+  if (wearer === 28) y -= 37 * s
+  if (wearer === 27) y -= 27 * s
   if (wearer === 23) y -= 7 * s
   if (wearer >= 21) {
     y -= 9 * s

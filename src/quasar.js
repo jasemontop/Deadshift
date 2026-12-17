@@ -156,6 +156,29 @@ function quasarPose(x, y, s, dir, angle, kick, tier, skin, id) {
       hands.push([X, Y, side])
       continue
     }
+    if (id === 27 || id === 28) {
+      // Connect the wide upper arms to the moving grip, including vertical aim.
+      const bone = id === 27,
+        bend = side * (bone ? 28 : 26),
+        joint = -20
+      for (const [r, col] of bone
+        ? [
+            [3, '#211942'],
+            [2, '#50e5d5'],
+            [1, white],
+          ]
+        : [
+            [4, '#c5540a'],
+            [3, '#ffb616'],
+            [1, '#fff592'],
+          ]) {
+        line(bend - r, joint - r, ex - r, ey - r, col, 2 * r + 1)
+        line(ex - r, ey - r, X - r, Y - r, col, 2 * r + 1)
+        oval(ex, ey, r, r, col)
+      }
+      hands.push([X, Y, side])
+      continue
+    }
     for (const [r, col] of [
       [4, trim],
       [3, fill],

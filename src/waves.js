@@ -90,7 +90,6 @@ function prepareWave() {
   for (const q of [p, ...G.friends])
     if (q.sovereign && !q.observer) {
       q.energy = 100
-      if (q.id === 29 && q.gateUntil >= w && !marathon()) openGate(q)
     }
   if (surge) for (let q of [p, ...G.friends]) chargeSpecial(q, 100)
   G.title = boss

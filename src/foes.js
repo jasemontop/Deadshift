@@ -225,7 +225,9 @@ function zombie(z) {
     z.flash > 0
       ? '#fff3c3'
       : z.freeze > 0
-        ? '#85f7ff'
+        ? z.gilded
+          ? '#ffc42d'
+          : '#85f7ff'
         : z.target
           ? '#ffe861'
           : G.night === 'bloodmoon'
@@ -250,6 +252,14 @@ function zombie(z) {
   if (z.hp < z.maxhp && !z.boss && (z.maxhp > 38 || z.target)) {
     box(x - 10, top, 20, 3, ink)
     box(x - 9, top + 1, (18 * z.hp) / z.maxhp, 1, z.target ? sun : '#ef4e62')
+  }
+  if (z.plates) {
+    const w = z.plates * 6
+    box(x - w / 2 - 1, top + 3, w + 1, 5, ink)
+    for (let i = 0; i < z.plates; i++) {
+      box(x - w / 2 + 6 * i, top + 4, 5, 3, '#388dd2')
+      box(x - w / 2 + 6 * i, top + 4, 5, 1, '#baffff')
+    }
   }
   if (z.target) star(x, top - 5 + sin(time * 6) * 2, 3, '#ffeb35')
 }

@@ -298,17 +298,19 @@ test('An owner who spectates a server match can move but cannot fight or buy', (
   assert(!q.shotNo)
 })
 
-test('Hellgate clears ten real wave budgets and stops at eleven', () => {
+test('Holding Hellgate clears ten real waves, and releasing stops the next one', () => {
   const g = createSimulation(
     [{ slot: 0, name: 'jasem', hero: 29, sovereign: true }, roster[1]],
     options,
     createMovement(),
   )
   let now = 0
-  g.controls(0, { cast: 1, wave: 1 }, now)
   let kills = 0
   for (let wave = 1; wave <= 10; wave++) {
-    for (let i = 0; g.phase === 'play' && i < 600; i++) g.tick((now += 25), 0.025)
+    for (let i = 0; g.phase === 'play' && i < 600; i++) {
+      g.controls(0, { gate: true, wave }, now)
+      g.tick((now += 25), 0.025)
+    }
     const f = g.frame(0)
     assert.equal(g.phase, 'rest')
     assert.equal(f.cleared, wave)
@@ -354,15 +356,26 @@ test('Fifty bosses spawn with intact armor and advance the correct wave budget',
   assert(f.zs.every((z) => (z[3] & 31) === 6 && z[3] >> 15 === 3))
   assert.equal(g.extraHorde(6, 49), 0)
 })
-test('Endless Hellgate burns for ten seconds, with no wave completion or permanent effect', () => {
+test('Endless Hellgate follows the held button beyond ten seconds, stops on release and times out on lost input', () => {
   const g = createSimulation(
     [{ slot: 0, name: 'jasem', hero: 29, sovereign: true }],
     { ...options, hard: 3 },
     createMovement(),
   )
-  g.controls(0, { cast: 1 }, 0)
-  for (let i = 0; i < 460; i++) g.tick(i * 25, 0.025)
+  let now = 0
+  for (let i = 0; i < 460; i++) {
+    g.controls(0, { gate: true }, now)
+    g.tick((now += 25), 0.025)
+  }
+  assert(g.frame(0).people[0].powerAge > 11)
+  g.controls(0, { gate: false }, now)
+  for (let i = 0; i < 18; i++) g.tick((now += 25), 0.025)
   const f = g.frame(0)
+  g.controls(0, { gate: true }, now)
+  g.tick((now += 25), 0.025)
+  assert(g.frame(0).people[0].powerT > 0)
+  for (let i = 0; i < 30; i++) g.tick((now += 25), 0.025)
+  assert.equal(g.frame(0).people[0].powerT, 0)
   assert.equal(f.wave, 1)
   assert.equal(f.cleared, 0)
   assert.equal(f.timeBonus, 150)

@@ -301,10 +301,37 @@ const premium = [
     '#adffff',
     500000000,
   ],
+  [
+    'Revenant',
+    'Grave March',
+    'Eight spectral scythes sweep through the horde. They freeze enemies and steal health. A giant skull shatters every frozen enemy.',
+    '#63ffd7',
+    '#387d91',
+    '#eaffed',
+    1000000000,
+  ],
+  [
+    'Aureus',
+    'King’s Decree',
+    'A golden crown summons falling lances. Each impact locks enemies in gold. The final crown crushes the map and fully heals your team.',
+    '#ffbc21',
+    '#be510f',
+    '#fff8ab',
+    2500000000,
+  ],
+  [
+    'Dreadlord',
+    'Hellgate',
+    'Hold E or the flame button to scorch the entire arena. Release to close Hellgate. Turn on Auto start to clear wave after wave.',
+    '#ff364f',
+    '#851438',
+    '#ffbb4e',
+    0,
+  ],
 ]
 for (let [i, h] of heroes.entries()) Object.assign(h, { price: 0, bonus: 0, base: i })
 for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries()) {
-  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0, 1, 0][i]
+  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0, 1, 0, 0, 1, 2][i]
   heroes.push({
     ...heroes[base],
     name,
@@ -317,6 +344,7 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     base,
     bonus: [
       10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175, 150, 160, 160, 210, 250,
+      315, 425, 900,
     ][i],
   })
 }
@@ -328,6 +356,9 @@ Object.assign(heroes[22], { gun: 'Umbra', cd: 0.19, atk: 31 })
 Object.assign(heroes[23], { gun: 'Fast break', cd: 0.16, atk: 26 })
 Object.assign(heroes[24], { gun: 'Light cutter', cd: 0.21, atk: 41 })
 Object.assign(heroes[25], { gun: 'Sunburst', cd: 0.13, atk: 34 })
+Object.assign(heroes[27], { gun: 'Bone splinter', cd: 0.14, atk: 48 })
+Object.assign(heroes[28], { gun: 'Royal sun', cd: 0.115, atk: 54 })
+Object.assign(heroes[29], { gun: 'Hellfire', cd: 0.09, atk: 90 })
 Object.assign(heroes[26], { gun: 'Wisp', cd: 0.115, atk: 38 })
 
 // src/vault.js
@@ -584,12 +615,13 @@ function dragon(q, side, t) {
   return { x: q.x + r * cos(a), y: q.y + r * sin(a) * 0.89 }
 }
 function beginSpiritPower() {
+  if (sel >= 27) beginRoyal()
   if (sel === 23) {
     p.landings = Array(ballCount).fill(0)
     p.arcHits = Array.from({ length: ballCount }, () => new WeakMap())
   }
   if (sel === 24) p.refraction = (p.refraction || 0) + 1
-  p.inv = max(p.inv, 1.25)
+  if (sel !== 29) p.inv = max(p.inv, 1.25)
   if (sel === 18) p.iceCast = (p.iceCast || 0) + 1
   if (sel === 20) {
     for (const unit of new Set([G.host || p, ...G.friends])) {
@@ -605,6 +637,7 @@ function beginSpiritPower() {
   }
 }
 function spiritPulse(d) {
+  if (sel >= 27) return royalPulse(d)
   if (sel === 26) return luxPulse(d)
   if (sel === 25) return daybreakPulse(d)
   if (sel === 23) return reboundPulse(d)
@@ -853,6 +886,123 @@ function luxPulse(d) {
     }
 }
 
+// src/royals.js
+
+// All three attacks use game time and the same paths on server and client.
+// Holding is sampled every tick. A release, an interrupted connection or a
+// new run can't leave the caster with an autonomous damage effect.
+function channelGate(held) {
+  if (sel !== 29 || !p.sovereign || p.observer) return
+  if (!held || p.hp <= 0 || G.won) {
+    p.powerT = 0
+    G.inferno = false
+    return
+  }
+  if (!(p.powerT > 0)) castSpecial()
+  p.powerT = 2
+}
+function beginRoyal() {
+  p.judged = false
+  if (sel === 29 && p.sovereign && !marathon()) {
+    G.inferno = true
+    G.spawnT = min(G.spawnT, 0.16)
+  }
+}
+function reaperPoint(q, i, t) {
+  const a = t * 1.78 + (i * TAU) / 8
+  const u = 0.5 - 0.5 * cos(t * 2.25 + (i % 2) * Math.PI)
+  return { x: q.x + cos(a) * (42 + u * W * 0.67), y: q.y + sin(a) * (32 + u * H * 0.72), a }
+}
+function lancePoint(i, k) {
+  const row = floor(i / 5),
+    col = i % 5
+  return {
+    x: (W * (col + 0.5 + 0.23 * sin(k * 5 + i * 14))) / 5,
+    y: (H * (row + 0.5 + 0.16 * cos(i * 7 + k * 4))) / 3,
+  }
+}
+function royalPulse(d) {
+  const t = p.powerAge
+  p.pulse = 0.11
+  if (sel === 29) {
+    if (!p.sovereign) return
+    // Keep consuming the real quest, XP and wave budget, including splitters.
+    for (const q of [G.host || p, ...G.friends]) if (q.hp > 0 && !q.observer) q.inv = max(0.28, q.inv)
+    for (const s of G.shots) if (s.enemy) s.life = 0
+    for (const z of G.zs) if (z.hp > 0) damage(z, z.hp, false, true)
+    return
+  }
+  const bone = sel === 27,
+    finale = bone ? 7.9 : 8.85
+  if (t >= finale) {
+    if (p.judged === true) return
+    p.judged = true
+    for (const z of G.zs)
+      if (z.hp > 0) {
+        const critical = bone ? z.freeze > 0 : z.gilded
+        damage(z, (critical ? z.hp : 0) + (bone ? 1800 : 4200) * d, false, true)
+      }
+    for (const s of G.shots) if (s.enemy) s.life = 0
+    if (!bone)
+      for (const q of [G.host || p, ...G.friends])
+        if (q.hp > 0 && !q.observer) {
+          heal(q.maxhp, q)
+          q.inv = max(q.inv, 3)
+        }
+    G.shake = 3
+    fx('boom')
+    return
+  }
+  if (bone) {
+    const blades = Array.from({ length: 8 }, (_, i) => reaperPoint(p, i, t))
+    let stolen = 0
+    for (const z of G.zs)
+      if (z.hp > 0 && blades.some((b) => near(b, z, z.r + 49))) {
+        z.freeze = max(z.freeze, 1.7)
+        damage(z, 195 * d, false, true)
+        stolen++
+      }
+    if (stolen) heal(min(stolen * 3, 18), p)
+    return
+  }
+  const beat = floor(t / 0.8)
+  if (t / 0.8 - beat < 0.43 || p.judged === beat) return
+  p.judged = beat
+  const targets = Array.from({ length: 15 }, (_, i) => lancePoint(i, beat))
+  for (const z of G.zs)
+    if (z.hp > 0 && targets.some((b) => near(b, z, z.r + max(69, W * 0.115)))) {
+      z.gilded = true
+      z.freeze = max(z.freeze, 1.55)
+      damage(z, 475 * d, false, true)
+    }
+  for (const s of G.shots) if (s.enemy) s.life = 0
+}
+function siegeFire(a) {
+  faceDir(p, a)
+  p.kick = 1
+  p.gun = 0.145
+  p.shotNo = (p.shotNo || 0) + 1
+  const reach = hypot(W, H) + 64,
+    x = p.x + cos(a) * 48,
+    y = p.y - 14 + sin(a) * 48
+  G.bits.push({ type: 'flash', x, y, t: a, l: 0.09, c: '#ffcf6d' })
+  for (const offset of [-0.22, 0, 0.22]) {
+    const b = a + offset,
+      u = cos(b),
+      v = sin(b)
+    G.bits.push({ type: 'siege', x, y, u: x + u * reach, v: y + v * reach, c: '#ff5541', l: 0.145 })
+    for (const z of G.zs) {
+      if (z.hp <= 0) continue
+      const dx = z.x - p.x,
+        dy = z.y - p.y,
+        along = dx * u + dy * v
+      if (along >= -z.r && abs(dx * v - dy * u) < z.r + 24 + max(0, along) * 0.07)
+        damage(z, z.hp, false, true)
+    }
+  }
+  fx('boom')
+}
+
 // src/endless.js
 
 // Endless uses one wave ID for the entire match. Escalation, time awards,
@@ -861,7 +1011,7 @@ function marathon() {
   return hard === 3 && !G.practice
 }
 function threat() {
-  return marathon() ? 1 + floor(G.t / 15) : G.wave
+  return marathon() ? 3 + floor(G.t / 6) : G.wave
 }
 function survivalClock() {
   const seconds = floor(G.t)
@@ -875,9 +1025,9 @@ function survivalClock() {
     G.pattern = (G.pattern + 1) % rushPlans.length
     if (seconds % 30 === 0) G.mutation = one(mutations)
   }
-  if (seconds && seconds % 60 === 0) G.reinforce = true
+  if (seconds && seconds % 30 === 0) G.reinforce = true
   if (G.reinforce && !G.boss && G.zs.length < 139) {
-    G.boss = spawn(6 + ((floor(seconds / 60) - 1) % 4))
+    G.boss = spawn(6 + ((floor(seconds / 30) - 1) % 4))
     if (G.boss) {
       G.reinforce = false
       G.boss.timer = 1.6
@@ -974,6 +1124,11 @@ function prepareWave() {
     G.boss = spawn(6 + ((w / 5 - 1) % 4), W > 0.98 * H ? W * 0.78 : W * 0.5, W > 0.98 * H ? H * 0.53 : 133)
     G.boss.timer = 1.5
   }
+  G.inferno = false
+  for (const q of [p, ...G.friends])
+    if (q.sovereign && !q.observer) {
+      q.energy = 100
+    }
   if (surge) for (let q of [p, ...G.friends]) chargeSpecial(q, 100)
   G.title = boss
     ? kinds[G.boss.id][0]
@@ -1026,7 +1181,7 @@ function spawnGroup() {
   }
   const crowd = endless || surge || (w > 3 && G.batch % 5 === 3)
   const cap = endless
-    ? min(132, 91 + floor(G.t / 3) + G.friends.length * 6)
+    ? min(132, 100 + floor(G.t / 2) + G.friends.length * 6)
     : crowd
       ? 145
       : min(112, 43 + 4 * w)
@@ -1035,8 +1190,8 @@ function spawnGroup() {
     cap - G.zs.length,
     endless
       ? G.batch === 0
-        ? 24
-        : min(28, 10 + floor(w * 0.9) + G.friends.length * 2 + (G.batch % 6 === 0 ? 10 : 0))
+        ? 40
+        : min(37, 16 + w + G.friends.length * 2 + (G.batch % 5 === 0 ? 11 : 0))
       : crowd
         ? min(51, 22 + 2 * w)
         : G.batch === 0
@@ -1086,24 +1241,28 @@ function spawnGroup() {
       x = j % 2 ? (k % 2 ? W + 6 : -6) : f * W
       y = j % 2 ? 45 + f * (H - 58) : k % 2 ? H + 9 : 20
     }
-    let swarm = crowd && rand() < max(0.45, 0.85 - 0.019 * w)
+    let swarm = crowd && rand() < (endless ? max(0.16, 0.45 - 0.025 * w) : max(0.45, 0.85 - 0.019 * w))
     let id = swarm
       ? one([0, 0, 0, 1, 10])
       : w > 9 && rand() < 0.24
         ? one([0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17])
         : one(ids)
     if (w === 1) id = (k + j) % 5 === 3 ? 1 : 0
+    // Start introducing mixed packs early, even when the current
+    // pattern would otherwise send one type of zombie down a single lane.
+    if (endless && !swarm && k % 5 === 0)
+      id = one(w < 4 ? [1, 3, 10] : w < 7 ? [1, 3, 5, 11, 13] : [2, 5, 10, 11, 13, 14, 17])
     spawn(
       id,
       clamp(x, -14, W + 14),
       clamp(y, 17, H + 19),
-      !swarm && w >= 4 && rand() < min(0.17, w * 0.009),
+      !swarm && (endless ? rand() < min(0.43, 0.058 + 0.019 * w) : w >= 4 && rand() < min(0.17, w * 0.009)),
       swarm,
       swarm,
     )
   }
   G.spawnT = endless
-    ? max(0.43, 0.87 - w * 0.022)
+    ? max(0.29, 0.57 - w * 0.025)
     : crowd
       ? rand(1.45, 2.15)
       : rand(0.95, 1.5) / min(1.6, 1 + w * 0.026)
@@ -1142,6 +1301,7 @@ const rushPlans = [
   ['Twin streams', 'Two groups are closing in. Watch for a gap.'],
 ]
 function coolSeconds(q = p) {
+  if (q.sovereign) return 0
   return ceil(max(0, (q.nextPower || 0) - G.total))
 }
 function chargeSpecial(q, amount) {
@@ -1149,6 +1309,7 @@ function chargeSpecial(q, amount) {
   q.energy = min(100, q.energy + amount)
 }
 function specialBoost(id) {
+  if (id >= 27) return [2.65, 3.25, 6][id - 27]
   const price = heroes[id].price || 0
   if (price >= 500000000) return 2.15
   if (price >= 250000000) return 1.85
@@ -1167,18 +1328,18 @@ function castSpecial() {
     notice('Cooldown • ' + coolSeconds() + 's')
     return
   }
-  if (p.energy < 100) {
+  if (p.energy < 100 && !p.sovereign) {
     notice('Fight to charge ' + heroes[sel].power)
     return
   }
-  p.energy = 0
+  p.energy = p.sovereign ? 100 : 0
   p.pulse = 0
   p.powerAge = 0
-  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5][
-    sel
-  ]
+  p.powerT = [
+    4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5, 9, 10, 10,
+  ][sel]
   // The charge meter stays empty for the entire lockout.
-  p.nextPower = G.total + 15
+  p.nextPower = p.sovereign ? G.total : G.total + 15
   p.cx = p.x
   p.cy = p.y
   p.trail = []
@@ -1791,6 +1952,7 @@ function supportShot(from, to, id, mul) {
   G.bits.push({ type: 'flash', x: from.x + cos(a) * 12, y: from.y - 9 + sin(a) * 12, t: a, l: 0.075, c })
 }
 function shoot(a) {
+  if (p.sovereign && p.colossus) return siegeFire(a)
   const element = sel >= 18 ? sel : 0
   let w = weapon(),
     t = shotPattern(p.tier),
@@ -2752,7 +2914,8 @@ function spawn(id, x, y, elite = false, small = false, swarm = false) {
       multiplier *
       difficulty().hp *
       (1 + G.friends.filter((q) => !q.observer).length * 0.29) *
-      (elite ? 2.15 : 1) *
+      (elite ? 3 : 1) *
+      (boss ? 1.45 : [3, 11, 13, 16].includes(id) ? 1.8 : 1) *
       (small ? 0.44 : 1),
   )
   let z = {
@@ -2789,6 +2952,16 @@ function spawn(id, x, y, elite = false, small = false, swarm = false) {
     z.hp = z.maxhp = ceil((9 + w * 2.2) * difficulty().hp)
     z.d = min(19, 6 + floor(w / 3)) * difficulty().hit
   }
+  if (marathon()) {
+    // Tougher swarms over time without increasing the concurrent entity cap.
+    const phase = G.t / 60
+    if (swarm) z.hp = z.maxhp = ceil(z.hp * (1.2 + 0.55 * phase))
+    z.speed *= 1 + min(0.52, 0.115 * phase)
+    z.d = ceil(z.d * (1 + 0.19 * phase))
+  }
+  // Visible plating absorbs a full hit even from a high-tier weapon.
+  // It never gates area specials or deaths from a zombie's own fuse.
+  if (!small && (elite || id === 3 || id === 13 || boss)) z.plates = boss ? 3 : elite ? 2 : 1
   if (G.night === 'bloodmoon') moonBoost(z)
   G.zs.push(z)
   return z
@@ -2802,7 +2975,7 @@ function extraHorde(kind, count, ownPaused = false) {
     G.cleared >= G.wave ||
     !Number.isInteger(kind) ||
     !kinds[kind] ||
-    (isBoss(kind) && count !== 1) ||
+    (isBoss(kind) && count !== 1 && count !== 50) ||
     !Number.isInteger(count) ||
     count < 1 ||
     (count > 20 && count !== 50)
@@ -2814,7 +2987,7 @@ function extraHorde(kind, count, ownPaused = false) {
   for (let i = 0; i < n; i++) {
     const unit = spawn(kind)
     if (unit?.boss) {
-      unit.timer = 1.5
+      unit.timer = n === 1 ? 1.5 : 1.2 + i * 0.065
       if (!G.boss || G.boss.hp <= 0) G.boss = unit
     }
   }
@@ -2864,8 +3037,15 @@ function hurt(d, q = p) {
   burst(q.x, q.y - 12, '#ff5047')
   textPop(q.x, q.y - 35, '-' + ceil(d * q.armor), '#ff7a7a')
 }
-function damage(z, n, crit = false) {
+function damage(z, n, crit = false, piercesArmor = false) {
   if (!z || z.hp <= 0) return
+  if (z.plates && n > 0 && Number.isFinite(n) && !piercesArmor) {
+    z.plates--
+    z.flash = 0.09
+    burst(z.x, z.y - 18, '#8beeff', 5, 42)
+    if (!z.plates) circleFX(z.x, z.y - 11, z.r + 5, '#b5faff', 0.15)
+    return
+  }
   z.hp -= n
   z.flash = 0.085
   if (crit) textPop(z.x, z.y - 28, round(n) + '!', '#ffec5b')
@@ -3235,7 +3415,10 @@ function update(dt) {
     return
   }
   if (marathon()) survivalClock()
-  if ((G.spawnT -= dt) <= 0) spawnGroup()
+  if ((G.spawnT -= dt) <= 0) {
+    spawnGroup()
+    if (G.inferno && G.spawned < G.need) G.spawnT = min(G.spawnT, 0.18)
+  }
   updateHero(dt)
   stepFoes(dt)
   stepItems(dt)
@@ -3252,7 +3435,7 @@ function update(dt) {
   if (!marathon() && G.done === G.need && G.spawned === G.need && !G.zs.length) {
     G.place = 0
     G.gift = G.mission = null
-    resetInput()
+    resetInput(true)
     G.won = 0.79
     G.fields = []
     G.danger = []
@@ -3369,7 +3552,7 @@ const modes = [
   { name: 'Normal', wave: 0, hp: 1, count: 1, speed: 1, pay: 1, hit: 1 },
   { name: 'Hard', wave: 20, hp: 1.42, count: 1.27, speed: 1.16, pay: 1.3, hit: 1.16 },
   { name: 'Impossible', wave: 50, hp: 1.88, count: 1.68, speed: 1.34, pay: 1.75, hit: 1.33 },
-  { name: 'Endless', wave: 0, hp: 1, count: 1, speed: 1, pay: 1, hit: 1 },
+  { name: 'Endless', wave: 0, hp: 2.05, count: 1, speed: 1.38, pay: 1, hit: 1.65 },
 ]
 const difficulty = () => modes[Number(hard)] || modes[0]
 function gainScore(points) {
@@ -3402,6 +3585,7 @@ function arenaState() {
 
 function applyGear(q, input) {
   if (q.observer) return
+  if (q.sovereign && typeof input.colossus === 'boolean') q.colossus = input.colossus
   if (!q.skills && input.skills && q.hp > 0) {
     const s = (q.skills = input.skills)
     q.speed = 105 + 4.2 * s[0]
@@ -3472,7 +3656,9 @@ function packFoe(z) {
     (z.lunge > 0 ? 2048 : 0) |
     (z.target ? 4096 : 0) |
     (z.boss ? 8192 : 0) |
-    (z.nest ? 16384 : 0)
+    (z.nest ? 16384 : 0) |
+    ((z.plates || 0) << 15) |
+    (z.gilded ? 131072 : 0)
   const row = [z.uid, round(z.x * 4), round(z.y * 4), flags, round(z.scale * 100), ceil(z.maxhp)]
   if (z.warp || z.hp !== z.maxhp) row.push(ceil(z.hp))
   if (z.warp) row.push(z.warp)
@@ -3499,10 +3685,12 @@ function unpackFoe([uid, x, y, b, s, maxhp, hp = maxhp, warp]) {
     target: !!(b & 4096),
     boss: !!(b & 8192),
     nest: !!(b & 16384),
+    plates: (b >> 15) & 3,
+    gilded: !!(b & 131072),
   }
 }
 const personFields =
-  'name slot id skin hat aura pet effect human ghost observer hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
+  'name slot id skin hat aura pet effect human ghost observer colossus hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
     ' ',
   )
 function pickFields(obj, fields) {
@@ -3731,12 +3919,15 @@ function jobText(m) {
 
 
   function makePlayer(row) {
-    const id = row.hero,
+    const sovereign = row.sovereign === true && row.name === 'jasem' && !row.observer
+    const id = row.hero === 29 && !sovereign && !row.observer ? 1 : row.hero,
       bonus = heroes[id].bonus,
       hp = 100 + bonus
     return {
       ...initialPlayer(),
       name: row.name,
+      sovereign,
+      energy: sovereign ? 100 : 0,
       slot: row.slot,
       id,
       human: true,
@@ -3835,7 +4026,8 @@ function jobText(m) {
       try {
         p = q
         sel = q.id
-        if (i.cast > q.lastCast) {
+        if (sel === 29) channelGate(i.gate === true)
+        else if (i.cast > q.lastCast) {
           q.lastCast = i.cast
           castSpecial()
         }

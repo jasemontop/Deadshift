@@ -820,7 +820,8 @@ function stepFriends(dt) {
     try {
       p = q
       sel = q.id
-      if (i.cast > q.lastCast) {
+      if (sel === 29) channelGate(i.gate === true)
+      else if (i.cast > q.lastCast) {
         q.lastCast = i.cast
         castSpecial()
       }
@@ -886,7 +887,7 @@ function unpackFoe([uid, x, y, b, s, maxhp, hp = maxhp, warp]) {
   }
 }
 const personFields =
-  'name slot id skin hat aura pet effect human ghost observer colossus gateUntil hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
+  'name slot id skin hat aura pet effect human ghost observer colossus hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
     ' ',
   )
 function pickFields(obj, fields) {
@@ -995,6 +996,7 @@ function partyPacket(squad) {
   if (squad.started && scene === 'play' && $('transit').hidden) {
     if (!squad.dedicated) Object.assign(input, { wave: G.wave, px: p.x, py: p.y })
     if (!chatOpen && $('veil').hidden && !G.sideShop && !G.place && p.hp > 0) {
+      if (sel === 29) input.gate = holdingGate()
       let [x, y] = moveDir()
       Object.assign(input, { x, y, a: pending?.a ?? aimAngle(), fire: !!(trigger || keys.KeyF) })
     }
@@ -1372,7 +1374,7 @@ function applyFrame(f, arrived = performance.now()) {
   const refresh = !predict || !!party.order || me.hp !== p.hp || me.coins !== G.coins || f.done !== G.done
   if (f.wave !== oldWave) {
     $('intermission').hidden = true
-    resetInput()
+    resetInput(true)
     if (!party.duel && !party.visitor) {
       fx('start')
       recordWave(f.wave)

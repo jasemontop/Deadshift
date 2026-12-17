@@ -77,6 +77,7 @@ function hud() {
   $('cancel').onclick = cancelPlace
   let pad = $('firePad')
   pad.onpointerdown = (e) => {
+    if (trigger) return
     e.preventDefault()
     pad.setPointerCapture(e.pointerId)
     setTrigger(e, true)
@@ -89,6 +90,32 @@ function hud() {
     ['super', power],
     ['dash', dash],
   ]) {
+    if (id === 'super' && sel === 29) {
+      special.setAttribute('aria-label', 'Hold for Hellgate, release to stop')
+      special.onpointerdown = (e) => {
+        if (e.button !== 0) return
+        e.preventDefault()
+        special.setPointerCapture(e.pointerId)
+        pressGate(e.pointerId)
+      }
+      special.onpointercancel =
+        special.onpointerup =
+        special.onlostpointercapture =
+          (e) => releaseGate(e.pointerId)
+      special.onkeydown = (e) => {
+        if (['Space', 'Enter'].includes(e.code)) {
+          e.preventDefault()
+          e.stopPropagation()
+          pressGate(e.code)
+        }
+      }
+      special.onkeyup = (e) => releaseGate(e.code)
+      special.onblur = () => {
+        releaseGate('Space')
+        releaseGate('Enter')
+      }
+      continue
+    }
     $(id).onpointerdown = (e) => {
       e.preventDefault()
       fn()
@@ -157,7 +184,17 @@ function setLabel(el, text) {
   if (el.textContent !== text) el.textContent = text
 }
 function refreshShop() {
-  let key = p.tier + '|' + G.coins + '|' + G.buys.join() + '|' + G.place + '|' + scene
+  let key =
+    (p.colossus ? 'colossus' : '') +
+    p.tier +
+    '|' +
+    G.coins +
+    '|' +
+    G.buys.join() +
+    '|' +
+    G.place +
+    '|' +
+    scene
   if (G.hudKey === key) return
   G.hudKey = key
   $('coins').textContent = cashShort(G.coins)
@@ -165,8 +202,11 @@ function refreshShop() {
     'manyDigits',
     String(G.coins).length > 4 || String(saved.stars || 0).length > 3,
   )
-  $('cash').textContent = fmt(G.coins)
-  $('equipped').textContent = 'LV ' + (p.tier + 1) + '  •  ' + weapon().name.toUpperCase()
+  $('cash').textContent = touch ? cashShort(G.coins) : fmt(G.coins)
+  $('shop').classList.toggle('siege', !!p.colossus)
+  $('equipped').textContent = p.colossus
+    ? '♛ COLOSSUS'
+    : 'LV ' + (p.tier + 1) + '  •  ' + weapon().name.toUpperCase()
   for (let i = 0; i < 8; i++) {
     let b = $('item' + i),
       cost = price(i),
@@ -269,11 +309,17 @@ function updateHUD(force = false) {
   )
   state(
     'super',
-    coolSeconds()
-      ? 'Special ' + coolSeconds() + 's'
-      : p.energy >= 100
-        ? heroes[sel].power
-        : 'Special ' + floor(p.energy) + '%',
+    sel === 29
+      ? holdingGate()
+        ? 'Release to stop'
+        : touch
+          ? 'Hold for fire'
+          : 'Hold E'
+      : coolSeconds()
+        ? 'Special ' + coolSeconds() + 's'
+        : p.energy >= 100
+          ? heroes[sel].power
+          : 'Special ' + floor(p.energy) + '%',
     p.energy >= 100 && !coolSeconds(),
     p.energy,
   )
@@ -325,8 +371,14 @@ function updateHUD(force = false) {
     !!G.place ||
     !!G.won ||
     G.cleared === G.wave ||
+    (touch && G.t > 6) ||
     (G.t > 30 && G.rushAlert <= 0 && !(G.quickUntil > G.total || G.doubleUntil > G.total))
-  if (endless) tip = 'Keep moving • A boss arrives every minute'
+  if (endless) tip = 'Keep moving • Boss every 30 seconds'
+  if (!G.practice && G.t < 6 && G.zs.some((z) => z.plates > 0)) tip = 'Each blue bar blocks one hit'
+  if (sel === 29 && holdingGate()) {
+    tip = touch ? 'Release the flame to stop' : 'Release E to close Hellgate'
+    $('guidance').hidden = false
+  }
   if (tip !== G.lastTip) {
     $('guidance').textContent = tip
     G.lastTip = tip
@@ -364,7 +416,7 @@ function settleWave() {
 function endWave() {
   settleWave()
   scene = 'rest'
-  resetInput()
+  resetInput(true)
   updateHUD(true)
   if (G.wave === 20) {
     victoryDialog()

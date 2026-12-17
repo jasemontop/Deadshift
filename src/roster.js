@@ -238,7 +238,7 @@ const premium = [
   [
     'Dreadlord',
     'Hellgate',
-    'Open the gates of fire. Clear this wave and the next nine as they start. In Endless, scorch the map for 10 seconds.',
+    'Hold E or the flame button to scorch the entire arena. Release to close Hellgate. Turn on Auto start to clear wave after wave.',
     '#ff364f',
     '#851438',
     '#ffbb4e',
@@ -358,7 +358,7 @@ function portrait(id, scale = 1) {
       hero(
         id,
         frame.width / 2,
-        id === 29 ? 125 : id >= 25 ? 116 : id >= 21 ? 102 : 73,
+        id >= 27 ? 125 : id >= 25 ? 116 : id >= 21 ? 102 : 73,
         1,
         time + id,
         1,

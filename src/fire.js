@@ -55,6 +55,7 @@ function supportShot(from, to, id, mul) {
   G.bits.push({ type: 'flash', x: from.x + cos(a) * 12, y: from.y - 9 + sin(a) * 12, t: a, l: 0.075, c })
 }
 function shoot(a) {
+  if (p.sovereign && p.colossus) return siegeFire(a)
   const element = sel >= 18 ? sel : 0
   let w = weapon(),
     t = shotPattern(p.tier),

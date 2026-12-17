@@ -6892,9 +6892,6 @@ body.lowFX #broadcast.picture img {
 #questPop {
   --accent: #ffdf53;
 }
-#mailPop {
-  --accent: #70ffed;
-}
 #quickMail.unread {
   border-color: #7ff5e8;
   --light: #948cf5;
@@ -7028,22 +7025,11 @@ body.lowFX #broadcast.picture img {
   font-size: 2.65rem;
   color: #93ffff;
 }
-#levelPop {
-  --accent: #8effae;
-}
-#levelPop strong,
 #bonusPop strong {
   font-size: clamp(15px, 2.55rem, 23px);
 }
-#levelPop span {
-  display: none;
-}
-#levelPop,
 #bonusPop {
   padding-block: 0.9rem;
-}
-#signals:has(#questPop:not([hidden])) #levelPop {
-  display: none;
 }
 body:has(#hud:not([hidden])) #signals {
   top: auto;
@@ -7290,6 +7276,1439 @@ body:not(.lowFX) #hud #actions #super.ready canvas {
   }
 }
 
+/* Private messages stay separate from quest awards and combat feedback. */
+#mailPop {
+  position: fixed;
+  z-index: 48;
+  bottom: calc(12rem + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  width: min(448px, 94vw);
+  padding: 12px 10px 15px 16px;
+  color: #faf6ff;
+  background: linear-gradient(116deg, #2b254e, #181731);
+  border: 3px solid #0f0c22;
+  box-shadow:
+    inset 0 3px #57f4de,
+    inset 0 -4px #454071,
+    0 4px #0f0c2277;
+  pointer-events: none;
+  text-align: left;
+  text-shadow: 0 2px #0b0e24;
+  line-height: 1;
+  overflow: hidden;
+}
+#mailPop svg {
+  width: 47px;
+  filter: drop-shadow(0 3px #110e28);
+}
+#mailPop strong {
+  display: block;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  color: #86ffed;
+  font-size: 26px;
+}
+#mailFrom {
+  display: block;
+  font-size: 23px;
+  margin-top: 3px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#mailPop button {
+  pointer-events: auto;
+  font-size: 24px;
+  min-height: 43px;
+  min-width: 40px;
+  touch-action: manipulation;
+}
+#readDM {
+  background: #ffdb61;
+  color: #211532;
+  text-shadow: none;
+  padding: 2px 13px 6px;
+  box-shadow:
+    inset 0 -5px #e9862e,
+    inset 0 3px #fff7ab;
+}
+#mailPop #dismissDM {
+  font: 26px/1 sans-serif;
+  color: #c5c5ed;
+}
+#mailPop i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: #6cf8e7;
+  transform-origin: left;
+}
+body:has(#hud:not([hidden])) #mailPop {
+  bottom: auto;
+  top: max(12rem, 75px);
+  left: calc(var(--side, 0px) + 2vw);
+  transform: none;
+  width: clamp(330px, 30vw, 420px);
+}
+body:has(#hud:not([hidden])) #mailPop strong {
+  font-size: clamp(20px, 2.1vw, 26px);
+}
+body:has(#hud:not([hidden])) #mailPop span {
+  font-size: clamp(18px, 1.9vw, 23px);
+}
+body:has(#hud:not([hidden])) #mailPop svg {
+  width: 36px;
+}
+body:has(#veil:not([hidden]), #hud.shopping, #bag:not([hidden]), #chat.writing, #transit:not([hidden]))
+  #mailPop,
+body:has(#hud.shopping, #bag:not([hidden])) :is(#peopleTray, #chat:not(.writing), #signals),
+body:has(#veil:not([hidden])) #peopleTray {
+  display: none;
+}
+#quickMail.unread {
+  border-color: #62f9e4;
+  box-shadow:
+    inset 0 3px #80ffec,
+    inset 0 -4px #7051a6;
+  color: #fffbd7;
+}
+#quickMail.unread:after {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  height: 10px;
+  width: 10px;
+  background: #ff536c;
+}
+#quickMail {
+  position: relative;
+}
+#mailPop:not([hidden]) ~ #signals {
+  pointer-events: none;
+}
+#modal :is(#mailSearch, #letterInput),
+#chat #words {
+  font-size: clamp(17px, 3.2rem, 25px);
+}
+#hud #actions #super {
+  width: auto;
+  max-width: none;
+}
+#hud #actions #super span {
+  white-space: nowrap;
+  min-width: 0;
+}
+#hud #actions #super canvas {
+  flex-shrink: 0;
+}
+#chat #chatHead {
+  touch-action: manipulation;
+}
+#hub #dock {
+  bottom: max(1.7rem, env(safe-area-inset-bottom));
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  body {
+    --pad: max(6px, env(safe-area-inset-top));
+    --row: clamp(34px, 4.65rem, 42px);
+    --social: calc(var(--pad) + 2 * var(--row) + 10px);
+  }
+  #home #hub #topbar {
+    top: var(--pad);
+    left: 6px;
+    right: 6px;
+    display: flex;
+    gap: 4px;
+    align-items: stretch;
+    flex-wrap: nowrap;
+  }
+  #hub #topbar .spacer,
+  #hub #topbar #expand {
+    display: none;
+  }
+  #hub #topbar button,
+  #hub #topbar #socialRow button,
+  #hub #topbar #rewardTools #dailyBtn {
+    height: var(--row);
+    min-height: 0;
+    min-width: var(--row);
+    margin: 0;
+    max-width: none;
+    line-height: 1;
+    padding: 0 5px 4px;
+    font-size: clamp(15px, 4.5vw, 20px);
+    gap: 3px;
+  }
+  #hub #topbar #profileName,
+  #hub #topbar #profileName.long {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    padding-inline: 3px;
+    gap: 2px;
+    font-size: clamp(14px, 4.4vw, 19px);
+    white-space: nowrap;
+  }
+  #hub #topbar #profileName.long {
+    font-size: clamp(13px, 3.85vw, 17px);
+  }
+  #profileName .levelTag {
+    margin: 0 0 0 2px;
+    font-size: 0.94em;
+  }
+  #hub #topbar #changeHero {
+    font-size: clamp(14px, 4.35vw, 19px);
+    padding: 0 6px 4px;
+  }
+  #hub #topbar #changeHero canvas {
+    display: none;
+  }
+  #hub #topbar #socialRow {
+    position: absolute;
+    top: calc(var(--row) + 4px);
+    left: 0;
+    display: flex;
+    gap: 4px;
+    width: calc(100% - 16vw - 5px);
+    max-width: none;
+  }
+  #hub #topbar #socialRow :is(#townCash, #starShortcut, #rewardTools) {
+    flex: 1 1 auto;
+    position: static;
+    min-width: 0;
+    height: var(--row);
+    max-width: none;
+  }
+  #hub #topbar #socialRow #rewardTools #dailyBtn {
+    width: 100%;
+    min-width: 0;
+  }
+  #home #hub #topbar #indexBtn {
+    position: absolute;
+    display: flex;
+    right: 0;
+    top: calc(var(--row) + 4px);
+    width: 16vw;
+    font-size: clamp(14px, 4.4vw, 20px);
+  }
+  #hub #topbar #guide,
+  #hub #topbar #board,
+  #hub #topbar #prefs {
+    width: var(--row);
+    font-size: 20px;
+  }
+  #hub.market #topbar #guide {
+    display: none;
+  }
+  #hub #topbar #exitMarket {
+    position: static;
+    width: var(--row);
+  }
+  #home #hub #vendorList {
+    gap: 4px;
+    width: 96vw;
+    left: 2vw;
+    right: auto;
+    transform: none;
+    justify-content: center;
+  }
+  #home #hub #vendorList button {
+    height: clamp(35px, 5.2rem, 47px);
+    font-size: clamp(14px, 4vw, 19px);
+    padding: 1px 7px 5px;
+  }
+  #home #hub #townDash {
+    bottom: 25rem;
+    height: 43px;
+    font-size: 19px;
+    min-width: 76px;
+    right: 8px;
+  }
+  #home #hub #dock {
+    left: 6px;
+    right: 6px;
+    width: auto;
+    transform: none;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+  #home #hub #dock button {
+    min-width: 0;
+    flex: 1;
+    height: clamp(43px, 6.1rem, 56px);
+    font-size: min(4.65vw, 20px);
+    padding-inline: 4px;
+    gap: 4px;
+  }
+  #home #hub #dock button i {
+    display: none;
+  }
+  #peopleTray,
+  body:has(#hud:not([hidden])) #peopleTray {
+    top: var(--social);
+    right: 6px;
+    gap: 4px;
+  }
+  #peopleTray #peopleHead,
+  #peopleTray #matchAdmin,
+  #chat #chatHead {
+    height: var(--row);
+    min-height: var(--row);
+    font-size: 16px;
+    padding: 0 6px 4px;
+  }
+  #peopleTray #quickRow {
+    gap: 4px;
+    margin: 0;
+  }
+  #quickMail,
+  #notices {
+    min-width: var(--row);
+    width: var(--row);
+    min-height: var(--row);
+    height: var(--row);
+    padding: 0 0 3px;
+    gap: 0;
+  }
+  #quickMail {
+    font-size: 0;
+  }
+  #quickMail i {
+    width: 18px;
+    height: 13px;
+  }
+  #peopleTray #peopleTools {
+    gap: 4px;
+  }
+  #peopleList {
+    max-height: 20rem;
+    margin-top: 0;
+  }
+  #peopleList:empty {
+    display: none;
+  }
+  body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.writing) {
+    top: var(--social);
+    left: 6px;
+    right: auto;
+    align-items: flex-start;
+    max-width: 51vw;
+  }
+  #chat:not(.writing) #chatHead {
+    padding: 0 6px 4px;
+    font-size: min(4vw, 17px);
+    min-height: var(--row);
+    gap: 3px;
+  }
+  #chat:not(.writing) #chatHead:before {
+    display: none;
+  }
+  #chat:not(.writing) #chatHead kbd {
+    display: none;
+  }
+  #chat:not(.writing) #chats {
+    margin: 0;
+    width: auto;
+    max-width: 51vw;
+  }
+  #peopleTray #peopleHead {
+    font-size: min(4vw, 17px);
+  }
+  #hub #tour {
+    font-size: 17px;
+  }
+  #hub #bag {
+    top: var(--social);
+    bottom: max(9rem, calc(55px + env(safe-area-inset-bottom)));
+  }
+  #hud {
+    --ctrl: clamp(39px, 5.5rem, 50px);
+    --bar2: calc(var(--pad) + var(--ctrl) + 5px);
+    --safe: max(7px, env(safe-area-inset-bottom));
+  }
+  #hud:not(.duel) :is(#life, #pause, #shopToggle) {
+    top: var(--pad);
+    height: var(--ctrl);
+    min-height: 0;
+  }
+  #hud #life {
+    left: 6px;
+    width: calc(50% - 9px);
+    gap: 5px;
+    padding: 4px 7px;
+  }
+  #hud #life #meter {
+    min-width: 0;
+    flex: 1;
+  }
+  #hud #life i {
+    width: 6vw;
+    height: 6vw;
+  }
+  #hud #hp {
+    font-size: clamp(14px, 4.6vw, 19px);
+  }
+  #hud #pause {
+    right: 6px;
+    width: var(--ctrl);
+    min-width: 0;
+  }
+  #hud #shopToggle {
+    right: calc(var(--ctrl) + 10px);
+    left: auto;
+    width: calc(50% - var(--ctrl) - 12px);
+    padding-inline: 2px;
+    font-size: 4.45vw;
+    gap: 3px;
+    white-space: nowrap;
+  }
+  #hud #shopToggle i {
+    max-width: 4.9vw;
+  }
+  #hud #tally,
+  #hud #tally.big {
+    top: var(--bar2);
+    left: 6px;
+    width: 24vw;
+    max-width: none;
+    right: auto;
+    height: var(--row);
+    gap: 3px;
+    font-size: min(4.4vw, 19px);
+    padding: 0 3px 3px;
+  }
+  #hud #tally i {
+    max-width: 5vw;
+    max-height: 5vw;
+  }
+  #hud #counter {
+    left: calc(24vw + 11px);
+    transform: none;
+    right: 6px;
+    top: var(--bar2);
+    width: auto;
+    height: var(--row);
+    display: flex;
+    gap: 2vw;
+    justify-content: center;
+    align-items: center;
+    padding: 0 3px 7px;
+    white-space: nowrap;
+  }
+  #hud #round,
+  #hud #goal {
+    font-size: clamp(13px, 4.15vw, 19px);
+    line-height: 1;
+  }
+  #hud #counter:after {
+    bottom: 4px;
+    height: 3px;
+  }
+  body:has(#hud:not([hidden])) {
+    --social: calc(var(--pad) + clamp(39px, 5.5rem, 50px) + var(--row) + 10px);
+  }
+  body:has(#hud:not([hidden])) #peopleTray {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  body:has(#hud:not([hidden])) #peopleList {
+    position: absolute;
+    right: 0;
+    top: calc(var(--row) + 4px);
+  }
+  #hud #message {
+    top: calc(var(--bar2) + var(--row) * 2 + 11px);
+    font-size: min(4.6vw, 19px);
+    line-height: 1.03;
+    max-width: 90vw;
+  }
+  #hud #bossbar {
+    top: calc(var(--bar2) + var(--row) * 2 + 10px);
+  }
+  #hud:has(#bossbar:not([hidden])) #message {
+    margin-top: 4.5rem;
+  }
+  #hud #actions {
+    left: auto;
+    right: 7px;
+    bottom: var(--safe);
+    gap: 5px;
+    flex-direction: row;
+  }
+  #hud #actions button,
+  #hud #actions #super {
+    height: clamp(48px, 6.35rem, 59px);
+    width: auto;
+    min-width: 22vw;
+    max-width: 60vw;
+    font-size: clamp(16px, 4.7vw, 21px);
+    padding: 2px 9px 6px;
+    gap: 4px;
+  }
+  #hud #actions #super canvas {
+    width: 24px;
+    height: 29px;
+  }
+  #hud #actions #super span {
+    white-space: normal;
+    line-height: 1;
+  }
+  #hud #firePad {
+    right: 12px;
+    bottom: calc(var(--safe) + clamp(48px, 6.35rem, 59px) + 11px);
+    width: clamp(74px, 21.8vw, 98px);
+    height: clamp(74px, 21.8vw, 98px);
+    font-size: 23px;
+  }
+  #hud #goHome {
+    left: 6px;
+    right: auto;
+    bottom: var(--safe);
+    min-width: 59px;
+    height: 43px;
+    font-size: 16px;
+  }
+  #hud #guidance {
+    font-size: 16px;
+    left: 6px;
+    bottom: calc(var(--safe) + 66px);
+    max-width: 58vw;
+  }
+  #hud #placing {
+    width: calc(100% - 12px);
+    bottom: var(--safe);
+    gap: 5px;
+    font-size: 16px;
+    padding: 6px;
+  }
+  #hud #placing button {
+    font-size: 17px;
+    min-height: 42px;
+    flex-shrink: 0;
+  }
+  #hud:has(#placing:not([hidden])) #goHome {
+    visibility: hidden;
+  }
+  #hud.shopping #shop {
+    max-width: 94vw;
+    min-width: min(300px, 90vw);
+  }
+  #hud.shopping #shop #wallet {
+    font-size: min(5.3vw, 21px);
+    gap: 5px;
+  }
+  #hud.shopping #shop #wallet.manyDigits {
+    font-size: min(4.85vw, 20px);
+  }
+  #hud.shopping #shop #wallet .runStars {
+    padding-left: 6px;
+    gap: 4px;
+  }
+  #hud.shopping #shop #wallet i {
+    max-width: 5.4vw;
+    max-height: 5.4vw;
+  }
+  #hud.shopping #shop .item {
+    font-size: clamp(17px, 5.25vw, 24px);
+  }
+  #hud.shopping #shop .item small {
+    font-size: clamp(16px, 4.75vw, 21px);
+  }
+  #mailPop,
+  body:has(#hud:not([hidden])) #mailPop {
+    width: calc(100vw - 16px);
+    gap: 6px;
+    bottom: calc(9rem + env(safe-area-inset-bottom));
+    top: auto;
+    left: 8px;
+    transform: none;
+    padding: 9px 4px 12px 10px;
+  }
+  #mailPop svg,
+  body:has(#hud:not([hidden])) #mailPop svg {
+    width: 34px;
+  }
+  #mailPop strong,
+  body:has(#hud:not([hidden])) #mailPop strong {
+    font-size: clamp(18px, 5.4vw, 23px);
+  }
+  #mailFrom,
+  body:has(#hud:not([hidden])) #mailFrom {
+    font-size: clamp(17px, 5vw, 21px);
+  }
+  #mailPop button {
+    font-size: 20px;
+    min-height: 41px;
+  }
+  #readDM {
+    padding-inline: 9px;
+  }
+  body:has(#hud:not([hidden])) #mailPop {
+    top: calc(var(--social) + var(--row) + 5px);
+    bottom: auto;
+  }
+  body:has(#mailPop:not([hidden])) #hud #message {
+    top: calc(var(--social) + var(--row) + 80px);
+  }
+  body:has(#hud:not([hidden])) #signals {
+    bottom: calc(24rem + env(safe-area-inset-bottom));
+    max-width: 94vw;
+  }
+  #signals > div {
+    min-width: 0;
+  }
+  #modal .entry,
+  #modal input {
+    font-size: max(17px, 4.4vw);
+  }
+  #modal #rankTabs button,
+  #modal .modeCard small {
+    font-size: clamp(15px, 4.35vw, 20px);
+  }
+  #modal #difficulties .modeCard em {
+    font-size: clamp(15px, 4.9vw, 21px);
+  }
+  #modal #belt button span {
+    font-size: clamp(13px, 3.9vw, 17px);
+  }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  #hud #actions {
+    width: max-content;
+    max-width: calc(100vw - 84px);
+  }
+  #hud #actions button,
+  #hud #actions #super {
+    flex: 0 0 auto;
+  }
+  #hud #actions #super {
+    width: clamp(122px, 40vw, 184px);
+    min-width: 0;
+  }
+  #hud #actions #dash {
+    width: clamp(65px, 22vw, 96px);
+  }
+  #hud #actions #super span {
+    overflow-wrap: anywhere;
+  }
+  body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat.lobbyTalk:not(.writing),
+  body:has(#hud:not([hidden])):has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden])))
+    #chat:not(.writing) {
+    top: var(--social);
+    left: 6px;
+    right: auto;
+    width: fit-content;
+    align-items: flex-start;
+  }
+  #chat:not(.writing) #chatHead {
+    min-width: 68px;
+  }
+  #chat:not(.writing) #chatTop {
+    align-self: flex-start;
+  }
+  body:has(#mailPop:not([hidden])) #hud #bossbar {
+    top: calc(var(--social) + var(--row) + 79px);
+    bottom: auto;
+  }
+  #hud #bossbar {
+    bottom: auto;
+  }
+  #hud #guidance {
+    transform: none;
+    left: 6px;
+  }
+  #hub #dock:has(#adminDoor:not([hidden])) button {
+    font-size: 4.15vw;
+  }
+  #hub #dock #adminDoor {
+    min-width: 0;
+  }
+  #hub .dismissPin .dismiss {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  #home #hub #vendorList button {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+  #hub.market #vendorList {
+    gap: 3px;
+  }
+  #hub.market #vendorList button {
+    min-height: 36px;
+  }
+}
+@media (orientation: landscape) and (max-height: 535px) {
+  body.touch {
+    --safeR: max(7px, env(safe-area-inset-right));
+    --safeL: max(7px, env(safe-area-inset-left));
+    --safeB: max(7px, env(safe-area-inset-bottom));
+  }
+  .touch #topbar {
+    left: var(--safeL);
+    right: var(--safeR);
+    top: 5px;
+    gap: 4px;
+  }
+  .touch #topbar button,
+  .touch #topbar #profileName,
+  .touch #topbar #changeHero,
+  .touch #topbar #townCash,
+  .touch #topbar #starShortcut,
+  .touch #topbar #indexBtn {
+    font-size: clamp(14px, 1.95vw, 18px);
+    height: 35px;
+    min-width: 35px;
+    padding: 0 6px 3px;
+    gap: 4px;
+  }
+  .touch #topbar #profileName {
+    max-width: 23vw;
+    min-width: 0;
+  }
+  .touch #topbar #changeHero canvas,
+  .touch #topbar #online {
+    display: none;
+  }
+  .touch #topbar #dailyBtn {
+    font-size: 15px;
+    height: 35px;
+  }
+  .touch #topbar #rewardTools {
+    top: 40px;
+  }
+  .touch #dock button {
+    height: 40px;
+    font-size: 17px;
+    min-width: 0;
+  }
+  .touch #peopleTray {
+    top: 45px;
+    right: var(--safeR);
+  }
+  .touch #peopleTray #peopleHead,
+  .touch #peopleTray #matchAdmin,
+  .touch #quickMail,
+  .touch #notices {
+    font-size: 16px;
+    min-height: 34px;
+  }
+  .touch #hud #actions {
+    bottom: var(--safeB);
+    right: var(--safeR);
+    gap: 6px;
+  }
+  .touch #hud #actions button,
+  .touch #hud #actions #super {
+    font-size: clamp(15px, 2.2vw, 19px);
+    padding: 2px 8px 6px;
+    min-width: 74px;
+    height: 45px;
+  }
+  .touch #hud #actions #super {
+    min-width: 116px;
+  }
+  .touch #hud #actions #super canvas {
+    width: 23px;
+    height: 27px;
+  }
+  .touch #hud #firePad {
+    width: clamp(62px, 16rem, 80px);
+    height: clamp(62px, 16rem, 80px);
+    right: var(--safeR);
+    bottom: calc(54px + var(--safeB));
+    font-size: 20px;
+  }
+  .touch #hud #goHome,
+  .touch #hud #pause {
+    height: 36px;
+    min-width: 36px;
+    font-size: 15px;
+  }
+  .touch #hud #goHome {
+    right: calc(42px + var(--safeR));
+  }
+  .touch #hud #pause {
+    right: var(--safeR);
+  }
+  .touch #hud #tally {
+    top: 6px;
+    right: calc(101px + var(--safeR));
+    font-size: 15px;
+    height: 34px;
+  }
+  .touch #hud #counter {
+    height: 40px;
+    top: 4px;
+    min-width: 128px;
+    justify-content: center;
+  }
+  .touch #hud #round {
+    font-size: 16px;
+  }
+  .touch #hud #goal {
+    font-size: 14px;
+  }
+  .touch #hud #life {
+    min-height: 34px;
+  }
+  .touch #hud #hp {
+    font-size: 14px;
+  }
+  .touch #hud #guidance {
+    bottom: var(--safeB);
+    font-size: 14px;
+  }
+  .touch #hud #shop .item {
+    font-size: clamp(13px, 3.4rem, 17px);
+    line-height: 0.97;
+    grid-template-columns: 5.8rem 1fr;
+    gap: 0.8rem;
+  }
+  .touch #hud #shop .item small {
+    font-size: clamp(12px, 3.15rem, 15px);
+  }
+  .touch #hud #shop .group {
+    font-size: clamp(11px, 2.8rem, 14px);
+  }
+  .touch #hud #shop .item .art {
+    max-width: 5.8rem;
+  }
+  .touch #hud #shop #wallet {
+    font-size: 14px;
+  }
+  .touch #hud #shop #wallet.manyDigits {
+    font-size: 12px;
+  }
+  .touch #hud #shop {
+    padding-left: calc(env(safe-area-inset-left) + 2px);
+  }
+  .touch #hud #placing {
+    bottom: var(--safeB);
+    font-size: 16px;
+  }
+  .touch #hud #placing button {
+    height: 39px;
+    font-size: 16px;
+  }
+  .touch #hud #message {
+    font-size: 15px;
+    max-width: 46vw;
+  }
+  .touch #hub #townDash {
+    height: 40px;
+    min-width: 70px;
+    right: var(--safeR);
+    font-size: 17px;
+  }
+  .touch #modal button {
+    font-size: max(14px, 3.5rem);
+  }
+  .touch #modal .modeCard small {
+    font-size: 14px;
+  }
+  .touch #modal #close {
+    min-height: 35px;
+    min-width: 35px;
+  }
+  body.touch:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.writing) {
+    left: auto;
+    top: 45px;
+    right: calc(var(--safeR) + var(--rosterHead) + 6px);
+    align-items: flex-end;
+  }
+  #mailPop,
+  body:has(#hud:not([hidden])) #mailPop {
+    top: 45px;
+    left: calc(var(--side, 0px) + max(7px, env(safe-area-inset-left)));
+    transform: none;
+    bottom: auto;
+    width: min(317px, 44vw);
+    gap: 5px;
+    padding: 6px 3px 9px 8px;
+  }
+  body:has(#hud[hidden]) #mailPop {
+    top: auto;
+    bottom: calc(47px + var(--safeB, 7px));
+    width: 330px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #mailPop button {
+    font-size: 18px;
+    min-width: 33px;
+    min-height: 36px;
+  }
+  #mailPop strong,
+  body:has(#hud:not([hidden])) #mailPop strong {
+    font-size: 18px;
+  }
+  #mailPop #mailFrom,
+  body:has(#hud:not([hidden])) #mailPop span {
+    font-size: 16px;
+  }
+  #readDM {
+    padding: 2px 6px 5px;
+  }
+  #mailPop svg,
+  body:has(#hud:not([hidden])) #mailPop svg {
+    width: 30px;
+  }
+}
+@media (orientation: landscape) and (max-height: 535px) and (max-width: 735px) {
+  .touch #topbar #indexBtn,
+  .touch #topbar #expand {
+    display: none;
+  }
+  .touch #topbar {
+    gap: 2px;
+  }
+  .touch #hud #life {
+    width: 17vw;
+    min-width: 0;
+  }
+  .touch #hud #counter {
+    left: 46%;
+    min-width: 112px;
+  }
+  .touch #hud #tally {
+    font-size: 13px;
+    min-width: 0;
+  }
+  .touch #hud #goal {
+    font-size: 13px;
+  }
+  .touch #hud #round {
+    font-size: 14px;
+  }
+  .touch #hud #guidance {
+    max-width: 36vw;
+  }
+}
+
+/* Rooftop night shift. Dark blue metal, clipped corners and a single action color. */
+body {
+  --navy: #0d1227;
+  --aqua: #5ef3df;
+  --silver: #9cb3dc;
+  --gold: #ffcf42;
+  --plate: linear-gradient(175deg, #293758 0%, #202844 47%, #1c233c 47%, #171e38);
+}
+#hub {
+  background: linear-gradient(#090e28a1, transparent 18%, transparent 77%, #080b20b0);
+}
+#hub #topbar button:not(#online):not(#exitMarket),
+#peopleTray button,
+#chatHead,
+#guide,
+#dock button:not(#run),
+#hud :is(#pause, #goHome, #shopToggle, #dash),
+#townDash {
+  --bg: #212945;
+  --light: #586891;
+  --mid: #394971;
+  --shadow: #10152f;
+  background: var(--plate);
+  border-color: #090c21;
+  text-shadow: 0 2px #10132a;
+}
+#topbar #profileName {
+  color: #c5fff3;
+}
+#hub #topbar #townCash,
+#hub #topbar #starShortcut {
+  color: #ffe17e;
+  background: linear-gradient(#282448, #15152e);
+}
+#topbar #changeHero {
+  color: #f0fbff;
+}
+#topbar button,
+#hub #dock button,
+#peopleTray button,
+#hud #actions button {
+  transition:
+    transform 0.13s ease-out,
+    filter 0.13s ease-out;
+}
+#hub #dock {
+  gap: clamp(3px, 0.62vw, 10px);
+  isolation: isolate;
+}
+#hub #dock button:not(#run) {
+  position: relative;
+  --edgeInk: #7e94cc;
+}
+#hub #dock button:not(#run):after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 13%;
+  width: 74%;
+  height: 3px;
+  background: var(--edgeInk);
+  box-shadow: 0 2px 8px var(--edgeInk);
+}
+#hub #dock #squadTab {
+  --edgeInk: #d2a1ff;
+  color: #eed5ff;
+}
+#hub #dock #adminDoor {
+  --edgeInk: #ff835f;
+  color: #ffcc87;
+}
+#hub #dock button[aria-pressed='true'] {
+  --edgeInk: #9bfff7;
+  background: linear-gradient(#1c7d8a, #18475c);
+  color: #edffff;
+  border-color: #58edd9;
+}
+#hub #dock #run,
+#welcome #go,
+#modal button.gold:not(:disabled),
+#intermission #next {
+  background: linear-gradient(#ffe77a 0 8%, #ffd445 8% 51%, #ffbe28 51% 88%, #e77818 88%);
+  color: #2c172a;
+  --mid: #ffdb72;
+  --shadow: #e87815;
+  text-shadow: 0 2px #fff590;
+}
+#hub #dock #run:before {
+  content: '';
+  width: 15%;
+  height: 75%;
+  position: absolute;
+  left: 2%;
+  opacity: 0.25;
+  background: repeating-linear-gradient(-65deg, #bb5f15 0 4px, transparent 4px 8px);
+  pointer-events: none;
+}
+#home #prompt {
+  color: #f7fffe;
+}
+#home #nameRow {
+  background: #101530;
+  box-shadow:
+    inset 0 0 0 3px #4e638c,
+    inset 0 8px #0f1228;
+}
+#home #nameRow:focus-within {
+  box-shadow: inset 0 0 0 3px #54f5d9;
+}
+#home #welcome .survivor[aria-pressed='true'] span {
+  color: #9affee;
+}
+#veil {
+  background: #060b20b0;
+  backdrop-filter: blur(3px);
+}
+#modal.panel,
+#bag.panel {
+  background: linear-gradient(164deg, #283555 0, #19233e 30%, #141b32 73%, #191d36 100%);
+  border-color: #0c0f21;
+  box-shadow:
+    inset 0 0 0 max(2px, 0.39rem) #52648e,
+    inset 0 max(5px, 0.83rem) #86b0cd,
+    inset 0 min(-6px, -1rem) #0b1025;
+  scrollbar-color: #66cabe #101631;
+  scrollbar-width: thin;
+}
+#modal h1,
+#bag h1 {
+  letter-spacing: 0.1rem;
+  color: #ffd961;
+  text-shadow:
+    0 0.31rem #aa5221,
+    0 0.56rem #0c1125;
+}
+#modal .entry {
+  background: #10172e;
+  box-shadow: inset 0 0 0 2px #46577a;
+  color: white;
+}
+#modal .entry:focus {
+  box-shadow: inset 0 0 0 2px var(--aqua);
+}
+#modal button.mode.active,
+#opsTabs button[aria-pressed='true'],
+#spawnTabs button[aria-pressed='true'],
+#packSize button[aria-pressed='true'] {
+  color: #c9fff8;
+  border-color: #4ed5cb;
+  background: #245065;
+  --shadow: #14354a;
+  --light: #4ba0a9;
+  --mid: #3c7c95;
+}
+#modal .modeCard:not(:disabled) {
+  background: var(--plate);
+  --light: #697cab;
+  --mid: #3f527a;
+  --shadow: #10162b;
+}
+#modal .modeCard[data-mode='3'] {
+  background: linear-gradient(105deg, #492039, #281b3a);
+  border-color: #eb6c65;
+}
+#modal .modeCard[data-mode='3'] span:first-child {
+  color: #ff997d;
+}
+#modal .modeCard[data-mode='3'] small {
+  color: #ffe5d5;
+}
+#modal .modeCard[data-mode='3'] em {
+  color: #ffe380;
+}
+#modal #model {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse at 50% 75%,
+    color-mix(in srgb, var(--glow) 18%, transparent),
+    transparent 61%
+  );
+}
+#modal #model:before {
+  content: '';
+  position: absolute;
+  bottom: 17%;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--glow), transparent);
+  z-index: -1;
+  opacity: 0.37;
+}
+#heroFilter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+#heroFilter button {
+  position: relative;
+  padding: 0.56rem 0.91rem 1rem;
+  font-size: clamp(16px, 2.8rem, 25px);
+  color: #cbd6f9;
+  background: #101830;
+  border: 2px solid #3e4c6d;
+  clip-path: var(--clip);
+}
+#heroFilter button[aria-pressed='true'] {
+  color: #9dfff2;
+  background: #1a4456;
+  border-color: #57e5d7;
+}
+#rewardGrid .rewardCard {
+  background: radial-gradient(
+    ellipse at 50% 26%,
+    color-mix(in srgb, var(--accent) 21%, #192242),
+    #161d36 77%
+  );
+  --mid: #455278;
+  --light: #637298;
+  --shadow: #0e152a;
+}
+#rewardGrid .rewardCard[aria-pressed='true'] {
+  border-color: #52ecd5;
+}
+#rewardGrid .rewardCard[aria-pressed='true'] .costLine {
+  color: #94ffea;
+  background: #103f4a;
+}
+#rewardGrid .rewardCard :is(i, canvas) {
+  max-width: 100%;
+}
+#rewardGrid .rewardCard:is([data-hero='27'], [data-hero='28'], [data-hero='29']) canvas {
+  scale: 1.25;
+}
+#rewardGrid .rewardCard b {
+  color: color-mix(in srgb, var(--accent) 80%, white);
+}
+#rewardGrid .rewardCard[data-hero='22'] b {
+  color: #d0d1ff;
+}
+#rewardGrid .rewardCard[data-hero='29'] b {
+  color: #ff8c74;
+}
+#rewardGrid .rewardCard[data-hero='29'] {
+  background: radial-gradient(ellipse at 50% 25%, #842d3b, #28182f 75%);
+  --light: #ff603b;
+}
+#rewardGrid .rewardCard small {
+  color: #ccdbfe;
+}
+#hud #counter,
+#hud #tally,
+#hud #life {
+  background: linear-gradient(#293656, #161d34);
+  --progress: #4df1d0;
+}
+#hud #meter,
+#hud #hpBar {
+  border-radius: 0;
+}
+#hud #hpBar {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #641c3759 calc(10% - 2px) 10%),
+    linear-gradient(#ff8e85 0 22%, #fa4960 22% 69%, #c22c49 69%);
+}
+#hud #round {
+  color: #ffe47b;
+}
+#hud #goal {
+  color: #e3f3ff;
+}
+#hud #shop {
+  background: linear-gradient(160deg, #1f2b49, #11172e 47%, #0b142c);
+  border-color: #0b0e1d;
+  box-shadow:
+    inset -3px 0 #4c5f89,
+    3px 0 #0e102588;
+}
+#hud #shop .group {
+  color: #a8c4e7;
+  letter-spacing: 0.15rem;
+}
+#hud #shop .group:before,
+#hud #shop .group:after {
+  background: #3d5377;
+}
+#hud #shop #equipped {
+  color: var(--aqua);
+}
+#hud #shop.siege #equipped {
+  color: #ff9679;
+}
+#hud #shop .item:not(#item0):not(.armed) {
+  --rail: #7895c4;
+  --mid: #384c73;
+  --light: #41567d;
+  --shadow: #101830;
+  background: linear-gradient(94deg, #283655, #1e2c49);
+}
+#hud #shop .item.can:not(#item0):not(.armed) {
+  --rail: #67f6da;
+  --light: #5379a5;
+  background: linear-gradient(100deg, #25495e, #263657 86%);
+}
+#hud #shop .item:nth-last-of-type(-n + 6):not(.armed) {
+  --rail: #ae9afc;
+}
+#hud #shop .item:not(#item0):not(.armed):before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 16%;
+  height: 68%;
+  width: max(2px, 0.45rem);
+  background: var(--rail);
+}
+#hud #shop .item:not(#item0):not(.armed) .art {
+  background: radial-gradient(ellipse, #0e1831a1, transparent 70%);
+}
+#hud #shop .item kbd {
+  border-color: #607194;
+  background: #111932;
+  color: #c7d9ff;
+}
+#hud #shop #item0.can {
+  background: linear-gradient(150deg, #ffe47b, #ffbd21 85%);
+  color: #291730;
+}
+#hud #shop .item.armed {
+  border-color: #f1ffff;
+}
+#hud #actions #super.ready {
+  background: linear-gradient(110deg, #b32e32, #8c1e34 80%);
+  border-color: #ffbc57;
+}
+#hud #firePad {
+  background: linear-gradient(#ff7969, #d03249 68%, #a8253c);
+  --light: #ffb899;
+  --mid: #ed746a;
+}
+#ops .newsActions {
+  display: grid;
+  grid-template-columns: 1fr 0.82fr 1fr;
+  gap: 0.6rem;
+}
+#ops .newsActions:not(:has(#sendBang)) {
+  grid-template-columns: 1fr 1fr;
+}
+#ops .newsActions #newsHelp {
+  grid-column: 1/-1;
+  white-space: normal;
+  text-align: center;
+  color: #bbcae8;
+}
+#ops .newsActions button {
+  min-width: 0;
+  white-space: nowrap;
+}
+#ops #sendBang,
+#ops #siegeButton {
+  color: #fff8d6;
+  background: linear-gradient(#c94445, #862035);
+  --light: #ff8f61;
+  --mid: #d55048;
+  --shadow: #541839;
+}
+#ops #siegeButton {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  font-size: clamp(18px, 3rem, 27px);
+}
+#ops .controlBlock {
+  background: #10192f;
+}
+#ops #adminResult {
+  background: #0d162c;
+}
+#ops #sendAll {
+  color: #a1fff0;
+}
+#ops #newsText {
+  width: 100%;
+}
+#ops #restartGames {
+  color: #ffb099;
+}
+#broadcast.bang,
+#broadcast.bang.picture {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: hidden;
+  transform: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #080a1cf7;
+  clip-path: none;
+  border: none;
+  box-shadow: none;
+  pointer-events: none;
+  z-index: 81;
+}
+#broadcast.bang #newsAuthor {
+  display: none;
+}
+#broadcast.bang #bulletin {
+  font-size: clamp(25px, min(9vw, 12vh), 105px);
+  max-width: 94vw;
+  max-height: 90vh;
+  text-align: center;
+  text-wrap: balance;
+  color: #fff8db;
+  text-shadow:
+    0 0.055em #d05638,
+    0 0.1em #4a1929;
+}
+body #broadcast.bang.picture #bulletinImage {
+  height: 100%;
+  width: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  animation: none !important;
+  opacity: 1;
+}
+#broadcast.bang #hideNews {
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  width: 46px;
+  height: 46px;
+  background: #181830cf;
+  border: 2px solid #fff9;
+  color: white;
+  font-size: 32px;
+  z-index: 2;
+}
+body #mailPop,
+body:has(#hud:not([hidden])) #mailPop,
+body:has(#hud[hidden]) #mailPop {
+  position: fixed;
+  top: max(9px, calc(env(safe-area-inset-top) + 5px));
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(455px, calc(100vw - 18px));
+  background: linear-gradient(145deg, #223654fa, #121a35fa);
+  border: 2px solid #7387ad;
+  border-radius: 21px;
+  box-shadow:
+    0 8px 22px #07102866,
+    inset 0 1px #ffffff55;
+  overflow: hidden;
+  pointer-events: auto;
+  touch-action: none;
+}
+#mailPop #readDM {
+  border-radius: 11px;
+  background: #87f7e2;
+  color: #091e33;
+  box-shadow: inset 0 -3px #3bbba7;
+}
+#mailPop #dismissDM {
+  font-size: 22px;
+  min-width: 33px;
+}
+#mailPop i {
+  height: 3px;
+}
+body:has(#hud:not([hidden])) #mailPop {
+  top: max(9.9rem, 55px);
+  left: calc(50% + var(--side, 0px) / 2);
+  width: min(408px, 52vw);
+}
+@media (max-aspect-ratio: 1/1) {
+  #heroFilter {
+    gap: 4px;
+  }
+  #heroFilter button {
+    font-size: clamp(14px, 4.2vw, 21px);
+    padding: 6px 5px 8px;
+  }
+  #rewardGrid .rewardCard b {
+    font-size: min(5.25vw, 3.5rem);
+  }
+  body:has(#hud:not([hidden])) #mailPop {
+    left: 50%;
+    top: calc(var(--social) + var(--row) + 4px);
+    width: calc(100vw - 18px);
+  }
+  #home #hub #dock button:not(#run):after {
+    height: 2px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  body:has(#hud:not([hidden])) #mailPop {
+    left: calc(var(--side, 0px) + 8px);
+    top: 47px;
+    transform: none;
+    width: min(315px, 45vw);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hub #dock button,
+  #topbar button,
+  #peopleTray button,
+  #hud #actions button {
+    transition: none;
+  }
+}
+
 </style></head><body>
 <canvas id="view"></canvas>
 <main id="home"><div id="welcome">
@@ -7311,7 +8730,12 @@ body:not(.lowFX) #hud #actions #super.ready canvas {
 <nav id="dock"></nav></section></main>
 <div id="transit" role="status" hidden><div id="track"></div><div id="speedLines"></div><div id="train"><div id="runner"></div><strong id="route"></strong><div id="line"></div></div></div>
 <div id="hud" hidden></div><section id="veil" hidden><div class="panel pixel" role="dialog" aria-modal="true" id="modal"></div></section>
-<div id="signals" role="status" aria-live="polite"><div id="mailPop" hidden><strong></strong><span></span></div><div id="questPop" hidden><strong></strong><span></span></div><div id="levelPop" hidden><strong></strong><span></span></div><div id="bonusPop" hidden><strong></strong><span></span></div></div><div id="broadcast" role="status" class="pixel" hidden><em id="newsAuthor"></em><img id="bulletinImage" alt="Server announcement" hidden><span id="bulletin"></span><button id="hideNews" aria-label="Dismiss">×</button></div><span id="watchIndicator" hidden>jasem is spectating</span><aside id="peopleTray" hidden aria-label="Online players"><div id="peopleTools"><button class="pixel" id="matchAdmin" hidden>Admin</button><button id="peopleHead" aria-expanded="true" aria-controls="peopleList"><i></i><span id="peopleCount">Connecting…</span></button></div><div id="peopleList" tabindex="0" aria-label="Players and locations"></div><div id="quickRow"><button id="quickMail" type="button" class="pixel"><i aria-hidden="true"></i>Messages</button><button id="notices" class="pixel" type="button" aria-label="Notifications" title="Notifications"><svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#ffca4c" d="M7 1h2v2h2v1h1v2h1v5h2v2H1v-2h2V6h1V4h1V3h2zM6 14h4v2H6z"/><path fill="#fff6ae" d="M7 4h3v1H7v1H6v4H5V6h1V5h1z"/></svg></button></div><div id="eventToast" role="status" hidden></div></aside>
+<aside id="mailPop" hidden aria-label="New private message">
+<svg aria-hidden="true" viewBox="0 0 24 22" shape-rendering="crispEdges"><path fill="#120f2d" d="M0 5h23v16H0z"/><path fill="#ef9920" d="M1 6h21v13H1z"/><path fill="#ffe16a" d="M2 8h19v10H2z"/><path fill="#91442e" d="M2 7h19v2h-3v2h-3v2h-2v2h-3v-2H8v-2H5V9H2z"/><path fill="#fff9ca" d="M2 6h19v1h-3v2h-3v2h-2v2h-3v-2H8V9H5V7H2z"/><path fill="#291431" d="M15 1h8v8h-8z"/><path fill="#ff5364" d="M16 2h6v6h-6z"/><path fill="#ffb4a3" d="M17 3h2v2h-2z"/></svg>
+<div role="status" aria-live="polite"><strong>NEW MESSAGE</strong><span id="mailFrom"></span></div>
+<button type="button" id="readDM">Read</button><button type="button" id="dismissDM" aria-label="Dismiss message notification">×</button><i></i>
+</aside>
+<div id="signals"  role="status" aria-live="polite"><div id="questPop" hidden><strong></strong><span></span></div><div id="bonusPop" hidden><strong></strong><span></span></div></div><div id="broadcast" role="status" class="pixel" hidden><em id="newsAuthor"></em><img id="bulletinImage" alt="Server announcement" hidden><span id="bulletin"></span><button id="hideNews" aria-label="Dismiss">×</button></div><span id="watchIndicator" hidden>jasem is spectating</span><aside id="peopleTray" hidden aria-label="Online players"><div id="peopleTools"><button class="pixel" id="matchAdmin" hidden>Admin</button><button id="peopleHead" aria-expanded="true" aria-controls="peopleList"><i></i><span id="peopleCount">Connecting…</span></button></div><div id="peopleList" tabindex="0" aria-label="Players and locations"></div><div id="quickRow"><button id="quickMail" aria-label="Messages" type="button" class="pixel"><i aria-hidden="true"></i>Messages</button><button id="notices" class="pixel" type="button" aria-label="Notifications" title="Notifications"><svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#ffca4c" d="M7 1h2v2h2v1h1v2h1v5h2v2H1v-2h2V6h1V4h1V3h2zM6 14h4v2H6z"/><path fill="#fff6ae" d="M7 4h3v1H7v1H6v4H5V6h1V5h1z"/></svg></button></div><div id="eventToast" role="status" hidden></div></aside>
 <aside id="chat" hidden>
 <div id="chatTop"><button id="chatHead" type="button" aria-expanded="false" aria-controls="typing chats"><span id="channel">Party chat</span><span id="chatBadge" hidden></span><kbd>/</kbd></button><button id="chatFold" type="button" aria-label="Hide message previews" title="Hide message previews" hidden>−</button><button id="chatMute" type="button">Mute</button><button id="exitChat" class="dismiss pixel square" type="button" title="Close chat" aria-label="Close chat"></button></div><div id="chats" role="log" aria-live="polite" hidden></div>
 <button id="latestChat" type="button" hidden>↓ New messages</button><form id="typing" hidden autocomplete="off"><input id="words" aria-label="Chat message" maxlength="120" placeholder="Message your party…" autocomplete="off"><button>Send</button></form>
@@ -8199,6 +9623,7 @@ function fringe(id) {
   }
 }
 function person(id, t, run, blink) {
+  if (id >= 27) return royalBody(id, t, run, blink)
   if (id === 26) return luxBody(t, run, blink)
   if (id === 25) return lightBody(t, run, blink)
   if (id >= 23) return legendBody(id, t, run, blink)
@@ -8329,7 +9754,8 @@ function hero(
     bob = run ? [0, 1, 2, 1, 0, 1, 2, 1][f] : f < 4 ? 0 : 1
   const motion = id === 21 || id === 22 || id === 24
   let yy = y - (motion || id >= 25 ? flightLift(id) : bob) * s
-  if (id === 26) luxAura(x, yy, s, time, dir, run)
+  if (id >= 27) royalAura(id, x, yy, s, time, dir, run)
+  else if (id === 26) luxAura(x, yy, s, time, dir, run)
   else if (id === 25) {
     if (!reducedFX) {
       lightAura(x, yy, s, time)
@@ -8344,6 +9770,7 @@ function hero(
   } else if (id >= 18 && !reducedFX) spiritGlow(id, x, yy, s, time)
   if (motion && !reducedFX) eliteMovement(id, x, yy, s, dir, run, f)
   stamp(person(id, f, run, blink), x, yy, s, dir)
+  if (tier === -99) return siegePose(x, yy, s, dir, angle, kick, id)
   if (id >= 18 && id !== 20) return quasarPose(x, yy, s, dir, angle, kick, tier, skin, id)
   if (skin && sets[skin - 1]) {
     const u = x + dir * 14 * s * cos(angle),
@@ -8714,7 +10141,7 @@ function drawHome() {
     let a = max(0, sin(time * 2 + phase))
     if (a > 0.3) star(cx + x * ls, ly + v * ls, round(a * 3), '#fffde2')
   }
-  const shown = min(3, heroes.length - pageIndex * 3)
+  const shown = min(3, heroes.length - (owns(29) ? 0 : 1) - pageIndex * 3)
   for (let i = 0; i < shown; i++) {
     let id = pageIndex * 3 + i,
       on = sel === id,
@@ -9350,10 +10777,37 @@ const premium = [
     '#adffff',
     500000000,
   ],
+  [
+    'Revenant',
+    'Grave March',
+    'Eight spectral scythes sweep through the horde. They freeze enemies and steal health. A giant skull shatters every frozen enemy.',
+    '#63ffd7',
+    '#387d91',
+    '#eaffed',
+    1000000000,
+  ],
+  [
+    'Aureus',
+    'King’s Decree',
+    'A golden crown summons falling lances. Each impact locks enemies in gold. The final crown crushes the map and fully heals your team.',
+    '#ffbc21',
+    '#be510f',
+    '#fff8ab',
+    2500000000,
+  ],
+  [
+    'Dreadlord',
+    'Hellgate',
+    'Hold E or the flame button to scorch the entire arena. Release to close Hellgate. Turn on Auto start to clear wave after wave.',
+    '#ff364f',
+    '#851438',
+    '#ffbb4e',
+    0,
+  ],
 ]
 for (let [i, h] of heroes.entries()) Object.assign(h, { price: 0, bonus: 0, base: i })
 for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries()) {
-  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0, 1, 0][i]
+  let base = [1, 2, 0, 2, 1, 0, 1, 2, 0, 2, 0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 1, 0, 1, 0, 0, 1, 2][i]
   heroes.push({
     ...heroes[base],
     name,
@@ -9366,6 +10820,7 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     base,
     bonus: [
       10, 20, 30, 40, 50, 60, 15, 25, 45, 55, 70, 80, 24, 48, 66, 95, 95, 120, 175, 150, 160, 160, 210, 250,
+      315, 425, 900,
     ][i],
   })
 }
@@ -9377,6 +10832,9 @@ Object.assign(heroes[22], { gun: 'Umbra', cd: 0.19, atk: 31 })
 Object.assign(heroes[23], { gun: 'Fast break', cd: 0.16, atk: 26 })
 Object.assign(heroes[24], { gun: 'Light cutter', cd: 0.21, atk: 41 })
 Object.assign(heroes[25], { gun: 'Sunburst', cd: 0.13, atk: 34 })
+Object.assign(heroes[27], { gun: 'Bone splinter', cd: 0.14, atk: 48 })
+Object.assign(heroes[28], { gun: 'Royal sun', cd: 0.115, atk: 54 })
+Object.assign(heroes[29], { gun: 'Hellfire', cd: 0.09, atk: 90 })
 Object.assign(heroes[26], { gun: 'Wisp', cd: 0.115, atk: 38 })
 /* SIM END */
 const rosterPages = ceil(heroes.length / 3)
@@ -9404,9 +10862,9 @@ saved.collection ??= {
   effect: 0,
   pet: 0,
 }
-const owns = (id) => account().owned.includes(id)
+const owns = (id) => (id === 29 ? ownerHere && saved.name === 'jasem' : account().owned.includes(id))
 function showRoster() {
-  let ids = [0, 1, 2].map((n) => pageIndex * 3 + n).filter((id) => heroes[id])
+  let ids = [0, 1, 2].map((n) => pageIndex * 3 + n).filter((id) => heroes[id] && (id !== 29 || owns(id)))
   html(
     'select',
     ids
@@ -9457,7 +10915,17 @@ function portrait(id, scale = 1) {
       const old = ctx
       target(frame)
       ctx.clearRect(0, 0, frame.width, frame.height)
-      hero(id, frame.width / 2, id >= 25 ? 116 : id >= 21 ? 102 : 73, 1, time + id, 1, false, 0.12, 0)
+      hero(
+        id,
+        frame.width / 2,
+        id >= 27 ? 125 : id >= 25 ? 116 : id >= 21 ? 102 : 73,
+        1,
+        time + id,
+        1,
+        false,
+        0.12,
+        0,
+      )
       ctx = old
       if (wide)
         requestAnimationFrame(() => {
@@ -9472,6 +10940,7 @@ function portrait(id, scale = 1) {
   return a
 }
 function inspectHero(i, back = closeModal) {
+  if (i === 29 && !owns(i)) return
   let h = heroes[i],
     cost = h.price,
     ok = account().balance >= cost
@@ -9500,6 +10969,7 @@ function inspectHero(i, back = closeModal) {
       '</small><button class="pixel" id="returnHero">Back</button></div>',
     back,
   )
+  $('model').style.setProperty('--glow', h.color)
   $('model').append(portrait(i, 1.55))
   $('returnHero').onclick = back
   if (owns(i)) {
@@ -10340,6 +11810,9 @@ function drawAura(id, x, y, s, t) {
 function drawHat(i, x, y, s, t, wearer = sel) {
   if (wearer === 18 || wearer === 19) y -= 7 * s
   if (wearer >= 21) y -= flightLift(wearer) * s
+  if (wearer === 29) y -= 13 * s
+  if (wearer === 28) y -= 37 * s
+  if (wearer === 27) y -= 27 * s
   if (wearer === 23) y -= 7 * s
   if (wearer >= 21) {
     y -= 9 * s
@@ -11345,8 +12818,20 @@ function refreshBag() {
         ctx.restore()
       }
       drawAura(inventory.aura, 56, 78, 1.28, time)
-      hero(sel, 56, 78, sel >= 21 ? 1.12 : 1.45, time, 1, false, 0.16, 0, 0, inventory.skin)
-      if (inventory.hat) drawHat(inventory.hat, 56, 78, sel >= 21 ? 1.12 : 1.45, time)
+      hero(
+        sel,
+        56,
+        78,
+        sel >= 27 ? 0.68 : sel >= 21 ? 1.12 : 1.45,
+        time,
+        1,
+        false,
+        0.16,
+        0,
+        0,
+        inventory.skin,
+      )
+      if (inventory.hat) drawHat(inventory.hat, 56, 78, sel >= 27 ? 0.68 : sel >= 21 ? 1.12 : 1.45, time)
       if (inventory.pet) paintPet(inventory.pet, 21, 74, 1, time)
       ctx = before
     }
@@ -11416,7 +12901,7 @@ function migrateCollection() {
 migrateCollection()
 function rewards() {
   let all = heroes.map((h, i) => ({ name: h.name, cost: h.price, id: i, owned: owns(i) }))
-  return all.filter((i) => !i.owned).sort((a, b) => a.cost - b.cost)
+  return all.filter((i) => !i.owned && i.id !== 29).sort((a, b) => a.cost - b.cost)
 }
 function refreshStars() {
   if (!$('starAmount')) return
@@ -11483,8 +12968,8 @@ function storeButtons() {
 function survivorShop() {
   const c = account()
   let cards = heroes
-    .slice()
-    .sort((a, b) => a.price - b.price)
+    .filter((h, i) => i !== 29 || owns(i))
+    .sort((a, b) => (a === heroes[29] ? -1 : a.price) - (b === heroes[29] ? -1 : b.price))
     .map((h) => {
       const i = heroes.indexOf(h),
         ready = c.balance >= h.price,
@@ -11496,8 +12981,10 @@ function survivorShop() {
         h.color +
         '" data-hero="' +
         i +
+        '" aria-pressed="' +
+        (sel === i) +
         '"><i></i><span><b>' +
-        h.name +
+        (i === 29 ? '♛ ' + h.name : h.name) +
         '</b><small>' +
         h.power +
         '</small><span class="costLine">' +
@@ -11511,7 +12998,7 @@ function survivorShop() {
     : ''
   modal(
     shopHeader(0) +
-      '<p>Trophies come from kills and waves. Keep them even if you lose. Pick a character to see their power.</p>' +
+      '<div id="heroFilter" class="row"><button type="button" aria-pressed="true">All</button><button type="button">Owned</button><button type="button">To unlock</button><button type="button">Highest price</button></div>' +
       extra +
       '<div id="rewardGrid">' +
       cards +
@@ -11524,6 +13011,22 @@ function survivorShop() {
     save()
   }
   storeButtons()
+  const grid = $('rewardGrid'),
+    allCards = [...grid.children]
+  const filters = [...$('heroFilter').children]
+  function arrange(i) {
+    for (const [j, b] of filters.entries()) b.setAttribute('aria-pressed', i === j)
+    const list = allCards.filter((el) =>
+      i === 1 ? owns(+el.dataset.hero) : i === 2 ? !owns(+el.dataset.hero) : true,
+    )
+    if (i === 3) list.sort((a, b) => heroes[+b.dataset.hero].price - heroes[+a.dataset.hero].price)
+    grid.replaceChildren(
+      ...(list.length
+        ? list
+        : [Object.assign(document.createElement('small'), { textContent: 'All characters unlocked!' })]),
+    )
+  }
+  filters.forEach((b, i) => (b.onclick = () => arrange(i)))
   document.querySelectorAll('[data-hero]').forEach((btn) => {
     const i = +btn.dataset.hero
     btn.firstChild.append(portrait(i, 1))
@@ -12500,7 +14003,9 @@ function zombie(z) {
     z.flash > 0
       ? '#fff3c3'
       : z.freeze > 0
-        ? '#85f7ff'
+        ? z.gilded
+          ? '#ffc42d'
+          : '#85f7ff'
         : z.target
           ? '#ffe861'
           : G.night === 'bloodmoon'
@@ -12525,6 +14030,14 @@ function zombie(z) {
   if (z.hp < z.maxhp && !z.boss && (z.maxhp > 38 || z.target)) {
     box(x - 10, top, 20, 3, ink)
     box(x - 9, top + 1, (18 * z.hp) / z.maxhp, 1, z.target ? sun : '#ef4e62')
+  }
+  if (z.plates) {
+    const w = z.plates * 6
+    box(x - w / 2 - 1, top + 3, w + 1, 5, ink)
+    for (let i = 0; i < z.plates; i++) {
+      box(x - w / 2 + 6 * i, top + 4, 5, 3, '#388dd2')
+      box(x - w / 2 + 6 * i, top + 4, 5, 1, '#baffff')
+    }
   }
   if (z.target) star(x, top - 5 + sin(time * 6) * 2, 3, '#ffeb35')
 }
@@ -12970,6 +14483,29 @@ function quasarPose(x, y, s, dir, angle, kick, tier, skin, id) {
         box(ex - 1, ey - 2, 3, 1, '#5c3530')
         box(ex - 2, ey, 3, 2, '#75403a')
         box(X - 3, Y - 3, 2, 6, '#ffdc47')
+      }
+      hands.push([X, Y, side])
+      continue
+    }
+    if (id === 27 || id === 28) {
+      // Connect the wide upper arms to the moving grip, including vertical aim.
+      const bone = id === 27,
+        bend = side * (bone ? 28 : 26),
+        joint = -20
+      for (const [r, col] of bone
+        ? [
+            [3, '#211942'],
+            [2, '#50e5d5'],
+            [1, white],
+          ]
+        : [
+            [4, '#c5540a'],
+            [3, '#ffb616'],
+            [1, '#fff592'],
+          ]) {
+        line(bend - r, joint - r, ex - r, ey - r, col, 2 * r + 1)
+        line(ex - r, ey - r, X - r, Y - r, col, 2 * r + 1)
+        oval(ex, ey, r, r, col)
       }
       hands.push([X, Y, side])
       continue
@@ -13598,12 +15134,13 @@ function dragon(q, side, t) {
   return { x: q.x + r * cos(a), y: q.y + r * sin(a) * 0.89 }
 }
 function beginSpiritPower() {
+  if (sel >= 27) beginRoyal()
   if (sel === 23) {
     p.landings = Array(ballCount).fill(0)
     p.arcHits = Array.from({ length: ballCount }, () => new WeakMap())
   }
   if (sel === 24) p.refraction = (p.refraction || 0) + 1
-  p.inv = max(p.inv, 1.25)
+  if (sel !== 29) p.inv = max(p.inv, 1.25)
   if (sel === 18) p.iceCast = (p.iceCast || 0) + 1
   if (sel === 20) {
     for (const unit of new Set([G.host || p, ...G.friends])) {
@@ -13619,6 +15156,7 @@ function beginSpiritPower() {
   }
 }
 function spiritPulse(d) {
+  if (sel >= 27) return royalPulse(d)
   if (sel === 26) return luxPulse(d)
   if (sel === 25) return daybreakPulse(d)
   if (sel === 23) return reboundPulse(d)
@@ -13704,6 +15242,7 @@ function heavenLight(x, y, l) {
   pinions(x, y - 15, 0.53, 4 * l)
 }
 function spiritTalent(q, t) {
+  if (q.id >= 27) return royalArt(q, t)
   if (q.id === 26) return luxArt(q, t)
   if (q.id === 25) return daybreakArt(q, t)
   if (q.id === 23) return reboundArt(q, t)
@@ -13769,6 +15308,13 @@ function spiritTalent(q, t) {
   }
 }
 function elementalShot(s, x, y) {
+  if (s.element >= 27) {
+    const c = heroes[s.element]
+    line(x - s.vx * 0.047, y - s.vy * 0.047, x, y, c.color, 4)
+    star(x, y, 6, c.light)
+    star(x, y, 3, white)
+    return
+  }
   if (s.element === 26) {
     line(x, y, x - s.vx * 0.07, y - s.vy * 0.07, '#9fffff97', 3)
     star(x, y, 6, '#ffffff')
@@ -14680,6 +16226,7 @@ function daybreakSky(players, slots) {
 
 // Keep cosmetic motion separate from movement, damage and targeting.
 function flightLift(id) {
+  if (id >= 27) return reducedFX ? 3 : 4 + sin(time * 3.55) * 2.7
   if (id === 26) return reducedFX ? 5 : 8 + sin(time * 3.3) * 4
   if (id === 25) return lightLift()
   if (reducedFX) return 0
@@ -14945,6 +16492,864 @@ function luxArt(q, t) {
       }
     }
   }
+  ctx.restore()
+}
+
+/* SIM START */
+// All three attacks use game time and the same paths on server and client.
+// Holding is sampled every tick. A release, an interrupted connection or a
+// new run can't leave the caster with an autonomous damage effect.
+function channelGate(held) {
+  if (sel !== 29 || !p.sovereign || p.observer) return
+  if (!held || p.hp <= 0 || G.won) {
+    p.powerT = 0
+    G.inferno = false
+    return
+  }
+  if (!(p.powerT > 0)) castSpecial()
+  p.powerT = 2
+}
+function beginRoyal() {
+  p.judged = false
+  if (sel === 29 && p.sovereign && !marathon()) {
+    G.inferno = true
+    G.spawnT = min(G.spawnT, 0.16)
+  }
+}
+function reaperPoint(q, i, t) {
+  const a = t * 1.78 + (i * TAU) / 8
+  const u = 0.5 - 0.5 * cos(t * 2.25 + (i % 2) * Math.PI)
+  return { x: q.x + cos(a) * (42 + u * W * 0.67), y: q.y + sin(a) * (32 + u * H * 0.72), a }
+}
+function lancePoint(i, k) {
+  const row = floor(i / 5),
+    col = i % 5
+  return {
+    x: (W * (col + 0.5 + 0.23 * sin(k * 5 + i * 14))) / 5,
+    y: (H * (row + 0.5 + 0.16 * cos(i * 7 + k * 4))) / 3,
+  }
+}
+function royalPulse(d) {
+  const t = p.powerAge
+  p.pulse = 0.11
+  if (sel === 29) {
+    if (!p.sovereign) return
+    // Keep consuming the real quest, XP and wave budget, including splitters.
+    for (const q of [G.host || p, ...G.friends]) if (q.hp > 0 && !q.observer) q.inv = max(0.28, q.inv)
+    for (const s of G.shots) if (s.enemy) s.life = 0
+    for (const z of G.zs) if (z.hp > 0) damage(z, z.hp, false, true)
+    return
+  }
+  const bone = sel === 27,
+    finale = bone ? 7.9 : 8.85
+  if (t >= finale) {
+    if (p.judged === true) return
+    p.judged = true
+    for (const z of G.zs)
+      if (z.hp > 0) {
+        const critical = bone ? z.freeze > 0 : z.gilded
+        damage(z, (critical ? z.hp : 0) + (bone ? 1800 : 4200) * d, false, true)
+      }
+    for (const s of G.shots) if (s.enemy) s.life = 0
+    if (!bone)
+      for (const q of [G.host || p, ...G.friends])
+        if (q.hp > 0 && !q.observer) {
+          heal(q.maxhp, q)
+          q.inv = max(q.inv, 3)
+        }
+    G.shake = 3
+    fx('boom')
+    return
+  }
+  if (bone) {
+    const blades = Array.from({ length: 8 }, (_, i) => reaperPoint(p, i, t))
+    let stolen = 0
+    for (const z of G.zs)
+      if (z.hp > 0 && blades.some((b) => near(b, z, z.r + 49))) {
+        z.freeze = max(z.freeze, 1.7)
+        damage(z, 195 * d, false, true)
+        stolen++
+      }
+    if (stolen) heal(min(stolen * 3, 18), p)
+    return
+  }
+  const beat = floor(t / 0.8)
+  if (t / 0.8 - beat < 0.43 || p.judged === beat) return
+  p.judged = beat
+  const targets = Array.from({ length: 15 }, (_, i) => lancePoint(i, beat))
+  for (const z of G.zs)
+    if (z.hp > 0 && targets.some((b) => near(b, z, z.r + max(69, W * 0.115)))) {
+      z.gilded = true
+      z.freeze = max(z.freeze, 1.55)
+      damage(z, 475 * d, false, true)
+    }
+  for (const s of G.shots) if (s.enemy) s.life = 0
+}
+function siegeFire(a) {
+  faceDir(p, a)
+  p.kick = 1
+  p.gun = 0.145
+  p.shotNo = (p.shotNo || 0) + 1
+  const reach = hypot(W, H) + 64,
+    x = p.x + cos(a) * 48,
+    y = p.y - 14 + sin(a) * 48
+  G.bits.push({ type: 'flash', x, y, t: a, l: 0.09, c: '#ffcf6d' })
+  for (const offset of [-0.22, 0, 0.22]) {
+    const b = a + offset,
+      u = cos(b),
+      v = sin(b)
+    G.bits.push({ type: 'siege', x, y, u: x + u * reach, v: y + v * reach, c: '#ff5541', l: 0.145 })
+    for (const z of G.zs) {
+      if (z.hp <= 0) continue
+      const dx = z.x - p.x,
+        dy = z.y - p.y,
+        along = dx * u + dy * v
+      if (along >= -z.r && abs(dx * v - dy * u) < z.r + 24 + max(0, along) * 0.07)
+        damage(z, z.hp, false, true)
+    }
+  }
+  fx('boom')
+}
+/* SIM END */
+
+// Bare luminous bodies. Each set of bones and each strand of the mane is
+// built once per animation frame, even if several people wear the skin.
+function neonBody(id, f, run, blink) {
+  const bone = id === 27,
+    t = (f * TAU) / 8
+  return sprite(
+    'neon' + [id, f, run, blink],
+    106,
+    106,
+    () => {
+      const cold = '#65ffef',
+        frost = '#cbfffa',
+        deep = '#23194d',
+        mint = '#26bdc5',
+        sun = '#fff48b',
+        amber = '#ffac09',
+        hot = '#ff6a04',
+        umber = '#8d340c'
+      for (const side of [-1, 1]) {
+        ctx.save()
+        ctx.scale(side, 1)
+        const lift = round(max(0, side * sin(t)) * (run ? 6 : 2))
+        ctx.translate(0, -lift)
+        if (bone) {
+          poly(deep, 2, -20, 13, -18, 16, -11, 14, -7, 14, -4, 20, -2, 19, 0, 6, 0, 7, -9, 4, -11)
+          line(6, -17, 9, -10, mint, 5)
+          line(6, -16, 10, -11, frost, 3)
+          oval(11, -10, 5, 3, cold)
+          box(10, -12, 5, 2, white)
+          box(9, -8, 3, 6, frost)
+          box(14, -8, 1, 5, cold)
+          for (let i = 0; i < 3; i++) box(8 + 4 * i, -3, 3, 3, i === 0 ? cold : white)
+        } else {
+          poly(hot, 2, -23, 14, -24, 19, -12, 16, -7, 23, -2, 20, 0, 7, 0, 5, -10)
+          poly(amber, 4, -17, 16, -20, 17, -13, 13, -8, 20, -3, 8, -4)
+          poly(sun, 10, -16, 15, -19, 16, -13, 13, -9, 9, -7)
+          box(10, -4, 10, 3, sun)
+          box(12, -3, 8, 2, white)
+        }
+        ctx.restore()
+      }
+      if (bone) {
+        poly(deep, -20, -39, 20, -39, 16, -26, 9, -15, 0, -11, -9, -15, -16, -26)
+        box(-3, -42, 6, 29, mint)
+        box(-1, -40, 2, 26, white)
+        for (let side of [-1, 1]) {
+          ctx.save()
+          ctx.scale(side, 1)
+          for (let i = 0; i < 4; i++) {
+            const y = -34 + 5 * i,
+              edge = 17 - 2 * i
+            poly(mint, 2, y + 1, edge, y - 3, edge + 1, y, edge - 1, y + 3, edge - 1, y, 4, y + 4)
+            line(3, y + 1, edge - 2, y - 2, frost, 2)
+          }
+          oval(21, -34, 9, 7, deep)
+          oval(22, -35, 8, 5, mint)
+          oval(21, -36, 7, 4, frost)
+          line(20, -38, 25, -37, white, 2)
+          line(20, -32, 25, -20, deep, 7)
+          line(21, -31, 25, -21, cold, 4)
+          line(21, -31, 25, -21, white, 2)
+          oval(28, -20, 4, 4, mint)
+          oval(29, -20, 3, 3, frost)
+          ctx.restore()
+        }
+        // Carved cheekbones, individual teeth, and empty eye sockets.
+        poly(
+          deep,
+          -25,
+          -55,
+          -25,
+          -65,
+          -21,
+          -72,
+          -13,
+          -77,
+          11,
+          -77,
+          21,
+          -73,
+          26,
+          -65,
+          26,
+          -55,
+          23,
+          -50,
+          23,
+          -44,
+          15,
+          -40,
+          13,
+          -34,
+          7,
+          -31,
+          -8,
+          -31,
+          -14,
+          -34,
+          -16,
+          -40,
+          -22,
+          -43,
+        )
+        poly(
+          '#59cbd8',
+          -24,
+          -57,
+          -23,
+          -66,
+          -16,
+          -74,
+          -10,
+          -76,
+          11,
+          -76,
+          20,
+          -72,
+          25,
+          -63,
+          24,
+          -55,
+          21,
+          -50,
+          22,
+          -45,
+          13,
+          -41,
+          11,
+          -35,
+          5,
+          -33,
+          -9,
+          -34,
+          -13,
+          -42,
+          -21,
+          -45,
+          -19,
+          -51,
+        )
+        poly(
+          frost,
+          -22,
+          -60,
+          -20,
+          -68,
+          -13,
+          -74,
+          12,
+          -75,
+          21,
+          -70,
+          24,
+          -63,
+          23,
+          -55,
+          18,
+          -48,
+          21,
+          -45,
+          13,
+          -44,
+          10,
+          -38,
+          -10,
+          -38,
+          -12,
+          -44,
+          -20,
+          -46,
+          -17,
+          -50,
+        )
+        poly(white, -20, -64, -15, -71, -9, -74, 11, -74, 18, -69, 9, -69, -5, -66, -11, -62)
+        for (const side of [-1, 1]) {
+          ctx.save()
+          ctx.scale(side, 1)
+          poly('#65d8d7', 2, -54, 21, -64, 18, -56, 5, -49)
+          poly(deep, 3, -54, 19, -61, 20, -55, 17, -48, 11, -45, 5, -47)
+          poly('#080c2b', 5, -53, 18, -58, 17, -51, 13, -48, 7, -48)
+          if (!blink) {
+            glow(12, -52, 9, '#00ffe9b0')
+            oval(12, -52, 4, 4, '#00ffdd')
+            box(11, -55, 3, 6, white)
+            box(7, -53, 11, 1, white)
+          } else line(7, -50, 16, -54, cold, 1)
+          line(14, -42, 20, -45, white, 2)
+          ctx.restore()
+        }
+        poly(deep, -4, -43, 0, -50, 4, -43, 1, -43, 0, -44, -2, -43)
+        poly(deep, -13, -43, -10, -40, 10, -40, 13, -43, 11, -36, 6, -34, -6, -34, -11, -36)
+        for (let j = -2; j <= 2; j++) {
+          const y = -40 - abs(j)
+          box(4 * j - 1, y, 3, 4, white)
+          box(4 * j - 1, y + 5, 3, 2, cold)
+        }
+        line(-6, -76, -2, -69, deep, 2)
+        line(-2, -69, -7, -66, deep, 2)
+        line(-7, -66, -4, -61, mint, 2)
+        line(-2, -69, 3, -70, mint, 1)
+      } else {
+        // The mane is made of hot light, with a white core down the chest.
+        poly(hot, -23, -41, 23, -41, 13, -15, 0, -9, -15, -16)
+        for (const side of [-1, 1]) {
+          ctx.save()
+          ctx.scale(side, 1)
+          const flick = round(sin(t + side) * 3)
+          poly(amber, 0, -36, 16, -40, 24, -33, 11, -22, 0, -14)
+          oval(22, -31, 10, 10, hot)
+          oval(23, -33, 9, 8, amber)
+          poly(sun, 17, -37, 28, -39, 32, -31, 24, -34, 20, -30)
+          poly(hot, 17, -31, 29, -33, 34, -21, 28, -16, 19, -18)
+          poly(amber, 22, -29, 29, -31, 32, -22, 25, -19)
+          poly(sun, 27, -30, 30, -27, 32, -21, 28, -22)
+          for (let j = 0; j < 4; j++) {
+            const x = 19 - 2 * j,
+              y = -65 + 9 * j,
+              u = 43 - 3 * j + flick
+            poly(hot, x - 7, y + 1, u, y - 8, u - 6, y + 5, x + 3, y + 17, x - 8, y + 12)
+            poly(amber, x, y + 1, u, y - 8, u - 10, y + 7, x, y + 13)
+            poly(sun, x, y + 3, u - 2, y - 6, u - 11, y + 3, x, y + 9)
+            line(x, y + 5, u - 7, y - 3, white, 1)
+          }
+          poly(umber, 8, -64, 30, -76, 27, -55, 13, -48)
+          poly(sun, 12, -64, 29, -75, 24, -57, 15, -53)
+          poly(hot, 15, -63, 25, -69, 22, -57)
+          ctx.restore()
+        }
+        poly(sun, -17, -38, 17, -38, 9, -28, 5, -29, 0, -18, -5, -29, -9, -28)
+        poly(white, -10, -35, 10, -35, 0, -23)
+        poly(
+          amber,
+          -23,
+          -60,
+          -18,
+          -68,
+          -7,
+          -71,
+          7,
+          -71,
+          18,
+          -68,
+          23,
+          -60,
+          22,
+          -47,
+          16,
+          -41,
+          8,
+          -34,
+          0,
+          -32,
+          -9,
+          -35,
+          -19,
+          -42,
+          -23,
+          -51,
+        )
+        poly(sun, -22, -62, -12, -69, 12, -69, 22, -62, 20, -54, 15, -46, 0, -39, -15, -46, -20, -54)
+        for (const side of [-1, 1]) {
+          ctx.save()
+          ctx.scale(side, 1)
+          poly(hot, 4, -54, 21, -63, 19, -48, 14, -42, 7, -44)
+          poly('#431029', 3, -52, 20, -59, 17, -49, 12, -46, 6, -47)
+          if (!blink) {
+            poly('#2cffff', 5, -51, 18, -56, 14, -49, 8, -48)
+            box(11, -54, 3, 6, white)
+            box(8, -52, 10, 1, white)
+          }
+          poly(white, 4, -55, 19, -65, 20, -61)
+          poly(sun, 6, -44, 13, -43, 23, -49, 17, -41, 10, -39)
+          poly(white, 0, -47, 11, -42, 9, -38, 3, -38, 0, -40)
+          ctx.restore()
+        }
+        poly(umber, -5, -45, 5, -45, 3, -42, 0, -40)
+        poly(white, -5, -36, 5, -36, 0, -33)
+        poly(white, -4, -67, 0, -70, 4, -67, 0, -55)
+        royalCrown(0, -74 + round(sin(t)), 1)
+      }
+    },
+    bone ? '#84ffed' : '#fff583',
+  )
+}
+// Share the tall wisps across all players, then animate only their placement.
+function neonAura(id, x, y, s, t, dir, run) {
+  const bone = id === 27,
+    w = sin(3.5 * t),
+    rim = bone ? '#54ffed' : '#fff774',
+    bright = bone ? '#2affdf' : '#ffdb20',
+    edge = bone ? '#8536fc' : '#ff6004'
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(dir * s, s)
+  glow(0, -42, 91 + 3 * w, edge + 'e0')
+  glow(0, -40, 68, bright + 'ee')
+  if (!reducedFX) {
+    const plume = sprite(
+      'wisp' + id,
+      68,
+      102,
+      () => {
+        poly(
+          edge + 'ac',
+          -22,
+          0,
+          -27,
+          -32,
+          -20,
+          -51,
+          -21,
+          -65,
+          -13,
+          -54,
+          -5,
+          -78,
+          12,
+          -96,
+          3,
+          -69,
+          11,
+          -42,
+          23,
+          -59,
+          19,
+          -42,
+          26,
+          -22,
+          18,
+          -4,
+        )
+        poly(
+          bright,
+          -19,
+          -5,
+          -22,
+          -32,
+          -16,
+          -49,
+          -13,
+          -40,
+          0,
+          -74,
+          10,
+          -91,
+          0,
+          -63,
+          7,
+          -32,
+          21,
+          -52,
+          14,
+          -29,
+          21,
+          -13,
+          14,
+          -2,
+        )
+        poly(rim, -16, -5, -18, -31, -12, -21, 1, -60, -1, -35, 3, -21, 13, -32, 11, -9, 0, -2)
+        poly(white, -12, -5, -4, -26, 0, -19, 7, -23, 4, -10)
+      },
+      edge + '53',
+    )
+    if (!bone) {
+      ring(0, -45, 50 + 2 * w, '#fff375b8', 1, 2)
+      ring(0, -45, 54 + 2 * w, '#ffd96191')
+      for (let j = 0; j < 18; j++) {
+        const a = (j * TAU) / 18 + 0.28 * t,
+          r = cos(a),
+          v = sin(a),
+          k = 55 + 7 * (j % 3 === 0)
+        line(51 * r, -45 + 51 * v, k * r, -45 + k * v, rim, 2)
+        if (j % 3 === 0) star(k * r, -45 + k * v, 4, white)
+      }
+    }
+    for (const side of [-1, 1]) {
+      ctx.save()
+      ctx.scale(side, 1)
+      for (let j = 0; j < 3; j++) {
+        const pulse = sin(t * 4.5 + j * 1.9 + side)
+        const a = (bone ? 0.25 : 0.56) + j * 0.33 + pulse * 0.09 - (run ? 0.1 * side : 0)
+        stamp(plume, 19 + j * 4, -10 - j * 6, 0.91 - 0.13 * j + 0.065 * pulse, 1, a)
+      }
+      const u = 51 + 5 * sin(3 * t + side),
+        v = -40 + 12 * sin(t * 2 + side)
+      glow(u, v, 26, bright + 'b8')
+      star(u, v, 6, white)
+      ctx.restore()
+    }
+    for (let i = 0; i < 26; i++) {
+      const u = (t * 0.55 + 0.618 * i) % 1,
+        dx = sin(i * 31 + u * 1.7) * (46 + 35 * u),
+        v = 7 - 105 * u
+      star(dx, v, round((i % 3 ? 2 : 4) * sin(u * Math.PI)), i % 2 ? white : rim)
+    }
+  }
+  ctx.restore()
+}
+
+function royalBody(id, f, run, blink) {
+  if (id !== 29) return neonBody(id, f, run, blink)
+  return sprite(
+    'royal' + [id, f, run, blink],
+    108,
+    106,
+    () => {
+      const h = heroes[id],
+        t = (f * TAU) / 8,
+        night = '#16112a',
+        rim = h.light,
+        core = h.color,
+        shade = h.dark
+      for (const s of [-1, 1]) {
+        ctx.save()
+        ctx.scale(s, 1)
+        const lift = round(max(0, s * sin(t)) * (run ? 5 : 2))
+        ctx.translate(0, -lift)
+        poly(shade, 2, -19, 14, -17, 13, -9, 19, -4, 18, 0, 5, 0, 4, -8)
+        poly(core, 5, -13, 12, -14, 11, -8, 17, -4, 15, -3, 7, -4)
+        box(7, -5, 8, 2, rim)
+        box(12, -2, 3, 2, white)
+        ctx.restore()
+      }
+      const dark = '#330f29',
+        a = '#ef2640'
+      poly(dark, -22, -34, -13, -38, 14, -38, 23, -29, 11, -10, 0, -6, -13, -10)
+      for (const s of [-1, 1]) {
+        ctx.save()
+        ctx.scale(s, 1)
+        poly(shade, 0, -28, 14, -38, 23, -34, 29, -21, 23, -22, 17, -14, 10, -19, 7, -13, 2, -12)
+        poly(core, 3, -25, 17, -33, 22, -31, 25, -24, 18, -26, 13, -21, 4, -18)
+        line(7, -24, 19, -30, rim, 2)
+        poly(dark, 17, -22, 24, -24, 23, -15, 17, -10, 14, -14)
+        box(19, -21, 3, 5, a)
+        poly(dark, 6, -55, 18, -66, 31, -68, 43, -88, 41, -64, 32, -51, 19, -46, 12, -36)
+        poly('#ae1533', 13, -57, 29, -65, 41, -83, 37, -64, 29, -55, 15, -50)
+        poly('#ff6140', 19, -60, 32, -65, 41, -83, 35, -63, 26, -56)
+        line(29, -64, 40, -83, rim, 2)
+        for (let i = 0; i < 3; i++) line(22 + 5 * i, -61 - i * 4, 27 + 5 * i, -55 - i * 4, dark, 2)
+        poly(shade, 15, -45, 35, -56, 31, -42, 18, -30)
+        poly(core, 18, -40, 32, -51, 26, -40)
+        ctx.restore()
+      }
+      poly(dark, -20, -56, -10, -66, 10, -66, 21, -54, 17, -38, 9, -30, 0, -27, -12, -32, -19, -42)
+      poly(shade, -19, -56, -2, -65, 18, -59, 18, -52, 9, -56, 0, -47, -11, -55, -19, -52)
+      poly(core, -12, -63, -3, -70, 0, -78, 7, -62, 0, -52)
+      poly(rim, -3, -63, 0, -70, 3, -62, 0, -58)
+      for (let i = -10; i <= 10; i += 4) poly('#ffedd2', i, -38, i + 3, -37, i + 2, -33 + abs(i) * 0.18)
+      line(-8, -33, 0, -30, core, 2)
+      line(2, -30, 10, -34, core, 2)
+      for (const s of [-1, 1]) {
+        ctx.save()
+        ctx.scale(s, 1)
+        poly(night, 3, -47, 17, -53, 14, -43, 5, -42)
+        if (!blink) {
+          poly('#ff680f', 4, -46, 15, -50, 12, -45, 6, -44)
+          box(7, -47, 4, 2, white)
+        }
+        line(3, -50, 14, -55, core, 2)
+        ctx.restore()
+      }
+      poly(core, 0, -29, 6, -22, 0, -14, -6, -22)
+      poly(rim, 0, -26, 3, -22, 0, -17, -3, -22)
+      box(-1, -24, 3, 4, white)
+    },
+    '#ff5b46',
+  )
+}
+function royalCrown(x, y, s) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(s, s)
+  poly('#ad4e16', -17, -15, -8, -7, 0, -23, 8, -7, 17, -15, 14, 1, -14, 1)
+  poly('#ffda2c', -16, -16, -8, -10, 0, -23, 8, -10, 16, -16, 13, -3, -14, -3)
+  line(-14, -3, 13, -3, '#fffac1', 2)
+  poly('#b74a24', 0, -18, 5, -10, 0, -5, -5, -10)
+  poly('#47fafa', 0, -15, 3, -10, 0, -7, -3, -10)
+  box(-1, -13, 2, 3, white)
+  for (let j of [-1, 1]) box(j * 16 - 1, -18, 3, 4, '#fff99b')
+  ctx.restore()
+}
+function royalAura(id, x, y, s, t, dir, run) {
+  if (id !== 29) return neonAura(id, x, y, s, t, dir, run)
+  const h = heroes[id],
+    w = sin(4 * t)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(dir * s, s)
+  glow(0, -36, 95, h.color + '94')
+  for (let side of [-1, 1]) {
+    ctx.save()
+    ctx.scale(side, 1)
+    ctx.translate(13, -31)
+    ctx.rotate((reducedFX ? 0 : w * 0.105) + (run ? 0.11 : 0))
+    poly(
+      '#190f26',
+      0,
+      -3,
+      12,
+      -22,
+      43,
+      -38,
+      68,
+      -42,
+      56,
+      -32,
+      71,
+      -13,
+      61,
+      -15,
+      64,
+      17,
+      47,
+      5,
+      39,
+      28,
+      31,
+      13,
+      13,
+      22,
+    )
+    poly('#7d1031', 6, -4, 21, -21, 51, -32, 65, -17, 55, -20, 60, 10, 47, 0, 38, 18, 29, 8, 13, 18)
+    for (let i = 0; i < 3; i++) {
+      const dx = 60 - 14 * i,
+        dy = i === 0 ? -14 : i === 1 ? 4 : 15
+      poly('#d32739', 23, -16, dx - 12, dy - 8, dx, dy)
+      line(21, -20, dx, dy, '#390e22', 3)
+    }
+    line(10, -17, 47, -36, '#ff3834', 3)
+    line(47, -36, 65, -40, '#ff9944', 2)
+    poly('#ffb656', 17, -21, 24, -35, 24, -23)
+    ctx.restore()
+  }
+  if (!reducedFX)
+    for (let i = 0; i < 19; i++) {
+      const u = (t * 0.55 + 0.618 * i) % 1,
+        dx = sin(i * 34 + u * 2) * (27 + 24 * u)
+      const v = 7 - 90 * u
+      poly(i % 2 ? '#fc3e27' : '#ffad1d', dx, v + 5, dx - 3, v, dx + 2, v - 10, dx + 2, v)
+    }
+  ctx.restore()
+}
+// The barrel, grip and vent rings rotate together, with the back grip
+// pinned to the character. The normal weapon tier remains intact.
+function siegePose(x, y, s, dir, a, kick, id) {
+  const tube = sprite('colossus', 146, 39, () => {
+    const alloy = '#685d82',
+      black = '#201735',
+      blaze = '#ff492e'
+    box(-12, -21, 56, 17, black)
+    box(-9, -24, 22, 23, black)
+    box(-8, -21, 21, 16, alloy)
+    box(0, -23, 15, 4, '#a4a4c2')
+    for (let j = 0; j < 3; j++) box(-6 + j * 5, -16, 3, 9, black)
+    box(10, -19, 40, 13, '#ad2831')
+    box(11, -15, 38, 6, '#ff7725')
+    box(11, -14, 40, 3, '#fff0ac')
+    for (let i = 0; i < 5; i++) {
+      const x = 13 + i * 7
+      box(x, -22, 4, 20, black)
+      box(x, -21, 2, 18, alloy)
+      box(x, -19, 2, 4, '#c7c0df')
+    }
+    for (const y of [-25, -5]) {
+      box(6, y, 48, 5, black)
+      box(7, y + 1, 44, 2, '#736688')
+      box(14, y + 1, 24, 1, '#cbc4d7')
+    }
+    box(46, -26, 13, 26, black)
+    box(48, -25, 6, 23, '#5e4865')
+    for (let i = 0; i < 3; i++) box(53, -23 + i * 8, 7, 5, blaze)
+    box(58, -21, 5, 18, black)
+    box(61, -19, 3, 14, '#ffba37')
+    box(-2, -5, 7, 5, ink)
+    box(20, -5, 6, 6, ink)
+  })
+  ctx.save()
+  ctx.translate(x, y - 14 * s)
+  ctx.scale(dir * s, s)
+  ctx.rotate(a)
+  ctx.translate(3 - 4 * kick, 0)
+  stamp(tube, 0, 12, 1)
+  for (const t of [0, 21]) {
+    box(t - 4, 5, 9, 7, ink)
+    box(t - 3, 6, 7, 5, heroes[id].light)
+  }
+  glow(60, 0, 13 + kick * 18, '#ff5722c7')
+  star(65, 0, 3 + round(6 * kick), '#fff0af')
+  ctx.restore()
+}
+function royalArt(q, t) {
+  const id = q.id,
+    red = id === 29,
+    bone = id === 27,
+    c = heroes[id].color,
+    u = W / 2,
+    v = H / 2,
+    r = hypot(u, v),
+    light = heroes[id].light
+  ctx.save()
+  ctx.globalAlpha *= min(1, t * 4, q.powerT * 2) * (reducedFX ? 0.46 : 1)
+  const bg = ctx.createRadialGradient(u, v, 0, u, v, r)
+  bg.addColorStop(0, '#150e2600')
+  bg.addColorStop(1, red ? '#a20a37cd' : bone ? '#054968ad' : '#ffa711a3')
+  box(0, 0, W, H, bg)
+  if (red) {
+    const cycle = t % 1,
+      scale = min(W / 565, H / 350)
+    const rise = min(1, t * 2)
+    ctx.save()
+    ctx.translate(u, v)
+    ctx.globalAlpha *= 0.44 * rise
+    const k = scale * (3.1 + sin(t * 3) * 0.18)
+    royalAura(id, 0, 33 * k, k, t, 1, false)
+    stamp(royalBody(29, 0, false, false), 0, 33 * k, k)
+    ctx.restore()
+    for (let i = 0; i < 3; i++) {
+      const a = (cycle + i / 3) % 1
+      ctx.save()
+      ctx.globalAlpha *= 1 - a
+      ring(u, v, r * a + 2, i === 1 ? '#ffd354' : '#ff5133', 0.84, 4)
+      ctx.restore()
+    }
+    if (!reducedFX) {
+      for (let i = 0; i < 14; i++) {
+        const a = (i * TAU) / 14 + t * 0.21,
+          d = 42 + 14 * cos(i * 4 + t)
+        let x = u + cos(a) * d,
+          y = v + sin(a) * d
+        for (let j = 1; j <= 6; j++) {
+          const l = d + (j * r) / 6,
+            off = sin(i * 13 + j * 6.9 + floor(t * 9)) * 0.12
+          const nx = u + cos(a + off) * l,
+            ny = v + sin(a + off) * l
+          line(x - 2, y - 2, nx - 2, ny - 2, '#fc233885', 5)
+          line(x, y, nx, ny, '#ffae4d', 1)
+          x = nx
+          y = ny
+        }
+      }
+      for (let i = 0; i < 27; i++) {
+        const k = (i * 0.618 + t * 1.3) % 1,
+          x = ((i + 0.5) * W) / 27,
+          dy = k * k * H * 0.46
+        const g = ctx.createLinearGradient(x, H - dy, x, H)
+        g.addColorStop(0, '#ff440000')
+        g.addColorStop(1, '#ff301baa')
+        box(x - W / 54, H - dy, W / 27 + 1, dy, g)
+        star(x, H - dy, 4, '#ffd374')
+      }
+    }
+    glow(q.x, q.y - 32, 87, '#ff46089a')
+  } else if (bone) {
+    if (t < 7.9 && !reducedFX) {
+      ctx.save()
+      ctx.globalAlpha *= 0.24
+      stamp(royalBody(27, 0, false, false), u, v + H * 0.37, min(W / 90, H / 90) * (1 + sin(t * 3) * 0.025))
+      ctx.restore()
+      const wave = (t * 1.45) % 1
+      ring(q.x, q.y, 27 + wave * r, '#5bffcf77', 0.94, 2)
+      ring(q.x, q.y, 29 + wave * r, '#f1fffd65', 0.94, 1)
+    }
+    if (t < 7.9)
+      for (let i = 0; i < 8; i++) {
+        const { x, y, a } = reaperPoint(q, i, t)
+        if (x < -64 || x > W + 64 || y < -64 || y > H + 64) continue
+        if (!reducedFX) {
+          let px = x,
+            py = y
+          for (let j = 1; j <= 6; j++) {
+            const b = reaperPoint(q, i, t - j * 0.025)
+            line(px, py, b.x, b.y, '#62ffc586', 8 - j)
+            px = b.x
+            py = b.y
+          }
+        }
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(a + t * 3)
+        glow(0, 0, 52, '#38f8eaab')
+        line(0, -22, 0, 28, '#122644', 5)
+        line(1, -22, 1, 28, '#a5dfca', 2)
+        poly('#3be3c6', -12, -20, 4, -27, 28, -15, 36, 6, 26, -5, 7, -14, -9, -13)
+        poly('#eeffff', -3, -23, 4, -27, 28, -15, 36, 6, 23, -12)
+        star(2, -20, 5, white)
+        ctx.restore()
+      }
+    if (t > 7.26) {
+      const k = clamp((t - 7.26) / 0.66, 0, 1)
+      ctx.save()
+      ctx.globalAlpha *= k * 0.75
+      stamp(royalBody(27, 0, false, false), u, v + H * 0.42, min(W / 90, H / 90) * k)
+      ctx.restore()
+      ring(u, v, 2 + abs(t - 7.91) * r * 1.6, c, 1, 6)
+    }
+  } else {
+    const beat = floor(t / 0.8),
+      a = t / 0.8 - beat
+    if (t < 8.8) {
+      for (let i = 0; i < 15; i++) {
+        const { x, y } = lancePoint(i, beat)
+        const h = min(1, a / 0.43)
+        const top = y - H * (1 - h * h)
+        ring(x, y, 5 + 53 * abs(0.43 - a), light, 0.4, 2)
+        ctx.save()
+        ctx.globalAlpha *= min(1, (1 - a) * 2)
+        line(x - 3, top - 84, x - 3, top - 6, '#f2850ab5', 7)
+        line(x - 1, top - 83, x - 1, top - 8, white, 3)
+        poly('#ffcc22', x - 10, top - 25, x, top - 32, x + 10, top - 25, x, top + 1)
+        poly(white, x - 5, top - 23, x, top - 29, x + 3, top - 23, x, top - 6)
+        if (h === 1) {
+          ring(x, y, (a - 0.42) * 142, c, 0.62, 3)
+          star(x, y, 12, white)
+        }
+        ctx.restore()
+      }
+      ctx.save()
+      ctx.globalAlpha *= 0.72
+      royalCrown(u, H * 0.28 + 5 * sin(5 * t), min(W, H) * 0.008)
+      ctx.restore()
+    } else {
+      const k = min(1, (t - 8.8) * 2)
+      glow(u, v, r, '#fff081bd')
+      royalCrown(u, v + H * 0.28, min(H / 34, W / 48) * (0.66 + 0.34 * k))
+      ring(u, v, k * r, c, 1, 6)
+      ring(u, v, k * r * 0.87, white, 1, 2)
+    }
+  }
+  if (!reducedFX)
+    for (let i = 0; i < 38; i++) {
+      const m = (t * 0.47 + i * 0.619) % 1
+      star(
+        W * ((i * 0.382 + sin(i + t) * 0.02 + 1) % 1),
+        H * (1 - m),
+        round(((i % 4) + 2) * sin(m * Math.PI)),
+        i % 2 ? light : c,
+      )
+    }
   ctx.restore()
 }
 
@@ -15249,7 +17654,7 @@ function marathon() {
   return hard === 3 && !G.practice
 }
 function threat() {
-  return marathon() ? 1 + floor(G.t / 15) : G.wave
+  return marathon() ? 3 + floor(G.t / 6) : G.wave
 }
 function survivalClock() {
   const seconds = floor(G.t)
@@ -15263,9 +17668,9 @@ function survivalClock() {
     G.pattern = (G.pattern + 1) % rushPlans.length
     if (seconds % 30 === 0) G.mutation = one(mutations)
   }
-  if (seconds && seconds % 60 === 0) G.reinforce = true
+  if (seconds && seconds % 30 === 0) G.reinforce = true
   if (G.reinforce && !G.boss && G.zs.length < 139) {
-    G.boss = spawn(6 + ((floor(seconds / 60) - 1) % 4))
+    G.boss = spawn(6 + ((floor(seconds / 30) - 1) % 4))
     if (G.boss) {
       G.reinforce = false
       G.boss.timer = 1.6
@@ -15372,6 +17777,11 @@ function prepareWave() {
     G.boss = spawn(6 + ((w / 5 - 1) % 4), W > 0.98 * H ? W * 0.78 : W * 0.5, W > 0.98 * H ? H * 0.53 : 133)
     G.boss.timer = 1.5
   }
+  G.inferno = false
+  for (const q of [p, ...G.friends])
+    if (q.sovereign && !q.observer) {
+      q.energy = 100
+    }
   if (surge) for (let q of [p, ...G.friends]) chargeSpecial(q, 100)
   G.title = boss
     ? kinds[G.boss.id][0]
@@ -15424,7 +17834,7 @@ function spawnGroup() {
   }
   const crowd = endless || surge || (w > 3 && G.batch % 5 === 3)
   const cap = endless
-    ? min(132, 91 + floor(G.t / 3) + G.friends.length * 6)
+    ? min(132, 100 + floor(G.t / 2) + G.friends.length * 6)
     : crowd
       ? 145
       : min(112, 43 + 4 * w)
@@ -15433,8 +17843,8 @@ function spawnGroup() {
     cap - G.zs.length,
     endless
       ? G.batch === 0
-        ? 24
-        : min(28, 10 + floor(w * 0.9) + G.friends.length * 2 + (G.batch % 6 === 0 ? 10 : 0))
+        ? 40
+        : min(37, 16 + w + G.friends.length * 2 + (G.batch % 5 === 0 ? 11 : 0))
       : crowd
         ? min(51, 22 + 2 * w)
         : G.batch === 0
@@ -15484,24 +17894,28 @@ function spawnGroup() {
       x = j % 2 ? (k % 2 ? W + 6 : -6) : f * W
       y = j % 2 ? 45 + f * (H - 58) : k % 2 ? H + 9 : 20
     }
-    let swarm = crowd && rand() < max(0.45, 0.85 - 0.019 * w)
+    let swarm = crowd && rand() < (endless ? max(0.16, 0.45 - 0.025 * w) : max(0.45, 0.85 - 0.019 * w))
     let id = swarm
       ? one([0, 0, 0, 1, 10])
       : w > 9 && rand() < 0.24
         ? one([0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17])
         : one(ids)
     if (w === 1) id = (k + j) % 5 === 3 ? 1 : 0
+    // Start introducing mixed packs early, even when the current
+    // pattern would otherwise send one type of zombie down a single lane.
+    if (endless && !swarm && k % 5 === 0)
+      id = one(w < 4 ? [1, 3, 10] : w < 7 ? [1, 3, 5, 11, 13] : [2, 5, 10, 11, 13, 14, 17])
     spawn(
       id,
       clamp(x, -14, W + 14),
       clamp(y, 17, H + 19),
-      !swarm && w >= 4 && rand() < min(0.17, w * 0.009),
+      !swarm && (endless ? rand() < min(0.43, 0.058 + 0.019 * w) : w >= 4 && rand() < min(0.17, w * 0.009)),
       swarm,
       swarm,
     )
   }
   G.spawnT = endless
-    ? max(0.43, 0.87 - w * 0.022)
+    ? max(0.29, 0.57 - w * 0.025)
     : crowd
       ? rand(1.45, 2.15)
       : rand(0.95, 1.5) / min(1.6, 1 + w * 0.026)
@@ -15540,6 +17954,7 @@ const rushPlans = [
   ['Twin streams', 'Two groups are closing in. Watch for a gap.'],
 ]
 function coolSeconds(q = p) {
+  if (q.sovereign) return 0
   return ceil(max(0, (q.nextPower || 0) - G.total))
 }
 function chargeSpecial(q, amount) {
@@ -15547,6 +17962,7 @@ function chargeSpecial(q, amount) {
   q.energy = min(100, q.energy + amount)
 }
 function specialBoost(id) {
+  if (id >= 27) return [2.65, 3.25, 6][id - 27]
   const price = heroes[id].price || 0
   if (price >= 500000000) return 2.15
   if (price >= 250000000) return 1.85
@@ -15565,18 +17981,18 @@ function castSpecial() {
     notice('Cooldown • ' + coolSeconds() + 's')
     return
   }
-  if (p.energy < 100) {
+  if (p.energy < 100 && !p.sovereign) {
     notice('Fight to charge ' + heroes[sel].power)
     return
   }
-  p.energy = 0
+  p.energy = p.sovereign ? 100 : 0
   p.pulse = 0
   p.powerAge = 0
-  p.powerT = [4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5][
-    sel
-  ]
+  p.powerT = [
+    4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5, 9, 10, 10,
+  ][sel]
   // The charge meter stays empty for the entire lockout.
-  p.nextPower = G.total + 15
+  p.nextPower = p.sovereign ? G.total : G.total + 15
   p.cx = p.x
   p.cy = p.y
   p.trail = []
@@ -16575,6 +18991,7 @@ function supportShot(from, to, id, mul) {
   G.bits.push({ type: 'flash', x: from.x + cos(a) * 12, y: from.y - 9 + sin(a) * 12, t: a, l: 0.075, c })
 }
 function shoot(a) {
+  if (p.sovereign && p.colossus) return siegeFire(a)
   const element = sel >= 18 ? sel : 0
   let w = weapon(),
     t = shotPattern(p.tier),
@@ -18381,6 +20798,7 @@ function initialPlayer() {
 }
 /* SIM END */
 function start(training = false, duration = 1000) {
+  if (sel === 29 && !owns(29)) sel = 1
   transit(party?.duel ? '1V1' : training ? 'TRAINING' : stages[stage].toUpperCase(), duration)
   departTown()
   resetInput()
@@ -18411,7 +20829,7 @@ function start(training = false, duration = 1000) {
   else beginWave()
 }
 function beginWave() {
-  resetInput()
+  resetInput(true)
   closeModal()
   scene = 'play'
   $('intermission').hidden = true
@@ -18460,7 +20878,8 @@ function spawn(id, x, y, elite = false, small = false, swarm = false) {
       multiplier *
       difficulty().hp *
       (1 + G.friends.filter((q) => !q.observer).length * 0.29) *
-      (elite ? 2.15 : 1) *
+      (elite ? 3 : 1) *
+      (boss ? 1.45 : [3, 11, 13, 16].includes(id) ? 1.8 : 1) *
       (small ? 0.44 : 1),
   )
   let z = {
@@ -18497,6 +20916,16 @@ function spawn(id, x, y, elite = false, small = false, swarm = false) {
     z.hp = z.maxhp = ceil((9 + w * 2.2) * difficulty().hp)
     z.d = min(19, 6 + floor(w / 3)) * difficulty().hit
   }
+  if (marathon()) {
+    // Tougher swarms over time without increasing the concurrent entity cap.
+    const phase = G.t / 60
+    if (swarm) z.hp = z.maxhp = ceil(z.hp * (1.2 + 0.55 * phase))
+    z.speed *= 1 + min(0.52, 0.115 * phase)
+    z.d = ceil(z.d * (1 + 0.19 * phase))
+  }
+  // Visible plating absorbs a full hit even from a high-tier weapon.
+  // It never gates area specials or deaths from a zombie's own fuse.
+  if (!small && (elite || id === 3 || id === 13 || boss)) z.plates = boss ? 3 : elite ? 2 : 1
   if (G.night === 'bloodmoon') moonBoost(z)
   G.zs.push(z)
   return z
@@ -18510,7 +20939,7 @@ function extraHorde(kind, count, ownPaused = false) {
     G.cleared >= G.wave ||
     !Number.isInteger(kind) ||
     !kinds[kind] ||
-    (isBoss(kind) && count !== 1) ||
+    (isBoss(kind) && count !== 1 && count !== 50) ||
     !Number.isInteger(count) ||
     count < 1 ||
     (count > 20 && count !== 50)
@@ -18522,7 +20951,7 @@ function extraHorde(kind, count, ownPaused = false) {
   for (let i = 0; i < n; i++) {
     const unit = spawn(kind)
     if (unit?.boss) {
-      unit.timer = 1.5
+      unit.timer = n === 1 ? 1.5 : 1.2 + i * 0.065
       if (!G.boss || G.boss.hp <= 0) G.boss = unit
     }
   }
@@ -18589,8 +21018,15 @@ function hurt(d, q = p) {
   burst(q.x, q.y - 12, '#ff5047')
   textPop(q.x, q.y - 35, '-' + ceil(d * q.armor), '#ff7a7a')
 }
-function damage(z, n, crit = false) {
+function damage(z, n, crit = false, piercesArmor = false) {
   if (!z || z.hp <= 0) return
+  if (z.plates && n > 0 && Number.isFinite(n) && !piercesArmor) {
+    z.plates--
+    z.flash = 0.09
+    burst(z.x, z.y - 18, '#8beeff', 5, 42)
+    if (!z.plates) circleFX(z.x, z.y - 11, z.r + 5, '#b5faff', 0.15)
+    return
+  }
   z.hp -= n
   z.flash = 0.085
   if (crit) textPop(z.x, z.y - 28, round(n) + '!', '#ffec5b')
@@ -18680,6 +21116,11 @@ function power() {
   if (party?.duel) return
   if (G?.practice && G.practice.step !== 5) return
   if (scene !== 'play' || G.won || p.hp <= 0) return
+  if (sel === 29) {
+    if (isGuest()) party.flush?.()
+    else channelGate(holdingGate())
+    return
+  }
   if (isGuest()) {
     party.input.cast++
     party.flush?.()
@@ -18733,6 +21174,7 @@ function updateHero(dt) {
     shoot(trigger || keys.KeyF ? aimAngle() : pending.a)
     pending = null
   }
+  if (sel === 29) channelGate(holdingGate())
   pulseSpecial(dt)
   stepFriends(dt)
   stepBuilds(dt)
@@ -19066,7 +21508,10 @@ function update(dt) {
     return
   }
   if (marathon()) survivalClock()
-  if ((G.spawnT -= dt) <= 0) spawnGroup()
+  if ((G.spawnT -= dt) <= 0) {
+    spawnGroup()
+    if (G.inferno && G.spawned < G.need) G.spawnT = min(G.spawnT, 0.18)
+  }
   updateHero(dt)
   stepFoes(dt)
   stepItems(dt)
@@ -19083,7 +21528,7 @@ function update(dt) {
   if (!marathon() && G.done === G.need && G.spawned === G.need && !G.zs.length) {
     G.place = 0
     G.gift = G.mission = null
-    resetInput()
+    resetInput(true)
     G.won = 0.79
     G.fields = []
     G.danger = []
@@ -19405,6 +21850,19 @@ function fx(name) {
     if (name === 'shot0' || name === 'shot2' || name === 'tier3') chip(0.016, 0.505, 0.074)
     hiss(color * pitch, 480, heavy ? 0.145 : 0.076, grain * 1.5)
     tone(heavy ? 144 : 176, heavy ? 46 : 78, heavy ? 0.238 : 0.093, heavy ? 0.305 : 0.144, 'sine')
+    return
+  }
+  if (name === 'bang') {
+    // Original bass hit with a short attack and a descending, reverberant tail.
+    // It goes through the same mute, master gain and limiter as every other sound.
+    tone(220, 47, 0.19, 0.57, 'triangle')
+    tone(87, 35, 1.6, 0.95)
+    tone(129, 57, 1.04, 0.47, 'triangle', 0.021)
+    hiss(1600, 115, 0.55, 0.58)
+    for (let i = 1; i <= 4; i++) {
+      tone(86, 32, 1.2, 0.4 / i, 'sine', 0.13 * i)
+      hiss(440, 80, 0.88, 0.23 / i, 0.12 * i)
+    }
     return
   }
   if (name === 'boom' || name === 'power') {
@@ -19868,6 +22326,14 @@ function drawFX(a, weight = 1) {
   if (type === 'txt') label(a.str, x, y, 13, c)
   if (type === 'ring') ring(x, y, a.r * sqrt(max(0, 1 - a.l / a.life)), c, 0.91, 2)
   if (type === 'heaven') heavenLight(x, y, l)
+  if (type === 'siege') {
+    ctx.save()
+    ctx.globalAlpha *= min(1, l * 10)
+    line(x - 5, y - 5, u - 5, v - 5, '#ff3542a8', 10)
+    line(x - 3, y - 3, u - 3, v - 3, '#ff9e19', 6)
+    line(x - 1, y - 1, u - 1, v - 1, '#fffbea', 3)
+    ctx.restore()
+  }
   if (type === 'ray') {
     if (a.element) {
       const d = hypot(x - u, y - v)
@@ -20023,7 +22489,7 @@ function render() {
         z.move ?? p.move,
         z.face,
         z.kick * 2,
-        z.human ? z.tier : 0,
+        z.colossus ? -99 : z.human ? z.tier : 0,
         z.skin || 0,
       )
       ctx.globalAlpha = 1
@@ -20035,7 +22501,19 @@ function render() {
       }
       if (main) {
         let x = clamp(p.x, 35, W - 35),
-          y = p.y - (sel >= 25 ? 88 : sel >= 21 ? 74 : p.hat || sel >= 18 ? 59 : 46)
+          y =
+            p.y -
+            (sel === 28
+              ? 113
+              : sel >= 27
+                ? 104
+                : sel >= 25
+                  ? 88
+                  : sel >= 21
+                    ? 74
+                    : p.hat || sel >= 18
+                      ? 59
+                      : 46)
         if (!party && y > 33 && G.intro < 0.1) leveledName(p.name || saved.name, x, y, 11, '#fffbd8')
         poly(
           G.duel ? duelColors[p.slot] : party ? partyColors[p.slot] : sun,
@@ -20257,7 +22735,21 @@ function partyLabels() {
     const up = 13 + (art?.height || 0),
       bottom = top + vh - 9
     const ceiling = top + (art ? 34 : 15) + up
-    const anchor = q.y - (q.ghost ? 46 : q.id >= 25 ? 88 : q.id >= 21 ? 74 : q.hat || q.id >= 18 ? 59 : 46)
+    const anchor =
+      q.y -
+      (q.ghost
+        ? 46
+        : q.id === 28
+          ? 113
+          : q.id >= 27
+            ? 104
+            : q.id >= 25
+              ? 88
+              : q.id >= 21
+                ? 74
+                : q.hat || q.id >= 18
+                  ? 59
+                  : 46)
     let x = clamp(q.x, left + w + 2, left + vw - w - 2),
       y = anchor
     if (!art && y < ceiling) y = q.y + 17
@@ -20996,6 +23488,7 @@ function hud() {
   $('cancel').onclick = cancelPlace
   let pad = $('firePad')
   pad.onpointerdown = (e) => {
+    if (trigger) return
     e.preventDefault()
     pad.setPointerCapture(e.pointerId)
     setTrigger(e, true)
@@ -21008,6 +23501,32 @@ function hud() {
     ['super', power],
     ['dash', dash],
   ]) {
+    if (id === 'super' && sel === 29) {
+      special.setAttribute('aria-label', 'Hold for Hellgate, release to stop')
+      special.onpointerdown = (e) => {
+        if (e.button !== 0) return
+        e.preventDefault()
+        special.setPointerCapture(e.pointerId)
+        pressGate(e.pointerId)
+      }
+      special.onpointercancel =
+        special.onpointerup =
+        special.onlostpointercapture =
+          (e) => releaseGate(e.pointerId)
+      special.onkeydown = (e) => {
+        if (['Space', 'Enter'].includes(e.code)) {
+          e.preventDefault()
+          e.stopPropagation()
+          pressGate(e.code)
+        }
+      }
+      special.onkeyup = (e) => releaseGate(e.code)
+      special.onblur = () => {
+        releaseGate('Space')
+        releaseGate('Enter')
+      }
+      continue
+    }
     $(id).onpointerdown = (e) => {
       e.preventDefault()
       fn()
@@ -21076,7 +23595,17 @@ function setLabel(el, text) {
   if (el.textContent !== text) el.textContent = text
 }
 function refreshShop() {
-  let key = p.tier + '|' + G.coins + '|' + G.buys.join() + '|' + G.place + '|' + scene
+  let key =
+    (p.colossus ? 'colossus' : '') +
+    p.tier +
+    '|' +
+    G.coins +
+    '|' +
+    G.buys.join() +
+    '|' +
+    G.place +
+    '|' +
+    scene
   if (G.hudKey === key) return
   G.hudKey = key
   $('coins').textContent = cashShort(G.coins)
@@ -21084,8 +23613,11 @@ function refreshShop() {
     'manyDigits',
     String(G.coins).length > 4 || String(saved.stars || 0).length > 3,
   )
-  $('cash').textContent = fmt(G.coins)
-  $('equipped').textContent = 'LV ' + (p.tier + 1) + '  •  ' + weapon().name.toUpperCase()
+  $('cash').textContent = touch ? cashShort(G.coins) : fmt(G.coins)
+  $('shop').classList.toggle('siege', !!p.colossus)
+  $('equipped').textContent = p.colossus
+    ? '♛ COLOSSUS'
+    : 'LV ' + (p.tier + 1) + '  •  ' + weapon().name.toUpperCase()
   for (let i = 0; i < 8; i++) {
     let b = $('item' + i),
       cost = price(i),
@@ -21188,11 +23720,17 @@ function updateHUD(force = false) {
   )
   state(
     'super',
-    coolSeconds()
-      ? 'Special ' + coolSeconds() + 's'
-      : p.energy >= 100
-        ? heroes[sel].power
-        : 'Special ' + floor(p.energy) + '%',
+    sel === 29
+      ? holdingGate()
+        ? 'Release to stop'
+        : touch
+          ? 'Hold for fire'
+          : 'Hold E'
+      : coolSeconds()
+        ? 'Special ' + coolSeconds() + 's'
+        : p.energy >= 100
+          ? heroes[sel].power
+          : 'Special ' + floor(p.energy) + '%',
     p.energy >= 100 && !coolSeconds(),
     p.energy,
   )
@@ -21244,8 +23782,14 @@ function updateHUD(force = false) {
     !!G.place ||
     !!G.won ||
     G.cleared === G.wave ||
+    (touch && G.t > 6) ||
     (G.t > 30 && G.rushAlert <= 0 && !(G.quickUntil > G.total || G.doubleUntil > G.total))
-  if (endless) tip = 'Keep moving • A boss arrives every minute'
+  if (endless) tip = 'Keep moving • Boss every 30 seconds'
+  if (!G.practice && G.t < 6 && G.zs.some((z) => z.plates > 0)) tip = 'Each blue bar blocks one hit'
+  if (sel === 29 && holdingGate()) {
+    tip = touch ? 'Release the flame to stop' : 'Release E to close Hellgate'
+    $('guidance').hidden = false
+  }
   if (tip !== G.lastTip) {
     $('guidance').textContent = tip
     G.lastTip = tip
@@ -21283,7 +23827,7 @@ function settleWave() {
 function endWave() {
   settleWave()
   scene = 'rest'
-  resetInput()
+  resetInput(true)
   updateHUD(true)
   if (G.wave === 20) {
     victoryDialog()
@@ -21379,7 +23923,7 @@ const modes = [
   { name: 'Normal', wave: 0, hp: 1, count: 1, speed: 1, pay: 1, hit: 1 },
   { name: 'Hard', wave: 20, hp: 1.42, count: 1.27, speed: 1.16, pay: 1.3, hit: 1.16 },
   { name: 'Impossible', wave: 50, hp: 1.88, count: 1.68, speed: 1.34, pay: 1.75, hit: 1.33 },
-  { name: 'Endless', wave: 0, hp: 1, count: 1, speed: 1, pay: 1, hit: 1 },
+  { name: 'Endless', wave: 0, hp: 2.05, count: 1, speed: 1.38, pay: 1, hit: 1.65 },
 ]
 const difficulty = () => modes[Number(hard)] || modes[0]
 function gainScore(points) {
@@ -21409,7 +23953,7 @@ function chooseMode(next, back = closeModal) {
             (locked
               ? 'Reach wave ' + m.wave
               : i === 3
-                ? 'One nonstop wave • Survive as long as you can'
+                ? 'No breaks • Boss every 30s'
                 : i === 0
                   ? 'Start here'
                   : '+' + round((m.count - 1) * 100) + '% zombies • faster and tougher') +
@@ -21637,7 +24181,7 @@ function practiceTick(dt) {
       if (p.dashWait > 0 && p.dash <= 0) showLesson(5)
       break
     case 5:
-      if (p.energy < 100) showLesson(6)
+      if (p.energy < 100 || p.powerT > 0) showLesson(6)
       break
     case 6:
       if ((lesson.remaining -= dt) <= 0) practiceComplete()
@@ -21712,17 +24256,54 @@ function downloadGame() {
 // Keep taps, aiming and movement responsive through a photo announcement.
 window.addEventListener(
   'pointerdown',
-  () => {
-    if (!$('broadcast').hidden && $('broadcast').classList.contains('picture')) hideBulletin()
+  (e) => {
+    const box = $('broadcast')
+    if (!box.hidden && !box.contains(e.target) && box.matches('.picture,.bang')) hideBulletin()
   },
   { capture: true, passive: true },
 )
-function resetInput() {
+const gateControls = new Set()
+function holdingGate() {
+  return (
+    gateControls.size > 0 &&
+    !document.hidden &&
+    !chatOpen &&
+    $('veil').hidden &&
+    scene === 'play' &&
+    !G?.won &&
+    (!G?.practice || G.practice.step === 5)
+  )
+}
+function pressGate(key) {
+  if (
+    sel !== 29 ||
+    !ownerHere ||
+    party?.duel ||
+    p.hp <= 0 ||
+    G.won ||
+    scene !== 'play' ||
+    gateControls.has(key)
+  )
+    return
+  gateControls.add(key)
+  power()
+}
+function releaseGate(key) {
+  if (!gateControls.size) return
+  if (key === undefined) gateControls.clear()
+  else if (!gateControls.delete(key)) return
+  if (gateControls.size || !p || !G || sel !== 29) return
+  if (isGuest()) party.flush?.()
+  else channelGate(false)
+}
+function resetInput(keepGate = false) {
+  if (keepGate !== true) releaseGate()
   keys = {}
   stick = aim = look = trigger = pending = null
 }
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'Escape' && !$('broadcast').hidden && $('broadcast').classList.contains('picture')) {
+  if (e.code === 'Escape' && !$('broadcast').hidden && $('broadcast').matches('.picture,.bang')) {
+    e.stopImmediatePropagation()
     hideBulletin()
     return
   }
@@ -21757,8 +24338,11 @@ window.addEventListener('keydown', (e) => {
     if (e.target === $('username') || !$('veil').hidden) return
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
       e.preventDefault()
-      const n = min(3, heroes.length - pageIndex * 3)
-      select(((sel + (e.code === 'ArrowLeft' ? n - 1 : 1)) % n) + pageIndex * 3)
+      const n = $('select').children.length
+      const index = sel - pageIndex * 3
+      const first = e.code === 'ArrowLeft' ? n - 1 : 0
+      const next = index < 0 || index >= n ? first : (index + (e.code === 'ArrowLeft' ? n - 1 : 1)) % n
+      select(pageIndex * 3 + next)
     }
     if (e.code === 'Enter' && e.target === document.body) $('join').requestSubmit()
     return
@@ -21788,7 +24372,7 @@ window.addEventListener('keydown', (e) => {
   keys[e.code] = true
   if (['Space', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
   if (e.code === 'Space' || e.code === 'ShiftLeft') dash()
-  if (e.code === 'KeyE') power()
+  if (e.code === 'KeyE') sel === 29 ? pressGate('E') : power()
   if (e.code === 'KeyF' && !G.place) pending = { a: aimAngle(), life: 0.17 }
   if (e.code === 'KeyF' && isGuest() && !G.place) {
     party.input.tap++
@@ -21796,9 +24380,25 @@ window.addEventListener('keydown', (e) => {
   }
 })
 window.addEventListener('keyup', (e) => {
+  if (e.code === 'KeyE') releaseGate('E')
   delete keys[e.code]
   if (e.code === 'KeyF' && isGuest()) party.flush?.()
 })
+// Keep the virtual stick within a thumb's reach on a long drag. Once
+// the thumb hits the rim, the origin follows so reversing takes one short slide.
+function moveThumb(origin, point, radius) {
+  let dx = point.x - origin.x,
+    dy = point.y - origin.y
+  const d = hypot(dx, dy)
+  if (d > radius) {
+    dx *= radius / d
+    dy *= radius / d
+    origin.x = point.x - dx
+    origin.y = point.y - dy
+  }
+  origin.dx = d < 3 ? 0 : dx
+  origin.dy = d < 3 ? 0 : dy
+}
 function point(e) {
   let rect = cv.getBoundingClientRect()
   return {
@@ -21861,7 +24461,7 @@ cv.onpointerdown = (e) => {
     }
     let m = point(e)
     if (e.clientX < innerWidth / 2 && !stick) stick = { ...m, dx: 0, dy: 0 }
-    else setTrigger(e)
+    else if (!trigger) setTrigger(e)
   } else if (e.button === 0) setTrigger(e)
 }
 cv.onpointermove = (e) => {
@@ -21873,9 +24473,7 @@ cv.onpointermove = (e) => {
   }
   if (e.pointerType !== 'touch') look = m
   if (stick?.id === e.pointerId) {
-    stick.dx = m.x - stick.x
-    stick.dy = m.y - stick.y
-    if (hypot(stick.dx, stick.dy) < 4) stick.dx = stick.dy = 0
+    moveThumb(stick, m, 23)
   }
   if (trigger?.id === e.pointerId && !trigger.stick) aim = m
 }
@@ -21897,6 +24495,7 @@ window.addEventListener('blur', () => {
   if (!party && (scene === 'play' || scene === 'rest')) pause()
 })
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) releaseGate()
   if (!party && document.hidden && (scene === 'play' || scene === 'rest')) pause()
 })
 
@@ -23087,6 +25686,7 @@ function reconcileOrders(changed) {
 /* SIM START */
 function applyGear(q, input) {
   if (q.observer) return
+  if (q.sovereign && typeof input.colossus === 'boolean') q.colossus = input.colossus
   if (!q.skills && input.skills && q.hp > 0) {
     const s = (q.skills = input.skills)
     q.speed = 105 + 4.2 * s[0]
@@ -23153,6 +25753,7 @@ function runSkills() {
 function setupPlayers() {
   Object.assign(p, {
     name: saved.name,
+    sovereign: ownerHere && saved.name === 'jasem' && !party?.duel,
     slot: party?.slot || 0,
     id: sel,
     human: true,
@@ -23180,6 +25781,7 @@ function setupPlayers() {
       G.friends.push({
         ...p,
         ...q,
+        sovereign: q.sovereign === true,
         id: q.hero,
         damage: 1 + heroes[q.hero].bonus / 100,
         hp,
@@ -23229,6 +25831,7 @@ function stepFriends(dt) {
     original = sel
   for (let q of G.friends) {
     let i = q.rx
+    if (q.sovereign && typeof i.colossus === 'boolean') q.colossus = i.colossus
     let x = i.x || 0,
       y = i.y || 0,
       d = max(1, hypot(x, y))
@@ -23290,7 +25893,8 @@ function stepFriends(dt) {
     try {
       p = q
       sel = q.id
-      if (i.cast > q.lastCast) {
+      if (sel === 29) channelGate(i.gate === true)
+      else if (i.cast > q.lastCast) {
         q.lastCast = i.cast
         castSpecial()
       }
@@ -23322,7 +25926,9 @@ function packFoe(z) {
     (z.lunge > 0 ? 2048 : 0) |
     (z.target ? 4096 : 0) |
     (z.boss ? 8192 : 0) |
-    (z.nest ? 16384 : 0)
+    (z.nest ? 16384 : 0) |
+    ((z.plates || 0) << 15) |
+    (z.gilded ? 131072 : 0)
   const row = [z.uid, round(z.x * 4), round(z.y * 4), flags, round(z.scale * 100), ceil(z.maxhp)]
   if (z.warp || z.hp !== z.maxhp) row.push(ceil(z.hp))
   if (z.warp) row.push(z.warp)
@@ -23349,10 +25955,12 @@ function unpackFoe([uid, x, y, b, s, maxhp, hp = maxhp, warp]) {
     target: !!(b & 4096),
     boss: !!(b & 8192),
     nest: !!(b & 16384),
+    plates: (b >> 15) & 3,
+    gilded: !!(b & 131072),
   }
 }
 const personFields =
-  'name slot id skin hat aura pet effect human ghost observer hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
+  'name slot id skin hat aura pet effect human ghost observer colossus hp maxhp tier x y dir move step face kick gun dashWait inv energy speed armor powerT powerAge nextPower cx cy trail powerDir shotNo lastDash goalX goalY buys ack receipt'.split(
     ' ',
   )
 function pickFields(obj, fields) {
@@ -23444,6 +26052,7 @@ function partyPacket(squad) {
   if (!squad.slot && !squad.dedicated) return { op: 'push', room, frame: snapshot(), arena: arenaState() }
   const input = {
     ...squad.input,
+    colossus: squad.colossus,
     order: squad.order,
     orders: squad.orders?.length > 1 ? squad.orders : undefined,
     skills: (squad.training ??= runSkills()),
@@ -23460,6 +26069,7 @@ function partyPacket(squad) {
   if (squad.started && scene === 'play' && $('transit').hidden) {
     if (!squad.dedicated) Object.assign(input, { wave: G.wave, px: p.x, py: p.y })
     if (!chatOpen && $('veil').hidden && !G.sideShop && !G.place && p.hp > 0) {
+      if (sel === 29) input.gate = holdingGate()
       let [x, y] = moveDir()
       Object.assign(input, { x, y, a: pending?.a ?? aimAngle(), fire: !!(trigger || keys.KeyF) })
     }
@@ -23837,7 +26447,7 @@ function applyFrame(f, arrived = performance.now()) {
   const refresh = !predict || !!party.order || me.hp !== p.hp || me.coins !== G.coins || f.done !== G.done
   if (f.wave !== oldWave) {
     $('intermission').hidden = true
-    resetInput()
+    resetInput(true)
     if (!party.duel && !party.visitor) {
       fx('start')
       recordWave(f.wave)
@@ -24060,14 +26670,23 @@ function tweenParty(dt) {
     const a = pending?.a ?? aimAngle(),
       t = shotPattern(p.tier),
       element = !party.duel && sel >= 18 ? sel : 0,
-      c = party.duel ? duelColors[p.slot] : element ? heroes[sel].color : weapon().color
+      c = p.colossus
+        ? '#ff6951'
+        : party.duel
+          ? duelColors[p.slot]
+          : element
+            ? heroes[sel].color
+            : weapon().color
     party.flashAt =
       time +
       (party.duel
         ? p.burstTime > 0
           ? 0.135
           : 0.24
-        : (weapon().cd * (sel === 1 && p.powerT > 0 ? 0.46 : 1)) / (heroes[sel].base === 1 && t ? 1.12 : 1))
+        : p.colossus
+          ? 0.145
+          : (weapon().cd * (sel === 1 && p.powerT > 0 ? 0.46 : 1)) /
+            (heroes[sel].base === 1 && t ? 1.12 : 1))
     pending = null
     p.kick = party.localKick = 1
     faceDir(p, a)
@@ -24084,17 +26703,25 @@ function tweenParty(dt) {
     // while the input travels there and the result travels back.
     const beam =
       !party.duel &&
-      (t === 4 || t === 6 || t === -6 || t === -10 || t === -11 || (!t && heroes[sel].base === 0))
+      (p.colossus ||
+        t === 4 ||
+        t === 6 ||
+        t === -6 ||
+        t === -10 ||
+        t === -11 ||
+        (!t && heroes[sel].base === 0))
     // Tracers are cosmetic. Only server hits change HP or credit a kill.
     const offsets = party.duel
       ? [0]
-      : t === 2
-        ? [-0.29, -0.145, 0, 0.145, 0.29]
-        : t === 6
-          ? [-0.175, 0, 0.175]
-          : t === 1 || t === -3
-            ? [-0.075, 0.075]
-            : [0]
+      : p.colossus
+        ? [-0.22, 0, 0.22]
+        : t === 2
+          ? [-0.29, -0.145, 0, 0.145, 0.29]
+          : t === 6
+            ? [-0.175, 0, 0.175]
+            : t === 1 || t === -3
+              ? [-0.075, 0.075]
+              : [0]
     const count = max(p.shotNo || 0, party.previewCount || 0) + 1
     party.previewCount = count
     for (const offset of offsets) {
@@ -24526,7 +27153,7 @@ function hideBulletin() {
   $('broadcast').hidden = true
   $('bulletinImage').removeAttribute('src')
 }
-function announce(text, photo, sender = 'jasem') {
+function announce(text, photo, sender = 'jasem', bang = false) {
   $('newsAuthor').textContent = photo
     ? ''
     : sender.toLowerCase() === 'jasem'
@@ -24545,10 +27172,31 @@ function announce(text, photo, sender = 'jasem') {
   } else img.removeAttribute('src')
   img.hidden = !photo
   box.classList.toggle('picture', !!photo)
+  box.classList.toggle('bang', bang)
+  if (bang) {
+    fx('bang')
+    if (!reducedFX && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      (photo ? img : $('bulletin')).animate(
+        [{ scale: '.75' }, { scale: '1.05', offset: 0.44 }, { scale: '1' }],
+        { duration: 330, easing: 'ease-out' },
+      )
+  }
   $('bulletin').textContent = text
   $('bulletin').hidden = !text
   box.hidden = false
-  newsTimer = setTimeout(hideBulletin, photo ? (realMatch() ? 3900 : 5200) : 9400)
+  const label = $('bulletin')
+  label.style.fontSize = ''
+  if (bang && !photo) {
+    let size = parseFloat(getComputedStyle(label).fontSize)
+    while (
+      size > 18 &&
+      (label.scrollHeight > label.clientHeight + 1 || label.scrollWidth > label.clientWidth + 1)
+    ) {
+      size -= 2
+      label.style.fontSize = size + 'px'
+    }
+  }
+  newsTimer = setTimeout(hideBulletin, bang ? 3200 : photo ? (realMatch() ? 3900 : 5200) : 9400)
 }
 async function receiveNews(news) {
   const photo = news.photo === news.stamp
@@ -24565,12 +27213,12 @@ async function receiveNews(news) {
         const img = new Image()
         img.src = data.photo
         await img.decode()
-        if (saved.newsAt === news.stamp) announce(news.body, data.photo, news.sender)
+        if (saved.newsAt === news.stamp) announce(news.body, data.photo, news.sender, news.bang)
         return
       }
     } catch {}
   }
-  if (!photo && news.body && saved.newsAt === news.stamp) announce(news.body, null, news.sender)
+  if (!photo && news.body && saved.newsAt === news.stamp) announce(news.body, null, news.sender, news.bang)
 }
 $('hideNews').onclick = hideBulletin
 function pictureComposer() {
@@ -24589,7 +27237,9 @@ function pictureComposer() {
     $('newsDraft').hidden = true
     input.hidden = false
     send.disabled = false
-    hint.textContent = 'Paste an image into the message or choose a file.'
+    hint.textContent = $('sendBang')
+      ? 'Bang fills the screen and plays a boom.'
+      : 'Paste an image or choose a file.'
   }
   async function attach(file) {
     if (!file) return
@@ -24719,12 +27369,12 @@ function adminPanel() {
     ? `<section class="controlBlock"><strong>Helpers</strong><small>Helpers can send global messages, check stats, mute chat for 5 minutes and give up to 5,000,000 trophies per hour.</small>
     <div class="row"><button class="pixel" data-op="grantHelper">Add helper</button><button class="pixel" data-op="revokeHelper">Remove helper</button></div><div id="staffMembers" class="nameGrid"></div></section>`
     : ''
-  const messageTools = `<div class="row"><input class="pixel entry" maxlength="140" placeholder="Message or paste image" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><button type="button" id="newsPick" class="pixel">+ Image</button><input id="newsFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" hidden><small id="newsHelp" role="status"></small></div><div id="newsDraft" class="row" hidden><img id="newsPreview" alt="Global message preview"><button type="button" class="pixel" id="noPhoto">Remove</button></div>`
+  const messageTools = `<div class="row"><input class="pixel entry" maxlength="140" placeholder="Message or paste image" aria-label="Global message" id="newsText"></div><div class="row newsActions"><button class="pixel" id="sendAll">Send all</button>${owner ? '<button class="pixel" id="sendBang" title="Full screen with a boom">Bang</button>' : ''}<button type="button" id="newsPick"  class="pixel">+ Image</button><input id="newsFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" hidden><small id="newsHelp" role="status"></small></div><div id="newsDraft" class="row" hidden><img id="newsPreview" alt="Global message preview"><button type="button" class="pixel" id="noPhoto">Remove</button></div>`
   const server = owner
     ? `<section class="controlBlock"><strong>Server</strong><button id="restartGames" class="pixel" type="button">Restart games</button>${messageTools}<div class="row"><button class="pixel" id="liveNow">Live matches</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
     : `<section class="controlBlock"><strong>Global message</strong>${messageTools}</section>`
   const liveTools = owner
-    ? `<section class="controlBlock"><strong>Match coins</strong><small>For this survival run only. Pick a player above.</small><div class="row"><input id="coinValue" type="text" value="500" autocomplete="off" placeholder="Coins" class="pixel entry" aria-label="Match coins"><button class="pixel" id="giveMatch">Give coins</button></div><div class="row" id="coinQuick">${[100, 500, 2500, 10000].map((n) => '<button class="pixel" data-grant="' + n + '">' + fmt(n) + '</button>').join('')}</div></section>`
+    ? `<section class="controlBlock">${realMatch() && !party?.duel && !G.practice && !p.observer ? '<button class="pixel" id="siegeButton">' + (p.colossus ? 'Restore my gun' : 'Equip Colossus') + '</button>' : ''}<strong>Match coins</strong><small>For this survival run only. Pick a player above.</small><div class="row"><input id="coinValue" type="text" value="500" autocomplete="off" placeholder="Coins" class="pixel entry" aria-label="Match coins"><button class="pixel" id="giveMatch">Give coins</button></div><div class="row" id="coinQuick">${[100, 500, 2500, 10000].map((n) => '<button class="pixel" data-grant="' + n + '">' + fmt(n) + '</button>').join('')}</div></section>`
     : ''
   const tabs = owner
     ? `<div id="opsTabs" class="row">${['Match', 'Trophies', 'Moderation', 'Helpers', 'Accounts'].map((x) => '<button class="pixel" type="button">' + x + '</button>').join('')}</div>`
@@ -24745,16 +27395,50 @@ function adminPanel() {
   let timer,
     seq = 0
   const composer = pictureComposer()
-  $('sendAll').onclick = async (e) => {
-    const button = e.currentTarget
-    button.disabled = true
+  async function sendNews(bang) {
+    if ($('sendAll').disabled) return
+    const bangBtn = $('sendBang')
+    $('sendAll').disabled = true
+    if (bangBtn) bangBtn.disabled = true
     try {
-      await run('broadcast', { text: composer.photo ? '' : $('newsText').value, photo: composer.photo })
+      await run('broadcast', {
+        text: composer.photo ? '' : $('newsText').value,
+        photo: composer.photo,
+        bang,
+      })
     } finally {
-      button.disabled = false
+      if ($('sendAll')) $('sendAll').disabled = false
+      if (bangBtn) bangBtn.disabled = false
     }
   }
-
+  $('sendAll').onclick = () => sendNews(false)
+  if ($('sendBang')) $('sendBang').setAttribute('aria-label', 'Bang • full screen with a boom')
+  if ($('sendBang')) $('sendBang').onclick = () => sendNews(true)
+  const cannon = $('siegeButton')
+  if (cannon)
+    cannon.onclick = async () => {
+      const key = G.runKey
+      cannon.disabled = true
+      try {
+        await adminCall('colossus')
+        if (!cannon.isConnected || !realMatch() || G.runKey !== key || party?.duel || p.observer) return
+        const on = !(party?.colossus ?? p.colossus)
+        p.colossus = on
+        p.gun = 0
+        if (party) {
+          party.colossus = on
+          party.flush?.()
+        }
+        closeControls()
+        fx(on ? 'power' : 'pick')
+        notice(on ? 'Colossus equipped' : 'Gun restored')
+        updateHUD(true)
+      } catch (err) {
+        output.textContent = err.message
+      } finally {
+        cannon.disabled = false
+      }
+    }
   if (!owner) helperGifts(field, output)
   function names(el, items, empty) {
     el.replaceChildren()
@@ -25024,9 +27708,9 @@ function chooseHorde(q) {
     types = allKinds.filter((i) => isBoss(i) === bosses)
     count = bosses ? 1 : 5
     index = 0
-    $('packSize').hidden = bosses
+    for (const b of $('packSize').children) b.hidden = bosses && ![1, 50].includes(Number(b.textContent))
     $('packSize').nextElementSibling.textContent = bosses
-      ? 'One boss per spawn. Defeat it to clear the wave.'
+      ? 'Choose 1 or 50. Spawns use available room in this wave.'
       : 'They enter from the edges and count toward the wave.'
     show()
   }
@@ -25284,6 +27968,7 @@ function welcomeOwner(event) {
   const guest = {
     ...initialPlayer(),
     ...q,
+    energy: q.observer ? 0 : 100,
     id: q.hero,
     human: true,
     ghost: !!q.observer,
@@ -25462,7 +28147,7 @@ const counters = [
 ]
 const stands = () => (town.zone === 'shop' ? counters : locations)
 function buildStreet(shop, width) {
-  const size = max(shop ? 600 : 1040, width),
+  const size = max(shop ? 600 : 1440, width),
     r = seeded(1098),
     depth = shop ? 0 : 100
   const bg = shop ? null : city(size, 360)
@@ -25729,6 +28414,58 @@ function buildStreet(shop, width) {
         for (let y of [187, 189]) box(x - 10, y, 20, 1, '#584060')
         glow(x, 135, 21, c + '40')
       }
+      // Two illuminated rooftop courts on either side of the market.
+      for (const side of [-1, 1]) {
+        const x = 300 + side * 594,
+          c = side < 0 ? '#5bfbed' : '#ffad54',
+          mid = side < 0 ? '#208c98' : '#be5362'
+        cable(side < 0 ? -398 : 795, side < 0 ? -195 : 998, 74, 20)
+        for (const sign of [-1, 1]) {
+          const post = x + sign * 93
+          box(post - 4, 69, 9, 125, ink)
+          box(post - 2, 71, 3, 118, '#7d5774')
+          box(post - 8, 64, 17, 14, ink)
+          box(post - 6, 66, 13, 9, mid)
+          box(post - 5, 67, 11, 6, c)
+          box(post - 4, 67, 9, 3, white)
+          glow(post, 72, 27, c + '7d')
+          parcel(post - 8, 197)
+          pot(post - sign * 23, 197)
+          for (let j = 0; j < 3; j++) {
+            const px = x + sign * (73 + j * 8)
+            box(px, 146, 3, 32, mid)
+            box(px, 148, 2, 17, c)
+          }
+        }
+        for (let xx = x - 66; xx <= x + 66; xx += 118) box(xx, 128, 9, 63, ink)
+        box(x - 71, 107, 142, 61, ink)
+        box(x - 68, 110, 136, 55, mid)
+        box(x - 66, 112, 132, 51, '#19152f')
+        for (let j = 0; j < 12; j++) box(x - 65, 114 + j * 4, 130, 1, '#353052')
+        label(side < 0 ? 'WEST • 01' : 'EAST • 02', x, 135, 23, c)
+        label(side < 0 ? 'MARKET   >>' : '<<   MARKET', x, 155, 12, white)
+        for (let sign of [-1, 1])
+          for (let d of [0, 1]) {
+            const px = x + sign * 67,
+              py = 110 + d * 53
+            box(px - 1, py, 3, 3, c)
+          }
+        glow(x, 136, 72, c + '2e')
+        ring(x, 298, 81, mid, 0.71, 2)
+        ring(x, 298, 75, '#fff7df4a', 0.71)
+        ring(x, 298, 33, c + '7c', 0.71, 2)
+        for (let d of [-1, 1]) {
+          box(x + d * 81, 224, 2, 147, mid)
+          box(x - 81, 298 + d * 73, 163, 2, mid)
+          for (let j = 0; j < 4; j++) box(x - 76 + j * 46, 298 + d * 70, 14, 1, c)
+          for (let j = 0; j < 2; j++) {
+            const y = 298 + d * 32,
+              xx = x - side * (9 + j * 12)
+            line(xx, y - 5, xx - side * 7, y, c, 2)
+            line(xx - side * 7, y, xx, y + 5, c, 2)
+          }
+        }
+      }
       pot(775, 197)
       parcel(653, 197)
       for (let side of [-1, 1]) {
@@ -25923,7 +28660,7 @@ function drawStreet(shop) {
   }
   blit(town.base, -floor((town.base.width - 600) / 2), 0)
   if (!shop) {
-    const x = 820 - ((time * 33) % 1090),
+    const x = 1020 - ((time * 33) % 1490),
       y = 105 + 6 * sin(time * 2)
     // The west garden cat naps while the arcade displays cycle across the street.
     if (town.camera < 0) {
@@ -26014,7 +28751,7 @@ function drawStreet(shop) {
   }
   if (reducedFX) return
   for (let i = 0; i < (shop ? 31 : 50); i++) {
-    const u = ((time * 11 + i * 221) % (shop ? 600 : 1040)) - (shop ? 0 : 220),
+    const u = ((time * 11 + i * 221) % (shop ? 600 : 1440)) - (shop ? 0 : 420),
       v = (shop ? 300 : 390) - ((time * 13 + i * 319) % (shop ? 240 : 320))
     if (i % 5 === 0) star(u, v, 1, '#ffe49898')
     else box(u, v, 1, 1, '#ffcf80')
@@ -26026,7 +28763,7 @@ const inTown = () => town.mode && scene === 'home' && !blocked
 const townBounds = () =>
   town.zone === 'shop'
     ? { left: 48, right: 552, bottom: 303, edge: 0 }
-    : { left: -175, right: 775, bottom: 397, edge: 220 }
+    : { left: -375, right: 975, bottom: 397, edge: 420 }
 const walking = () => inTown() && town.mode !== 'inventory' && $('veil').hidden && !party
 const atStand = () =>
   town.zone === 'lobby' && near(town, keeperPlace(), 47)
@@ -26366,6 +29103,7 @@ function boothAt(m) {
 cv.addEventListener('pointerdown', (e) => {
   if (!walking() || e.button !== 0) return
   e.preventDefault()
+  if (town.pointer && e.pointerType === 'touch') return
   const m = townPoint(e)
   const guest = guestAt(m)
   if (guest) {
@@ -26394,7 +29132,10 @@ cv.addEventListener('pointermove', (e) => {
     dy = b.y - a.y
   if (hypot(dx, dy) > 5 || stick) {
     town.path = null
-    stick = { ...a, dx, dy }
+    if (e.pointerType === 'touch') {
+      moveThumb(a, b, 19)
+      stick = a
+    } else stick = { ...a, dx, dy }
   }
 })
 for (let n of ['pointerup', 'pointercancel', 'lostpointercapture'])
@@ -26577,7 +29318,19 @@ function drawTown(dt) {
   }
   const labels = []
   for (const q of players) {
-    let y = q.y - (q.hero >= 25 ? 97 : q.hero >= 21 ? 85 : q.hat || q.hero >= 18 ? 68 : 51),
+    let y =
+        q.y -
+        (q.hero === 28
+          ? 135
+          : q.hero >= 27
+            ? 116
+            : q.hero >= 25
+              ? 97
+              : q.hero >= 21
+                ? 85
+                : q.hat || q.hero >= 18
+                  ? 68
+                  : 51),
       n = 0
     while (
       n++ < 5 &&
@@ -26921,9 +29674,10 @@ function transit(text, duration = 750) {
     target(runner)
     ctx.clearRect(0, 0, runner.width, runner.height)
     const outfit = account()
-    if (!reducedFX && outfit.aura) drawAura(outfit.aura, runner.width / 2, 124, 1.2, time)
-    hero(sel, runner.width / 2, 124, 1.2, performance.now() / 620, 1, true, 0.14)
-    if (outfit.hat) drawHat(outfit.hat, runner.width / 2, 123, 1.2, time, sel)
+    const foot = sel >= 27 ? 136 : 124
+    if (!reducedFX && outfit.aura) drawAura(outfit.aura, runner.width / 2, foot, 1.2, time)
+    hero(sel, runner.width / 2, foot, 1.2, performance.now() / 620, 1, true, 0.14)
+    if (outfit.hat) drawHat(outfit.hat, runner.width / 2, foot - 1, 1.2, time, sel)
     ctx = old
     requestAnimationFrame(go)
   }
@@ -27486,9 +30240,83 @@ async function claimDaily() {
 
 // A thread is always tied to the signed-in account and one other player.
 const mailCall = (action, target = '', fields = {}) => callServer('mail', { action, target, ...fields })
-$('quickMail').onclick = () => {
-  if (!accountReady || localGame) return
+let dmTimer = 0,
+  dmSender = '',
+  pendingMail = null
+function dismissMail() {
+  clearTimeout(dmTimer)
+  pendingMail = null
+  dmSender = ''
   $('mailPop').hidden = true
+}
+function notifyMail(name, line) {
+  dismissMail()
+  if (name && $('letterName')?.textContent === crownName(name) && !$('veil').hidden) return
+  pendingMail = { name, line }
+  displayMail()
+}
+function displayMail() {
+  if (!pendingMail) return
+  const box = $('mailPop')
+  if (
+    document.hidden ||
+    !$('veil').hidden ||
+    !$('transit').hidden ||
+    !$('bag').hidden ||
+    chatOpen ||
+    $('hud').classList.contains('shopping')
+  ) {
+    box.hidden = true
+    dmTimer = setTimeout(displayMail, 450)
+    return
+  }
+  dmSender = pendingMail.name
+  $('mailFrom').textContent = pendingMail.line
+  box.hidden = false
+  if (!reducedFX && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    box.animate(
+      [
+        { translate: '0 calc(-100% - 130px)' },
+        { translate: '0 5px', offset: 0.73 },
+        { translate: '0 -2px', offset: 0.9 },
+        { translate: '0 0' },
+      ],
+      { duration: 485, easing: 'cubic-bezier(.21,.7,.27,1)' },
+    )
+    box
+      .querySelector('i')
+      .animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
+        duration: 8000,
+        fill: 'forwards',
+      })
+  }
+  dmTimer = setTimeout(() => {
+    if (reducedFX || matchMedia('(prefers-reduced-motion:reduce)').matches) return dismissMail()
+    box.animate([{ translate: '0 0' }, { translate: '0 calc(-100% - 130px)' }], {
+      duration: 210,
+      easing: 'ease-in',
+    })
+    dmTimer = setTimeout(dismissMail, 208)
+  }, 8000)
+}
+let mailDown
+$('mailPop').addEventListener('pointerdown', (e) => {
+  mailDown = e.clientY
+})
+$('mailPop').addEventListener('pointerup', (e) => {
+  if (mailDown - e.clientY > 18) {
+    e.preventDefault()
+    dismissMail()
+  }
+  mailDown = null
+})
+$('dismissDM').onclick = dismissMail
+$('readDM').onclick = () => openMessages(dmSender)
+$('quickMail').onclick = () => openMessages()
+function openMessages(sender) {
+  if (!accountReady || localGame) return
+  if (!$('veil').hidden) return
+  dismissMail()
   chatClose(true)
   resetInput()
   if (scene === 'shopping' || G?.sideShop) closeShop()
@@ -27498,7 +30326,9 @@ $('quickMail').onclick = () => {
     scene = 'paused'
     stopVoices()
   }
-  inboxPage(stop ? resume : closeModal)
+  const back = stop ? resume : closeModal
+  if (sender) openLetter(sender, back)
+  else inboxPage(back)
 }
 function inboxPage(back = leaderboard, search = '') {
   modal(
@@ -27552,6 +30382,7 @@ function inboxPage(back = leaderboard, search = '') {
   render(++seq)
 }
 function openLetter(name, back = leaderboard) {
+  if (pendingMail?.name === name) dismissMail()
   modal(
     '<h1>PRIVATE CHAT</h1><div class="row mailTitle"><em id="letterName"></em><button class="pixel" id="blockLetter">Block</button></div><div id="letterLog" role="log"><button id="olderMail" class="pixel" hidden>Earlier messages</button><div id="letterBody"></div></div><form id="letterForm" class="row" autocomplete="off"><input class="pixel entry" type="text" id="letterInput" maxlength="240" placeholder="Write a message…" aria-label="Private message"><button class="pixel" id="letterSend">Send</button></form><small id="letterStatus" role="status"></small><button class="pixel" id="mailBack">Back</button>',
     back,
@@ -27679,6 +30510,8 @@ function loadAlerts() {
     const log = JSON.parse(localStorage.getItem(key))
     if (Array.isArray(log?.rows)) eventsData = log
   } catch {}
+  eventsData.rows = eventsData.rows.filter((e) => e.title !== 'Level up')
+  dismissMail()
   $('eventToast').hidden = true
   markBell()
 }
@@ -27723,9 +30556,9 @@ function watchAlerts(data) {
       eventsData.lastMail = max(latest, eventsData.lastMail || 0)
       const line = data.newMail?.name ? 'From ' + crownName(data.newMail.name) : 'Open Messages to read it.'
       addAlert('New message', line)
-      alertCard('NEW MESSAGE', line, 'mailPop')
+      notifyMail(data.newMail?.name, line)
     } else if (changed) storeAlerts()
-    if (!data.mail) $('mailPop').hidden = true
+    if (!data.mail) dismissMail()
   }
   if (data.daily) {
     const day = floor(data.daily.now / 86400000)
@@ -27866,7 +30699,7 @@ function alertCard(title, detail, id = 'questPop') {
   box.lastElementChild.textContent = detail
   box.hidden = false
   clearTimeout(box.timer)
-  box.timer = setTimeout(() => (box.hidden = true), id === 'mailPop' ? 5100 : 6200)
+  box.timer = setTimeout(() => (box.hidden = true), 6200)
 }
 function trackQuest(clear = false) {
   if (
@@ -27929,7 +30762,7 @@ function trackQuest(clear = false) {
         plus++
     }
   }
-  if (!plus || threat() < spec.gate) return
+  if (!plus || (marathon() ? 1 + floor(G.t / 15) : G.wave) < spec.gate) return
   progress.value += plus
   if (progress.value < spec.count) return
   progress.done++
@@ -28135,14 +30968,8 @@ function earnXP(clear) {
     saved.endless = floor(G.t)
   }
   if (!delta) return
-  const old = playerLevel(saved.xp)
   G.runXP = (G.runXP || 0) + delta
   saved.xp = (saved.xp || 0) + delta
-  const level = playerLevel(saved.xp)
-  if (level > old) {
-    addAlert('Level up', 'You reached level ' + level + '!')
-    alertCard('LEVEL ' + level, '+' + fmt(G.runXP) + ' XP this run', 'levelPop')
-  }
 }
 
 // One permanent player name, with a different session key on each device.
@@ -28200,6 +31027,10 @@ async function callServer(op, data = {}) {
 function showOwner(active, helper = false) {
   if ((helperHere || ownerHere) && !helper && !active && !$('veil').hidden && $('ops')) closeControls()
   ownerHere = !!active
+  if (!ownerHere && sel === 29 && accountReady) {
+    sel = saved.sel = 1
+    pageIndex = 0
+  }
   helperHere = !!helper
   const title = active ? '👑 Admin' : 'Helper'
   if ($('adminDoor').textContent !== title) $('adminDoor').textContent = title
@@ -29172,7 +32003,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v8.8.0 · ' +
+    'v8.9.1 · ' +
     (inRoom && party.dedicated ? 'Server match · ' : '') +
     transport +
     ping +

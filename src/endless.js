@@ -5,7 +5,7 @@ function marathon() {
   return hard === 3 && !G.practice
 }
 function threat() {
-  return marathon() ? 1 + floor(G.t / 15) : G.wave
+  return marathon() ? 3 + floor(G.t / 6) : G.wave
 }
 function survivalClock() {
   const seconds = floor(G.t)
@@ -19,9 +19,9 @@ function survivalClock() {
     G.pattern = (G.pattern + 1) % rushPlans.length
     if (seconds % 30 === 0) G.mutation = one(mutations)
   }
-  if (seconds && seconds % 60 === 0) G.reinforce = true
+  if (seconds && seconds % 30 === 0) G.reinforce = true
   if (G.reinforce && !G.boss && G.zs.length < 139) {
-    G.boss = spawn(6 + ((floor(seconds / 60) - 1) % 4))
+    G.boss = spawn(6 + ((floor(seconds / 30) - 1) % 4))
     if (G.boss) {
       G.reinforce = false
       G.boss.timer = 1.6

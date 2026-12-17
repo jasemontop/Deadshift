@@ -5,7 +5,7 @@ function hideBulletin() {
   $('broadcast').hidden = true
   $('bulletinImage').removeAttribute('src')
 }
-function announce(text, photo, sender = 'jasem') {
+function announce(text, photo, sender = 'jasem', bang = false) {
   $('newsAuthor').textContent = photo
     ? ''
     : sender.toLowerCase() === 'jasem'
@@ -24,10 +24,31 @@ function announce(text, photo, sender = 'jasem') {
   } else img.removeAttribute('src')
   img.hidden = !photo
   box.classList.toggle('picture', !!photo)
+  box.classList.toggle('bang', bang)
+  if (bang) {
+    fx('bang')
+    if (!reducedFX && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+      (photo ? img : $('bulletin')).animate(
+        [{ scale: '.75' }, { scale: '1.05', offset: 0.44 }, { scale: '1' }],
+        { duration: 330, easing: 'ease-out' },
+      )
+  }
   $('bulletin').textContent = text
   $('bulletin').hidden = !text
   box.hidden = false
-  newsTimer = setTimeout(hideBulletin, photo ? (realMatch() ? 3900 : 5200) : 9400)
+  const label = $('bulletin')
+  label.style.fontSize = ''
+  if (bang && !photo) {
+    let size = parseFloat(getComputedStyle(label).fontSize)
+    while (
+      size > 18 &&
+      (label.scrollHeight > label.clientHeight + 1 || label.scrollWidth > label.clientWidth + 1)
+    ) {
+      size -= 2
+      label.style.fontSize = size + 'px'
+    }
+  }
+  newsTimer = setTimeout(hideBulletin, bang ? 3200 : photo ? (realMatch() ? 3900 : 5200) : 9400)
 }
 async function receiveNews(news) {
   const photo = news.photo === news.stamp
@@ -44,12 +65,12 @@ async function receiveNews(news) {
         const img = new Image()
         img.src = data.photo
         await img.decode()
-        if (saved.newsAt === news.stamp) announce(news.body, data.photo, news.sender)
+        if (saved.newsAt === news.stamp) announce(news.body, data.photo, news.sender, news.bang)
         return
       }
     } catch {}
   }
-  if (!photo && news.body && saved.newsAt === news.stamp) announce(news.body, null, news.sender)
+  if (!photo && news.body && saved.newsAt === news.stamp) announce(news.body, null, news.sender, news.bang)
 }
 $('hideNews').onclick = hideBulletin
 function pictureComposer() {
@@ -68,7 +89,9 @@ function pictureComposer() {
     $('newsDraft').hidden = true
     input.hidden = false
     send.disabled = false
-    hint.textContent = 'Paste an image into the message or choose a file.'
+    hint.textContent = $('sendBang')
+      ? 'Bang fills the screen and plays a boom.'
+      : 'Paste an image or choose a file.'
   }
   async function attach(file) {
     if (!file) return
@@ -198,12 +221,12 @@ function adminPanel() {
     ? `<section class="controlBlock"><strong>Helpers</strong><small>Helpers can send global messages, check stats, mute chat for 5 minutes and give up to 5,000,000 trophies per hour.</small>
     <div class="row"><button class="pixel" data-op="grantHelper">Add helper</button><button class="pixel" data-op="revokeHelper">Remove helper</button></div><div id="staffMembers" class="nameGrid"></div></section>`
     : ''
-  const messageTools = `<div class="row"><input class="pixel entry" maxlength="140" placeholder="Message or paste image" aria-label="Global message" id="newsText"><button class="pixel" id="sendAll">Send all</button></div><div class="row"><button type="button" id="newsPick" class="pixel">+ Image</button><input id="newsFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" hidden><small id="newsHelp" role="status"></small></div><div id="newsDraft" class="row" hidden><img id="newsPreview" alt="Global message preview"><button type="button" class="pixel" id="noPhoto">Remove</button></div>`
+  const messageTools = `<div class="row"><input class="pixel entry" maxlength="140" placeholder="Message or paste image" aria-label="Global message" id="newsText"></div><div class="row newsActions"><button class="pixel" id="sendAll">Send all</button>${owner ? '<button class="pixel" id="sendBang" title="Full screen with a boom">Bang</button>' : ''}<button type="button" id="newsPick"  class="pixel">+ Image</button><input id="newsFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" hidden><small id="newsHelp" role="status"></small></div><div id="newsDraft" class="row" hidden><img id="newsPreview" alt="Global message preview"><button type="button" class="pixel" id="noPhoto">Remove</button></div>`
   const server = owner
     ? `<section class="controlBlock"><strong>Server</strong><button id="restartGames" class="pixel" type="button">Restart games</button>${messageTools}<div class="row"><button class="pixel" id="liveNow">Live matches</button><button id="sendHorde" class="pixel">Spawn zombies</button></div></section>`
     : `<section class="controlBlock"><strong>Global message</strong>${messageTools}</section>`
   const liveTools = owner
-    ? `<section class="controlBlock"><strong>Match coins</strong><small>For this survival run only. Pick a player above.</small><div class="row"><input id="coinValue" type="text" value="500" autocomplete="off" placeholder="Coins" class="pixel entry" aria-label="Match coins"><button class="pixel" id="giveMatch">Give coins</button></div><div class="row" id="coinQuick">${[100, 500, 2500, 10000].map((n) => '<button class="pixel" data-grant="' + n + '">' + fmt(n) + '</button>').join('')}</div></section>`
+    ? `<section class="controlBlock">${realMatch() && !party?.duel && !G.practice && !p.observer ? '<button class="pixel" id="siegeButton">' + (p.colossus ? 'Restore my gun' : 'Equip Colossus') + '</button>' : ''}<strong>Match coins</strong><small>For this survival run only. Pick a player above.</small><div class="row"><input id="coinValue" type="text" value="500" autocomplete="off" placeholder="Coins" class="pixel entry" aria-label="Match coins"><button class="pixel" id="giveMatch">Give coins</button></div><div class="row" id="coinQuick">${[100, 500, 2500, 10000].map((n) => '<button class="pixel" data-grant="' + n + '">' + fmt(n) + '</button>').join('')}</div></section>`
     : ''
   const tabs = owner
     ? `<div id="opsTabs" class="row">${['Match', 'Trophies', 'Moderation', 'Helpers', 'Accounts'].map((x) => '<button class="pixel" type="button">' + x + '</button>').join('')}</div>`
@@ -224,16 +247,50 @@ function adminPanel() {
   let timer,
     seq = 0
   const composer = pictureComposer()
-  $('sendAll').onclick = async (e) => {
-    const button = e.currentTarget
-    button.disabled = true
+  async function sendNews(bang) {
+    if ($('sendAll').disabled) return
+    const bangBtn = $('sendBang')
+    $('sendAll').disabled = true
+    if (bangBtn) bangBtn.disabled = true
     try {
-      await run('broadcast', { text: composer.photo ? '' : $('newsText').value, photo: composer.photo })
+      await run('broadcast', {
+        text: composer.photo ? '' : $('newsText').value,
+        photo: composer.photo,
+        bang,
+      })
     } finally {
-      button.disabled = false
+      if ($('sendAll')) $('sendAll').disabled = false
+      if (bangBtn) bangBtn.disabled = false
     }
   }
-
+  $('sendAll').onclick = () => sendNews(false)
+  if ($('sendBang')) $('sendBang').setAttribute('aria-label', 'Bang • full screen with a boom')
+  if ($('sendBang')) $('sendBang').onclick = () => sendNews(true)
+  const cannon = $('siegeButton')
+  if (cannon)
+    cannon.onclick = async () => {
+      const key = G.runKey
+      cannon.disabled = true
+      try {
+        await adminCall('colossus')
+        if (!cannon.isConnected || !realMatch() || G.runKey !== key || party?.duel || p.observer) return
+        const on = !(party?.colossus ?? p.colossus)
+        p.colossus = on
+        p.gun = 0
+        if (party) {
+          party.colossus = on
+          party.flush?.()
+        }
+        closeControls()
+        fx(on ? 'power' : 'pick')
+        notice(on ? 'Colossus equipped' : 'Gun restored')
+        updateHUD(true)
+      } catch (err) {
+        output.textContent = err.message
+      } finally {
+        cannon.disabled = false
+      }
+    }
   if (!owner) helperGifts(field, output)
   function names(el, items, empty) {
     el.replaceChildren()
@@ -503,9 +560,9 @@ function chooseHorde(q) {
     types = allKinds.filter((i) => isBoss(i) === bosses)
     count = bosses ? 1 : 5
     index = 0
-    $('packSize').hidden = bosses
+    for (const b of $('packSize').children) b.hidden = bosses && ![1, 50].includes(Number(b.textContent))
     $('packSize').nextElementSibling.textContent = bosses
-      ? 'One boss per spawn. Defeat it to clear the wave.'
+      ? 'Choose 1 or 50. Spawns use available room in this wave.'
       : 'They enter from the edges and count toward the wave.'
     show()
   }
@@ -763,6 +820,7 @@ function welcomeOwner(event) {
   const guest = {
     ...initialPlayer(),
     ...q,
+    energy: q.observer ? 0 : 100,
     id: q.hero,
     human: true,
     ghost: !!q.observer,

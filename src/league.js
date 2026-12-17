@@ -53,6 +53,10 @@ async function callServer(op, data = {}) {
 function showOwner(active, helper = false) {
   if ((helperHere || ownerHere) && !helper && !active && !$('veil').hidden && $('ops')) closeControls()
   ownerHere = !!active
+  if (!ownerHere && sel === 29 && accountReady) {
+    sel = saved.sel = 1
+    pageIndex = 0
+  }
   helperHere = !!helper
   const title = active ? '👑 Admin' : 'Helper'
   if ($('adminDoor').textContent !== title) $('adminDoor').textContent = title

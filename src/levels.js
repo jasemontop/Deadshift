@@ -71,12 +71,6 @@ function earnXP(clear) {
     saved.endless = floor(G.t)
   }
   if (!delta) return
-  const old = playerLevel(saved.xp)
   G.runXP = (G.runXP || 0) + delta
   saved.xp = (saved.xp || 0) + delta
-  const level = playerLevel(saved.xp)
-  if (level > old) {
-    addAlert('Level up', 'You reached level ' + level + '!')
-    alertCard('LEVEL ' + level, '+' + fmt(G.runXP) + ' XP this run', 'levelPop')
-  }
 }

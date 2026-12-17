@@ -351,7 +351,7 @@ function drawHome() {
     let a = max(0, sin(time * 2 + phase))
     if (a > 0.3) star(cx + x * ls, ly + v * ls, round(a * 3), '#fffde2')
   }
-  const shown = min(3, heroes.length - pageIndex * 3)
+  const shown = min(3, heroes.length - (owns(29) ? 0 : 1) - pageIndex * 3)
   for (let i = 0; i < shown; i++) {
     let id = pageIndex * 3 + i,
       on = sel === id,

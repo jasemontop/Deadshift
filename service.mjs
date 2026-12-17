@@ -71,7 +71,11 @@ async function digestId(raw) {
 }
 const validTag = (s) => typeof s === 'string' && /^[A-Za-z0-9_]{1,14}$/.test(s)
 const bannedReply = (row) => ({ error: 'Banned', until: Number(row.banned), reason: row.reason })
-function progressText(data) {
+function selectedHero(input, canUseDemon = false) {
+  const id = bound(input, 0, 29)
+  return id === 29 && !canUseDemon ? 1 : id
+}
+function progressText(data, sovereign = false) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null
   const copy = {}
   for (const field of 'sel stage collection belt blueprints gear drills hard impossible waveBest waveRecord high stars kills tutorialDone visitedPlaza best quests trail xp endless autoStart'.split(
@@ -79,6 +83,12 @@ function progressText(data) {
   )) {
     if (Object.hasOwn(data, field)) copy[field] = data[field]
   }
+  if ('sel' in copy) copy.sel = selectedHero(copy.sel, sovereign)
+  if (Array.isArray(copy.collection?.owned))
+    copy.collection = {
+      ...copy.collection,
+      owned: copy.collection.owned.filter((i) => Number.isInteger(i) && i >= 0 && i < 29),
+    }
   if (copy.trail)
     copy.trail = {
       done: bound(copy.trail.done, 0, Number.MAX_SAFE_INTEGER),
@@ -97,8 +107,8 @@ async function currentAnnouncement(sq, now) {
     now - 45000,
   ).first()
   if (row?.body?.startsWith('\u001e')) {
-    const [sender, body] = JSON.parse(row.body.slice(1))
-    return { ...row, body, sender }
+    const [sender, body, bang] = JSON.parse(row.body.slice(1))
+    return { ...row, body, sender, ...(bang === true ? { bang: true } : {}) }
   }
   return row
 }
@@ -306,7 +316,7 @@ async function profileRequest(db, b, id, now, sq, all) {
         player,
         salt,
         verifier,
-        progressText(b.progress) || '{}',
+        progressText(b.progress, !!seal) || '{}',
       )
       if (!added) return fail('Code already saved. Use Log in.')
     } else await write('UPDATE accounts75 SET failures=0,attempts_at=0 WHERE id=?', player)
@@ -667,7 +677,9 @@ async function profileRequest(db, b, id, now, sq, all) {
       if (b.confirm !== true) return fail('Confirm the restart first.')
       return db.relay?.scheduleRestart?.(now) || fail('Use your Render server to restart games.')
     }
+    if (b.action === 'colossus') return { ok: true }
     if (b.action === 'broadcast') {
+      if (b.bang && !isOwner) return fail('Only the owner can send a Bang.')
       const msg = clean(b.text)
       if (b.photo) {
         if (!validBulletin(b.photo)) return fail('Pick a smaller picture and try again.')
@@ -683,7 +695,7 @@ async function profileRequest(db, b, id, now, sq, all) {
       await sq(
         "INSERT INTO news6(k,stamp,body) VALUES('world',?,?) ON CONFLICT(k) DO UPDATE SET stamp=excluded.stamp,body=excluded.body",
         now,
-        '\u001e' + JSON.stringify([b.photo ? '' : u.name, b.photo ? '' : msg]),
+        '\u001e' + JSON.stringify([b.photo ? '' : u.name, b.photo ? '' : msg, b.bang === true]),
       ).run()
       return { ok: true }
     }
@@ -720,7 +732,8 @@ async function profileRequest(db, b, id, now, sq, all) {
         name: u.name,
         slot: 4,
         observer: b.observer === true,
-        hero: bound(b.hero, 0, 26),
+        hero: selectedHero(b.hero, true),
+        sovereign: !b.observer,
         skin: bound(b.skin, 0, 23),
         hat: bound(b.hat, 0, 13),
         aura: bound(b.aura, 0, 20),
@@ -879,7 +892,7 @@ async function profileRequest(db, b, id, now, sq, all) {
     if (!b.progress && Number.isInteger(b.revision) && b.revision !== u.currentrev)
       return { conflict: true }
     if (b.progress) {
-      const body = progressText(b.progress)
+      const body = progressText(b.progress, await owner(u))
       if (!body) return fail('Save too large.')
       const updated = await first(
         'UPDATE accounts75 SET progress=?,revision=revision+1 WHERE id=? AND revision=? RETURNING revision',
@@ -986,7 +999,7 @@ async function profileRequest(db, b, id, now, sq, all) {
       visit: db.relay?.visitRequest(id, now),
     }
   }
-  return { verified: u.name }
+  return { verified: u.name, sovereign: await owner(u) }
 }
 
 export async function handle(db, b, link = null) {
@@ -1099,13 +1112,13 @@ export async function handle(db, b, link = null) {
     }
     const zone = b.zone === 'shop' ? 'shop' : 'lobby'
     // Mirror townBounds in the canvas for both HTTP and live presence.
-    const [left, right, bottom] = zone === 'shop' ? [48, 552, 303] : [-175, 775, 397]
+    const [left, right, bottom] = zone === 'shop' ? [48, 552, 303] : [-375, 975, 397]
     const pose = JSON.stringify([
       bound(b.x * 100, left * 100, right * 100) / 100,
       bound(b.y * 100, 20700, bottom * 100) / 100,
       b.dir === -1 ? -1 : 1,
       b.run ? 1 : 0,
-      bound(b.hero, 0, 26),
+      selectedHero(b.hero, person.name === 'jasem'),
       bound(b.skin, 0, 23),
       bound(b.hat, 0, 13),
       bound(b.pet, 0, 23),
@@ -1163,7 +1176,8 @@ export async function handle(db, b, link = null) {
       realtime: !!db.realtime,
     }
   }
-  let name = ''
+  let name = '',
+    sovereign = false
   if (!['push', 'pull', 'move', 'leave', 'lobby', 'chat', 'list', 'launch', 'invite'].includes(b.op)) {
     // Commit a new identity and its session together. Inventory and spending
     // are also a unit on PostgreSQL, even if the web process is interrupted.
@@ -1179,9 +1193,10 @@ export async function handle(db, b, link = null) {
       : await profileRequest(db, b, id, now, sq, all)
     if (!result.verified) return result
     name = result.verified
+    sovereign = result.sovereign
   }
   let room = String(b.room || '').toUpperCase(),
-    hero = bound(b.hero, 0, 26),
+    hero = selectedHero(b.hero, sovereign),
     skin = bound(b.skin, 0, 23),
     pet = bound(b.pet, 0, 23)
   skin += 100 * bound(b.hat, 0, 13) + 10000 * bound(b.aura, 0, 20)
@@ -1284,6 +1299,8 @@ export async function handle(db, b, link = null) {
       x: bound(input.x * 100, -100, 100) / 100,
       y: bound(input.y * 100, -100, 100) / 100,
       fire: !!input.fire,
+      colossus: input.colossus === true,
+      gate: input.gate === true,
       a: Number.isFinite(input.a) ? input.a : 0,
       dash: bound(input.dash, 0, 999999),
       cast: bound(input.cast, 0, 999999),
@@ -1501,6 +1518,17 @@ export async function handle(db, b, link = null) {
             h: bound(b.h || 360, 342, 650),
           }
         : null
+    // Only the database-backed owner seal can grant special powers. No
+    // privilege is read from the player's profile, loadout, or input packet.
+    const crown = players.find((q) => q.name === 'jasem')
+    if (crown && db.pin) {
+      const sql = 'SELECT seal FROM survivors WHERE id=? AND handle=?'
+      const row = db.scores
+        ? (await db.scores.query(sql, [crown.user, 'jasem']))[0]
+        : await sq(sql, crown.user, 'jasem').first()
+      crown.sovereign = !!row?.seal && row.seal === (await digestId('owner/' + crown.user + '/' + db.pin))
+    }
+    for (const q of players) q.hero = selectedHero(q.hero, q.sovereign)
     db.relay?.launch(room, id, players.map(unpack), now, options)
     return { dedicated: !!options, players: players.map(({ user, ...q }) => unpack(q)) }
   }

@@ -309,6 +309,19 @@ function fx(name) {
     tone(heavy ? 144 : 176, heavy ? 46 : 78, heavy ? 0.238 : 0.093, heavy ? 0.305 : 0.144, 'sine')
     return
   }
+  if (name === 'bang') {
+    // Original bass hit with a short attack and a descending, reverberant tail.
+    // It goes through the same mute, master gain and limiter as every other sound.
+    tone(220, 47, 0.19, 0.57, 'triangle')
+    tone(87, 35, 1.6, 0.95)
+    tone(129, 57, 1.04, 0.47, 'triangle', 0.021)
+    hiss(1600, 115, 0.55, 0.58)
+    for (let i = 1; i <= 4; i++) {
+      tone(86, 32, 1.2, 0.4 / i, 'sine', 0.13 * i)
+      hiss(440, 80, 0.88, 0.23 / i, 0.12 * i)
+    }
+    return
+  }
   if (name === 'boom' || name === 'power') {
     tone(126, 27, 0.53, 0.32)
     hiss(1150, 125, 0.46, 0.39)

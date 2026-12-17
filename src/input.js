@@ -9,17 +9,54 @@ function downloadGame() {
 // Keep taps, aiming and movement responsive through a photo announcement.
 window.addEventListener(
   'pointerdown',
-  () => {
-    if (!$('broadcast').hidden && $('broadcast').classList.contains('picture')) hideBulletin()
+  (e) => {
+    const box = $('broadcast')
+    if (!box.hidden && !box.contains(e.target) && box.matches('.picture,.bang')) hideBulletin()
   },
   { capture: true, passive: true },
 )
-function resetInput() {
+const gateControls = new Set()
+function holdingGate() {
+  return (
+    gateControls.size > 0 &&
+    !document.hidden &&
+    !chatOpen &&
+    $('veil').hidden &&
+    scene === 'play' &&
+    !G?.won &&
+    (!G?.practice || G.practice.step === 5)
+  )
+}
+function pressGate(key) {
+  if (
+    sel !== 29 ||
+    !ownerHere ||
+    party?.duel ||
+    p.hp <= 0 ||
+    G.won ||
+    scene !== 'play' ||
+    gateControls.has(key)
+  )
+    return
+  gateControls.add(key)
+  power()
+}
+function releaseGate(key) {
+  if (!gateControls.size) return
+  if (key === undefined) gateControls.clear()
+  else if (!gateControls.delete(key)) return
+  if (gateControls.size || !p || !G || sel !== 29) return
+  if (isGuest()) party.flush?.()
+  else channelGate(false)
+}
+function resetInput(keepGate = false) {
+  if (keepGate !== true) releaseGate()
   keys = {}
   stick = aim = look = trigger = pending = null
 }
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'Escape' && !$('broadcast').hidden && $('broadcast').classList.contains('picture')) {
+  if (e.code === 'Escape' && !$('broadcast').hidden && $('broadcast').matches('.picture,.bang')) {
+    e.stopImmediatePropagation()
     hideBulletin()
     return
   }
@@ -54,8 +91,11 @@ window.addEventListener('keydown', (e) => {
     if (e.target === $('username') || !$('veil').hidden) return
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
       e.preventDefault()
-      const n = min(3, heroes.length - pageIndex * 3)
-      select(((sel + (e.code === 'ArrowLeft' ? n - 1 : 1)) % n) + pageIndex * 3)
+      const n = $('select').children.length
+      const index = sel - pageIndex * 3
+      const first = e.code === 'ArrowLeft' ? n - 1 : 0
+      const next = index < 0 || index >= n ? first : (index + (e.code === 'ArrowLeft' ? n - 1 : 1)) % n
+      select(pageIndex * 3 + next)
     }
     if (e.code === 'Enter' && e.target === document.body) $('join').requestSubmit()
     return
@@ -85,7 +125,7 @@ window.addEventListener('keydown', (e) => {
   keys[e.code] = true
   if (['Space', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
   if (e.code === 'Space' || e.code === 'ShiftLeft') dash()
-  if (e.code === 'KeyE') power()
+  if (e.code === 'KeyE') sel === 29 ? pressGate('E') : power()
   if (e.code === 'KeyF' && !G.place) pending = { a: aimAngle(), life: 0.17 }
   if (e.code === 'KeyF' && isGuest() && !G.place) {
     party.input.tap++
@@ -93,9 +133,25 @@ window.addEventListener('keydown', (e) => {
   }
 })
 window.addEventListener('keyup', (e) => {
+  if (e.code === 'KeyE') releaseGate('E')
   delete keys[e.code]
   if (e.code === 'KeyF' && isGuest()) party.flush?.()
 })
+// Keep the virtual stick within a thumb's reach on a long drag. Once
+// the thumb hits the rim, the origin follows so reversing takes one short slide.
+function moveThumb(origin, point, radius) {
+  let dx = point.x - origin.x,
+    dy = point.y - origin.y
+  const d = hypot(dx, dy)
+  if (d > radius) {
+    dx *= radius / d
+    dy *= radius / d
+    origin.x = point.x - dx
+    origin.y = point.y - dy
+  }
+  origin.dx = d < 3 ? 0 : dx
+  origin.dy = d < 3 ? 0 : dy
+}
 function point(e) {
   let rect = cv.getBoundingClientRect()
   return {
@@ -158,7 +214,7 @@ cv.onpointerdown = (e) => {
     }
     let m = point(e)
     if (e.clientX < innerWidth / 2 && !stick) stick = { ...m, dx: 0, dy: 0 }
-    else setTrigger(e)
+    else if (!trigger) setTrigger(e)
   } else if (e.button === 0) setTrigger(e)
 }
 cv.onpointermove = (e) => {
@@ -170,9 +226,7 @@ cv.onpointermove = (e) => {
   }
   if (e.pointerType !== 'touch') look = m
   if (stick?.id === e.pointerId) {
-    stick.dx = m.x - stick.x
-    stick.dy = m.y - stick.y
-    if (hypot(stick.dx, stick.dy) < 4) stick.dx = stick.dy = 0
+    moveThumb(stick, m, 23)
   }
   if (trigger?.id === e.pointerId && !trigger.stick) aim = m
 }
@@ -194,5 +248,6 @@ window.addEventListener('blur', () => {
   if (!party && (scene === 'play' || scene === 'rest')) pause()
 })
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) releaseGate()
   if (!party && document.hidden && (scene === 'play' || scene === 'rest')) pause()
 })

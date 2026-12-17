@@ -6737,9 +6737,6 @@ body.lowFX #broadcast.picture img {
 #questPop {
   --accent: #ffdf53;
 }
-#mailPop {
-  --accent: #70ffed;
-}
 #quickMail.unread {
   border-color: #7ff5e8;
   --light: #948cf5;
@@ -6873,22 +6870,11 @@ body.lowFX #broadcast.picture img {
   font-size: 2.65rem;
   color: #93ffff;
 }
-#levelPop {
-  --accent: #8effae;
-}
-#levelPop strong,
 #bonusPop strong {
   font-size: clamp(15px, 2.55rem, 23px);
 }
-#levelPop span {
-  display: none;
-}
-#levelPop,
 #bonusPop {
   padding-block: 0.9rem;
-}
-#signals:has(#questPop:not([hidden])) #levelPop {
-  display: none;
 }
 body:has(#hud:not([hidden])) #signals {
   top: auto;
@@ -7132,5 +7118,1438 @@ body:not(.lowFX) #hud #actions #super.ready canvas {
 @media (prefers-reduced-motion: reduce) {
   body #hud #actions #super.ready canvas {
     animation: none;
+  }
+}
+
+/* Private messages stay separate from quest awards and combat feedback. */
+#mailPop {
+  position: fixed;
+  z-index: 48;
+  bottom: calc(12rem + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  width: min(448px, 94vw);
+  padding: 12px 10px 15px 16px;
+  color: #faf6ff;
+  background: linear-gradient(116deg, #2b254e, #181731);
+  border: 3px solid #0f0c22;
+  box-shadow:
+    inset 0 3px #57f4de,
+    inset 0 -4px #454071,
+    0 4px #0f0c2277;
+  pointer-events: none;
+  text-align: left;
+  text-shadow: 0 2px #0b0e24;
+  line-height: 1;
+  overflow: hidden;
+}
+#mailPop svg {
+  width: 47px;
+  filter: drop-shadow(0 3px #110e28);
+}
+#mailPop strong {
+  display: block;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  color: #86ffed;
+  font-size: 26px;
+}
+#mailFrom {
+  display: block;
+  font-size: 23px;
+  margin-top: 3px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#mailPop button {
+  pointer-events: auto;
+  font-size: 24px;
+  min-height: 43px;
+  min-width: 40px;
+  touch-action: manipulation;
+}
+#readDM {
+  background: #ffdb61;
+  color: #211532;
+  text-shadow: none;
+  padding: 2px 13px 6px;
+  box-shadow:
+    inset 0 -5px #e9862e,
+    inset 0 3px #fff7ab;
+}
+#mailPop #dismissDM {
+  font: 26px/1 sans-serif;
+  color: #c5c5ed;
+}
+#mailPop i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: #6cf8e7;
+  transform-origin: left;
+}
+body:has(#hud:not([hidden])) #mailPop {
+  bottom: auto;
+  top: max(12rem, 75px);
+  left: calc(var(--side, 0px) + 2vw);
+  transform: none;
+  width: clamp(330px, 30vw, 420px);
+}
+body:has(#hud:not([hidden])) #mailPop strong {
+  font-size: clamp(20px, 2.1vw, 26px);
+}
+body:has(#hud:not([hidden])) #mailPop span {
+  font-size: clamp(18px, 1.9vw, 23px);
+}
+body:has(#hud:not([hidden])) #mailPop svg {
+  width: 36px;
+}
+body:has(#veil:not([hidden]), #hud.shopping, #bag:not([hidden]), #chat.writing, #transit:not([hidden]))
+  #mailPop,
+body:has(#hud.shopping, #bag:not([hidden])) :is(#peopleTray, #chat:not(.writing), #signals),
+body:has(#veil:not([hidden])) #peopleTray {
+  display: none;
+}
+#quickMail.unread {
+  border-color: #62f9e4;
+  box-shadow:
+    inset 0 3px #80ffec,
+    inset 0 -4px #7051a6;
+  color: #fffbd7;
+}
+#quickMail.unread:after {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  height: 10px;
+  width: 10px;
+  background: #ff536c;
+}
+#quickMail {
+  position: relative;
+}
+#mailPop:not([hidden]) ~ #signals {
+  pointer-events: none;
+}
+#modal :is(#mailSearch, #letterInput),
+#chat #words {
+  font-size: clamp(17px, 3.2rem, 25px);
+}
+#hud #actions #super {
+  width: auto;
+  max-width: none;
+}
+#hud #actions #super span {
+  white-space: nowrap;
+  min-width: 0;
+}
+#hud #actions #super canvas {
+  flex-shrink: 0;
+}
+#chat #chatHead {
+  touch-action: manipulation;
+}
+#hub #dock {
+  bottom: max(1.7rem, env(safe-area-inset-bottom));
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  body {
+    --pad: max(6px, env(safe-area-inset-top));
+    --row: clamp(34px, 4.65rem, 42px);
+    --social: calc(var(--pad) + 2 * var(--row) + 10px);
+  }
+  #home #hub #topbar {
+    top: var(--pad);
+    left: 6px;
+    right: 6px;
+    display: flex;
+    gap: 4px;
+    align-items: stretch;
+    flex-wrap: nowrap;
+  }
+  #hub #topbar .spacer,
+  #hub #topbar #expand {
+    display: none;
+  }
+  #hub #topbar button,
+  #hub #topbar #socialRow button,
+  #hub #topbar #rewardTools #dailyBtn {
+    height: var(--row);
+    min-height: 0;
+    min-width: var(--row);
+    margin: 0;
+    max-width: none;
+    line-height: 1;
+    padding: 0 5px 4px;
+    font-size: clamp(15px, 4.5vw, 20px);
+    gap: 3px;
+  }
+  #hub #topbar #profileName,
+  #hub #topbar #profileName.long {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    padding-inline: 3px;
+    gap: 2px;
+    font-size: clamp(14px, 4.4vw, 19px);
+    white-space: nowrap;
+  }
+  #hub #topbar #profileName.long {
+    font-size: clamp(13px, 3.85vw, 17px);
+  }
+  #profileName .levelTag {
+    margin: 0 0 0 2px;
+    font-size: 0.94em;
+  }
+  #hub #topbar #changeHero {
+    font-size: clamp(14px, 4.35vw, 19px);
+    padding: 0 6px 4px;
+  }
+  #hub #topbar #changeHero canvas {
+    display: none;
+  }
+  #hub #topbar #socialRow {
+    position: absolute;
+    top: calc(var(--row) + 4px);
+    left: 0;
+    display: flex;
+    gap: 4px;
+    width: calc(100% - 16vw - 5px);
+    max-width: none;
+  }
+  #hub #topbar #socialRow :is(#townCash, #starShortcut, #rewardTools) {
+    flex: 1 1 auto;
+    position: static;
+    min-width: 0;
+    height: var(--row);
+    max-width: none;
+  }
+  #hub #topbar #socialRow #rewardTools #dailyBtn {
+    width: 100%;
+    min-width: 0;
+  }
+  #home #hub #topbar #indexBtn {
+    position: absolute;
+    display: flex;
+    right: 0;
+    top: calc(var(--row) + 4px);
+    width: 16vw;
+    font-size: clamp(14px, 4.4vw, 20px);
+  }
+  #hub #topbar #guide,
+  #hub #topbar #board,
+  #hub #topbar #prefs {
+    width: var(--row);
+    font-size: 20px;
+  }
+  #hub.market #topbar #guide {
+    display: none;
+  }
+  #hub #topbar #exitMarket {
+    position: static;
+    width: var(--row);
+  }
+  #home #hub #vendorList {
+    gap: 4px;
+    width: 96vw;
+    left: 2vw;
+    right: auto;
+    transform: none;
+    justify-content: center;
+  }
+  #home #hub #vendorList button {
+    height: clamp(35px, 5.2rem, 47px);
+    font-size: clamp(14px, 4vw, 19px);
+    padding: 1px 7px 5px;
+  }
+  #home #hub #townDash {
+    bottom: 25rem;
+    height: 43px;
+    font-size: 19px;
+    min-width: 76px;
+    right: 8px;
+  }
+  #home #hub #dock {
+    left: 6px;
+    right: 6px;
+    width: auto;
+    transform: none;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+  #home #hub #dock button {
+    min-width: 0;
+    flex: 1;
+    height: clamp(43px, 6.1rem, 56px);
+    font-size: min(4.65vw, 20px);
+    padding-inline: 4px;
+    gap: 4px;
+  }
+  #home #hub #dock button i {
+    display: none;
+  }
+  #peopleTray,
+  body:has(#hud:not([hidden])) #peopleTray {
+    top: var(--social);
+    right: 6px;
+    gap: 4px;
+  }
+  #peopleTray #peopleHead,
+  #peopleTray #matchAdmin,
+  #chat #chatHead {
+    height: var(--row);
+    min-height: var(--row);
+    font-size: 16px;
+    padding: 0 6px 4px;
+  }
+  #peopleTray #quickRow {
+    gap: 4px;
+    margin: 0;
+  }
+  #quickMail,
+  #notices {
+    min-width: var(--row);
+    width: var(--row);
+    min-height: var(--row);
+    height: var(--row);
+    padding: 0 0 3px;
+    gap: 0;
+  }
+  #quickMail {
+    font-size: 0;
+  }
+  #quickMail i {
+    width: 18px;
+    height: 13px;
+  }
+  #peopleTray #peopleTools {
+    gap: 4px;
+  }
+  #peopleList {
+    max-height: 20rem;
+    margin-top: 0;
+  }
+  #peopleList:empty {
+    display: none;
+  }
+  body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.writing) {
+    top: var(--social);
+    left: 6px;
+    right: auto;
+    align-items: flex-start;
+    max-width: 51vw;
+  }
+  #chat:not(.writing) #chatHead {
+    padding: 0 6px 4px;
+    font-size: min(4vw, 17px);
+    min-height: var(--row);
+    gap: 3px;
+  }
+  #chat:not(.writing) #chatHead:before {
+    display: none;
+  }
+  #chat:not(.writing) #chatHead kbd {
+    display: none;
+  }
+  #chat:not(.writing) #chats {
+    margin: 0;
+    width: auto;
+    max-width: 51vw;
+  }
+  #peopleTray #peopleHead {
+    font-size: min(4vw, 17px);
+  }
+  #hub #tour {
+    font-size: 17px;
+  }
+  #hub #bag {
+    top: var(--social);
+    bottom: max(9rem, calc(55px + env(safe-area-inset-bottom)));
+  }
+  #hud {
+    --ctrl: clamp(39px, 5.5rem, 50px);
+    --bar2: calc(var(--pad) + var(--ctrl) + 5px);
+    --safe: max(7px, env(safe-area-inset-bottom));
+  }
+  #hud:not(.duel) :is(#life, #pause, #shopToggle) {
+    top: var(--pad);
+    height: var(--ctrl);
+    min-height: 0;
+  }
+  #hud #life {
+    left: 6px;
+    width: calc(50% - 9px);
+    gap: 5px;
+    padding: 4px 7px;
+  }
+  #hud #life #meter {
+    min-width: 0;
+    flex: 1;
+  }
+  #hud #life i {
+    width: 6vw;
+    height: 6vw;
+  }
+  #hud #hp {
+    font-size: clamp(14px, 4.6vw, 19px);
+  }
+  #hud #pause {
+    right: 6px;
+    width: var(--ctrl);
+    min-width: 0;
+  }
+  #hud #shopToggle {
+    right: calc(var(--ctrl) + 10px);
+    left: auto;
+    width: calc(50% - var(--ctrl) - 12px);
+    padding-inline: 2px;
+    font-size: 4.45vw;
+    gap: 3px;
+    white-space: nowrap;
+  }
+  #hud #shopToggle i {
+    max-width: 4.9vw;
+  }
+  #hud #tally,
+  #hud #tally.big {
+    top: var(--bar2);
+    left: 6px;
+    width: 24vw;
+    max-width: none;
+    right: auto;
+    height: var(--row);
+    gap: 3px;
+    font-size: min(4.4vw, 19px);
+    padding: 0 3px 3px;
+  }
+  #hud #tally i {
+    max-width: 5vw;
+    max-height: 5vw;
+  }
+  #hud #counter {
+    left: calc(24vw + 11px);
+    transform: none;
+    right: 6px;
+    top: var(--bar2);
+    width: auto;
+    height: var(--row);
+    display: flex;
+    gap: 2vw;
+    justify-content: center;
+    align-items: center;
+    padding: 0 3px 7px;
+    white-space: nowrap;
+  }
+  #hud #round,
+  #hud #goal {
+    font-size: clamp(13px, 4.15vw, 19px);
+    line-height: 1;
+  }
+  #hud #counter:after {
+    bottom: 4px;
+    height: 3px;
+  }
+  body:has(#hud:not([hidden])) {
+    --social: calc(var(--pad) + clamp(39px, 5.5rem, 50px) + var(--row) + 10px);
+  }
+  body:has(#hud:not([hidden])) #peopleTray {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  body:has(#hud:not([hidden])) #peopleList {
+    position: absolute;
+    right: 0;
+    top: calc(var(--row) + 4px);
+  }
+  #hud #message {
+    top: calc(var(--bar2) + var(--row) * 2 + 11px);
+    font-size: min(4.6vw, 19px);
+    line-height: 1.03;
+    max-width: 90vw;
+  }
+  #hud #bossbar {
+    top: calc(var(--bar2) + var(--row) * 2 + 10px);
+  }
+  #hud:has(#bossbar:not([hidden])) #message {
+    margin-top: 4.5rem;
+  }
+  #hud #actions {
+    left: auto;
+    right: 7px;
+    bottom: var(--safe);
+    gap: 5px;
+    flex-direction: row;
+  }
+  #hud #actions button,
+  #hud #actions #super {
+    height: clamp(48px, 6.35rem, 59px);
+    width: auto;
+    min-width: 22vw;
+    max-width: 60vw;
+    font-size: clamp(16px, 4.7vw, 21px);
+    padding: 2px 9px 6px;
+    gap: 4px;
+  }
+  #hud #actions #super canvas {
+    width: 24px;
+    height: 29px;
+  }
+  #hud #actions #super span {
+    white-space: normal;
+    line-height: 1;
+  }
+  #hud #firePad {
+    right: 12px;
+    bottom: calc(var(--safe) + clamp(48px, 6.35rem, 59px) + 11px);
+    width: clamp(74px, 21.8vw, 98px);
+    height: clamp(74px, 21.8vw, 98px);
+    font-size: 23px;
+  }
+  #hud #goHome {
+    left: 6px;
+    right: auto;
+    bottom: var(--safe);
+    min-width: 59px;
+    height: 43px;
+    font-size: 16px;
+  }
+  #hud #guidance {
+    font-size: 16px;
+    left: 6px;
+    bottom: calc(var(--safe) + 66px);
+    max-width: 58vw;
+  }
+  #hud #placing {
+    width: calc(100% - 12px);
+    bottom: var(--safe);
+    gap: 5px;
+    font-size: 16px;
+    padding: 6px;
+  }
+  #hud #placing button {
+    font-size: 17px;
+    min-height: 42px;
+    flex-shrink: 0;
+  }
+  #hud:has(#placing:not([hidden])) #goHome {
+    visibility: hidden;
+  }
+  #hud.shopping #shop {
+    max-width: 94vw;
+    min-width: min(300px, 90vw);
+  }
+  #hud.shopping #shop #wallet {
+    font-size: min(5.3vw, 21px);
+    gap: 5px;
+  }
+  #hud.shopping #shop #wallet.manyDigits {
+    font-size: min(4.85vw, 20px);
+  }
+  #hud.shopping #shop #wallet .runStars {
+    padding-left: 6px;
+    gap: 4px;
+  }
+  #hud.shopping #shop #wallet i {
+    max-width: 5.4vw;
+    max-height: 5.4vw;
+  }
+  #hud.shopping #shop .item {
+    font-size: clamp(17px, 5.25vw, 24px);
+  }
+  #hud.shopping #shop .item small {
+    font-size: clamp(16px, 4.75vw, 21px);
+  }
+  #mailPop,
+  body:has(#hud:not([hidden])) #mailPop {
+    width: calc(100vw - 16px);
+    gap: 6px;
+    bottom: calc(9rem + env(safe-area-inset-bottom));
+    top: auto;
+    left: 8px;
+    transform: none;
+    padding: 9px 4px 12px 10px;
+  }
+  #mailPop svg,
+  body:has(#hud:not([hidden])) #mailPop svg {
+    width: 34px;
+  }
+  #mailPop strong,
+  body:has(#hud:not([hidden])) #mailPop strong {
+    font-size: clamp(18px, 5.4vw, 23px);
+  }
+  #mailFrom,
+  body:has(#hud:not([hidden])) #mailFrom {
+    font-size: clamp(17px, 5vw, 21px);
+  }
+  #mailPop button {
+    font-size: 20px;
+    min-height: 41px;
+  }
+  #readDM {
+    padding-inline: 9px;
+  }
+  body:has(#hud:not([hidden])) #mailPop {
+    top: calc(var(--social) + var(--row) + 5px);
+    bottom: auto;
+  }
+  body:has(#mailPop:not([hidden])) #hud #message {
+    top: calc(var(--social) + var(--row) + 80px);
+  }
+  body:has(#hud:not([hidden])) #signals {
+    bottom: calc(24rem + env(safe-area-inset-bottom));
+    max-width: 94vw;
+  }
+  #signals > div {
+    min-width: 0;
+  }
+  #modal .entry,
+  #modal input {
+    font-size: max(17px, 4.4vw);
+  }
+  #modal #rankTabs button,
+  #modal .modeCard small {
+    font-size: clamp(15px, 4.35vw, 20px);
+  }
+  #modal #difficulties .modeCard em {
+    font-size: clamp(15px, 4.9vw, 21px);
+  }
+  #modal #belt button span {
+    font-size: clamp(13px, 3.9vw, 17px);
+  }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  #hud #actions {
+    width: max-content;
+    max-width: calc(100vw - 84px);
+  }
+  #hud #actions button,
+  #hud #actions #super {
+    flex: 0 0 auto;
+  }
+  #hud #actions #super {
+    width: clamp(122px, 40vw, 184px);
+    min-width: 0;
+  }
+  #hud #actions #dash {
+    width: clamp(65px, 22vw, 96px);
+  }
+  #hud #actions #super span {
+    overflow-wrap: anywhere;
+  }
+  body:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat.lobbyTalk:not(.writing),
+  body:has(#hud:not([hidden])):has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden])))
+    #chat:not(.writing) {
+    top: var(--social);
+    left: 6px;
+    right: auto;
+    width: fit-content;
+    align-items: flex-start;
+  }
+  #chat:not(.writing) #chatHead {
+    min-width: 68px;
+  }
+  #chat:not(.writing) #chatTop {
+    align-self: flex-start;
+  }
+  body:has(#mailPop:not([hidden])) #hud #bossbar {
+    top: calc(var(--social) + var(--row) + 79px);
+    bottom: auto;
+  }
+  #hud #bossbar {
+    bottom: auto;
+  }
+  #hud #guidance {
+    transform: none;
+    left: 6px;
+  }
+  #hub #dock:has(#adminDoor:not([hidden])) button {
+    font-size: 4.15vw;
+  }
+  #hub #dock #adminDoor {
+    min-width: 0;
+  }
+  #hub .dismissPin .dismiss {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  #home #hub #vendorList button {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+  #hub.market #vendorList {
+    gap: 3px;
+  }
+  #hub.market #vendorList button {
+    min-height: 36px;
+  }
+}
+@media (orientation: landscape) and (max-height: 535px) {
+  body.touch {
+    --safeR: max(7px, env(safe-area-inset-right));
+    --safeL: max(7px, env(safe-area-inset-left));
+    --safeB: max(7px, env(safe-area-inset-bottom));
+  }
+  .touch #topbar {
+    left: var(--safeL);
+    right: var(--safeR);
+    top: 5px;
+    gap: 4px;
+  }
+  .touch #topbar button,
+  .touch #topbar #profileName,
+  .touch #topbar #changeHero,
+  .touch #topbar #townCash,
+  .touch #topbar #starShortcut,
+  .touch #topbar #indexBtn {
+    font-size: clamp(14px, 1.95vw, 18px);
+    height: 35px;
+    min-width: 35px;
+    padding: 0 6px 3px;
+    gap: 4px;
+  }
+  .touch #topbar #profileName {
+    max-width: 23vw;
+    min-width: 0;
+  }
+  .touch #topbar #changeHero canvas,
+  .touch #topbar #online {
+    display: none;
+  }
+  .touch #topbar #dailyBtn {
+    font-size: 15px;
+    height: 35px;
+  }
+  .touch #topbar #rewardTools {
+    top: 40px;
+  }
+  .touch #dock button {
+    height: 40px;
+    font-size: 17px;
+    min-width: 0;
+  }
+  .touch #peopleTray {
+    top: 45px;
+    right: var(--safeR);
+  }
+  .touch #peopleTray #peopleHead,
+  .touch #peopleTray #matchAdmin,
+  .touch #quickMail,
+  .touch #notices {
+    font-size: 16px;
+    min-height: 34px;
+  }
+  .touch #hud #actions {
+    bottom: var(--safeB);
+    right: var(--safeR);
+    gap: 6px;
+  }
+  .touch #hud #actions button,
+  .touch #hud #actions #super {
+    font-size: clamp(15px, 2.2vw, 19px);
+    padding: 2px 8px 6px;
+    min-width: 74px;
+    height: 45px;
+  }
+  .touch #hud #actions #super {
+    min-width: 116px;
+  }
+  .touch #hud #actions #super canvas {
+    width: 23px;
+    height: 27px;
+  }
+  .touch #hud #firePad {
+    width: clamp(62px, 16rem, 80px);
+    height: clamp(62px, 16rem, 80px);
+    right: var(--safeR);
+    bottom: calc(54px + var(--safeB));
+    font-size: 20px;
+  }
+  .touch #hud #goHome,
+  .touch #hud #pause {
+    height: 36px;
+    min-width: 36px;
+    font-size: 15px;
+  }
+  .touch #hud #goHome {
+    right: calc(42px + var(--safeR));
+  }
+  .touch #hud #pause {
+    right: var(--safeR);
+  }
+  .touch #hud #tally {
+    top: 6px;
+    right: calc(101px + var(--safeR));
+    font-size: 15px;
+    height: 34px;
+  }
+  .touch #hud #counter {
+    height: 40px;
+    top: 4px;
+    min-width: 128px;
+    justify-content: center;
+  }
+  .touch #hud #round {
+    font-size: 16px;
+  }
+  .touch #hud #goal {
+    font-size: 14px;
+  }
+  .touch #hud #life {
+    min-height: 34px;
+  }
+  .touch #hud #hp {
+    font-size: 14px;
+  }
+  .touch #hud #guidance {
+    bottom: var(--safeB);
+    font-size: 14px;
+  }
+  .touch #hud #shop .item {
+    font-size: clamp(13px, 3.4rem, 17px);
+    line-height: 0.97;
+    grid-template-columns: 5.8rem 1fr;
+    gap: 0.8rem;
+  }
+  .touch #hud #shop .item small {
+    font-size: clamp(12px, 3.15rem, 15px);
+  }
+  .touch #hud #shop .group {
+    font-size: clamp(11px, 2.8rem, 14px);
+  }
+  .touch #hud #shop .item .art {
+    max-width: 5.8rem;
+  }
+  .touch #hud #shop #wallet {
+    font-size: 14px;
+  }
+  .touch #hud #shop #wallet.manyDigits {
+    font-size: 12px;
+  }
+  .touch #hud #shop {
+    padding-left: calc(env(safe-area-inset-left) + 2px);
+  }
+  .touch #hud #placing {
+    bottom: var(--safeB);
+    font-size: 16px;
+  }
+  .touch #hud #placing button {
+    height: 39px;
+    font-size: 16px;
+  }
+  .touch #hud #message {
+    font-size: 15px;
+    max-width: 46vw;
+  }
+  .touch #hub #townDash {
+    height: 40px;
+    min-width: 70px;
+    right: var(--safeR);
+    font-size: 17px;
+  }
+  .touch #modal button {
+    font-size: max(14px, 3.5rem);
+  }
+  .touch #modal .modeCard small {
+    font-size: 14px;
+  }
+  .touch #modal #close {
+    min-height: 35px;
+    min-width: 35px;
+  }
+  body.touch:has(#peopleTray:not([hidden])):not(:has(#veil:not([hidden]))) #chat:not(.writing) {
+    left: auto;
+    top: 45px;
+    right: calc(var(--safeR) + var(--rosterHead) + 6px);
+    align-items: flex-end;
+  }
+  #mailPop,
+  body:has(#hud:not([hidden])) #mailPop {
+    top: 45px;
+    left: calc(var(--side, 0px) + max(7px, env(safe-area-inset-left)));
+    transform: none;
+    bottom: auto;
+    width: min(317px, 44vw);
+    gap: 5px;
+    padding: 6px 3px 9px 8px;
+  }
+  body:has(#hud[hidden]) #mailPop {
+    top: auto;
+    bottom: calc(47px + var(--safeB, 7px));
+    width: 330px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #mailPop button {
+    font-size: 18px;
+    min-width: 33px;
+    min-height: 36px;
+  }
+  #mailPop strong,
+  body:has(#hud:not([hidden])) #mailPop strong {
+    font-size: 18px;
+  }
+  #mailPop #mailFrom,
+  body:has(#hud:not([hidden])) #mailPop span {
+    font-size: 16px;
+  }
+  #readDM {
+    padding: 2px 6px 5px;
+  }
+  #mailPop svg,
+  body:has(#hud:not([hidden])) #mailPop svg {
+    width: 30px;
+  }
+}
+@media (orientation: landscape) and (max-height: 535px) and (max-width: 735px) {
+  .touch #topbar #indexBtn,
+  .touch #topbar #expand {
+    display: none;
+  }
+  .touch #topbar {
+    gap: 2px;
+  }
+  .touch #hud #life {
+    width: 17vw;
+    min-width: 0;
+  }
+  .touch #hud #counter {
+    left: 46%;
+    min-width: 112px;
+  }
+  .touch #hud #tally {
+    font-size: 13px;
+    min-width: 0;
+  }
+  .touch #hud #goal {
+    font-size: 13px;
+  }
+  .touch #hud #round {
+    font-size: 14px;
+  }
+  .touch #hud #guidance {
+    max-width: 36vw;
+  }
+}
+
+/* Rooftop night shift. Dark blue metal, clipped corners and a single action color. */
+body {
+  --navy: #0d1227;
+  --aqua: #5ef3df;
+  --silver: #9cb3dc;
+  --gold: #ffcf42;
+  --plate: linear-gradient(175deg, #293758 0%, #202844 47%, #1c233c 47%, #171e38);
+}
+#hub {
+  background: linear-gradient(#090e28a1, transparent 18%, transparent 77%, #080b20b0);
+}
+#hub #topbar button:not(#online):not(#exitMarket),
+#peopleTray button,
+#chatHead,
+#guide,
+#dock button:not(#run),
+#hud :is(#pause, #goHome, #shopToggle, #dash),
+#townDash {
+  --bg: #212945;
+  --light: #586891;
+  --mid: #394971;
+  --shadow: #10152f;
+  background: var(--plate);
+  border-color: #090c21;
+  text-shadow: 0 2px #10132a;
+}
+#topbar #profileName {
+  color: #c5fff3;
+}
+#hub #topbar #townCash,
+#hub #topbar #starShortcut {
+  color: #ffe17e;
+  background: linear-gradient(#282448, #15152e);
+}
+#topbar #changeHero {
+  color: #f0fbff;
+}
+#topbar button,
+#hub #dock button,
+#peopleTray button,
+#hud #actions button {
+  transition:
+    transform 0.13s ease-out,
+    filter 0.13s ease-out;
+}
+#hub #dock {
+  gap: clamp(3px, 0.62vw, 10px);
+  isolation: isolate;
+}
+#hub #dock button:not(#run) {
+  position: relative;
+  --edgeInk: #7e94cc;
+}
+#hub #dock button:not(#run):after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 13%;
+  width: 74%;
+  height: 3px;
+  background: var(--edgeInk);
+  box-shadow: 0 2px 8px var(--edgeInk);
+}
+#hub #dock #squadTab {
+  --edgeInk: #d2a1ff;
+  color: #eed5ff;
+}
+#hub #dock #adminDoor {
+  --edgeInk: #ff835f;
+  color: #ffcc87;
+}
+#hub #dock button[aria-pressed='true'] {
+  --edgeInk: #9bfff7;
+  background: linear-gradient(#1c7d8a, #18475c);
+  color: #edffff;
+  border-color: #58edd9;
+}
+#hub #dock #run,
+#welcome #go,
+#modal button.gold:not(:disabled),
+#intermission #next {
+  background: linear-gradient(#ffe77a 0 8%, #ffd445 8% 51%, #ffbe28 51% 88%, #e77818 88%);
+  color: #2c172a;
+  --mid: #ffdb72;
+  --shadow: #e87815;
+  text-shadow: 0 2px #fff590;
+}
+#hub #dock #run:before {
+  content: '';
+  width: 15%;
+  height: 75%;
+  position: absolute;
+  left: 2%;
+  opacity: 0.25;
+  background: repeating-linear-gradient(-65deg, #bb5f15 0 4px, transparent 4px 8px);
+  pointer-events: none;
+}
+#home #prompt {
+  color: #f7fffe;
+}
+#home #nameRow {
+  background: #101530;
+  box-shadow:
+    inset 0 0 0 3px #4e638c,
+    inset 0 8px #0f1228;
+}
+#home #nameRow:focus-within {
+  box-shadow: inset 0 0 0 3px #54f5d9;
+}
+#home #welcome .survivor[aria-pressed='true'] span {
+  color: #9affee;
+}
+#veil {
+  background: #060b20b0;
+  backdrop-filter: blur(3px);
+}
+#modal.panel,
+#bag.panel {
+  background: linear-gradient(164deg, #283555 0, #19233e 30%, #141b32 73%, #191d36 100%);
+  border-color: #0c0f21;
+  box-shadow:
+    inset 0 0 0 max(2px, 0.39rem) #52648e,
+    inset 0 max(5px, 0.83rem) #86b0cd,
+    inset 0 min(-6px, -1rem) #0b1025;
+  scrollbar-color: #66cabe #101631;
+  scrollbar-width: thin;
+}
+#modal h1,
+#bag h1 {
+  letter-spacing: 0.1rem;
+  color: #ffd961;
+  text-shadow:
+    0 0.31rem #aa5221,
+    0 0.56rem #0c1125;
+}
+#modal .entry {
+  background: #10172e;
+  box-shadow: inset 0 0 0 2px #46577a;
+  color: white;
+}
+#modal .entry:focus {
+  box-shadow: inset 0 0 0 2px var(--aqua);
+}
+#modal button.mode.active,
+#opsTabs button[aria-pressed='true'],
+#spawnTabs button[aria-pressed='true'],
+#packSize button[aria-pressed='true'] {
+  color: #c9fff8;
+  border-color: #4ed5cb;
+  background: #245065;
+  --shadow: #14354a;
+  --light: #4ba0a9;
+  --mid: #3c7c95;
+}
+#modal .modeCard:not(:disabled) {
+  background: var(--plate);
+  --light: #697cab;
+  --mid: #3f527a;
+  --shadow: #10162b;
+}
+#modal .modeCard[data-mode='3'] {
+  background: linear-gradient(105deg, #492039, #281b3a);
+  border-color: #eb6c65;
+}
+#modal .modeCard[data-mode='3'] span:first-child {
+  color: #ff997d;
+}
+#modal .modeCard[data-mode='3'] small {
+  color: #ffe5d5;
+}
+#modal .modeCard[data-mode='3'] em {
+  color: #ffe380;
+}
+#modal #model {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse at 50% 75%,
+    color-mix(in srgb, var(--glow) 18%, transparent),
+    transparent 61%
+  );
+}
+#modal #model:before {
+  content: '';
+  position: absolute;
+  bottom: 17%;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--glow), transparent);
+  z-index: -1;
+  opacity: 0.37;
+}
+#heroFilter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+#heroFilter button {
+  position: relative;
+  padding: 0.56rem 0.91rem 1rem;
+  font-size: clamp(16px, 2.8rem, 25px);
+  color: #cbd6f9;
+  background: #101830;
+  border: 2px solid #3e4c6d;
+  clip-path: var(--clip);
+}
+#heroFilter button[aria-pressed='true'] {
+  color: #9dfff2;
+  background: #1a4456;
+  border-color: #57e5d7;
+}
+#rewardGrid .rewardCard {
+  background: radial-gradient(
+    ellipse at 50% 26%,
+    color-mix(in srgb, var(--accent) 21%, #192242),
+    #161d36 77%
+  );
+  --mid: #455278;
+  --light: #637298;
+  --shadow: #0e152a;
+}
+#rewardGrid .rewardCard[aria-pressed='true'] {
+  border-color: #52ecd5;
+}
+#rewardGrid .rewardCard[aria-pressed='true'] .costLine {
+  color: #94ffea;
+  background: #103f4a;
+}
+#rewardGrid .rewardCard :is(i, canvas) {
+  max-width: 100%;
+}
+#rewardGrid .rewardCard:is([data-hero='27'], [data-hero='28'], [data-hero='29']) canvas {
+  scale: 1.25;
+}
+#rewardGrid .rewardCard b {
+  color: color-mix(in srgb, var(--accent) 80%, white);
+}
+#rewardGrid .rewardCard[data-hero='22'] b {
+  color: #d0d1ff;
+}
+#rewardGrid .rewardCard[data-hero='29'] b {
+  color: #ff8c74;
+}
+#rewardGrid .rewardCard[data-hero='29'] {
+  background: radial-gradient(ellipse at 50% 25%, #842d3b, #28182f 75%);
+  --light: #ff603b;
+}
+#rewardGrid .rewardCard small {
+  color: #ccdbfe;
+}
+#hud #counter,
+#hud #tally,
+#hud #life {
+  background: linear-gradient(#293656, #161d34);
+  --progress: #4df1d0;
+}
+#hud #meter,
+#hud #hpBar {
+  border-radius: 0;
+}
+#hud #hpBar {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #641c3759 calc(10% - 2px) 10%),
+    linear-gradient(#ff8e85 0 22%, #fa4960 22% 69%, #c22c49 69%);
+}
+#hud #round {
+  color: #ffe47b;
+}
+#hud #goal {
+  color: #e3f3ff;
+}
+#hud #shop {
+  background: linear-gradient(160deg, #1f2b49, #11172e 47%, #0b142c);
+  border-color: #0b0e1d;
+  box-shadow:
+    inset -3px 0 #4c5f89,
+    3px 0 #0e102588;
+}
+#hud #shop .group {
+  color: #a8c4e7;
+  letter-spacing: 0.15rem;
+}
+#hud #shop .group:before,
+#hud #shop .group:after {
+  background: #3d5377;
+}
+#hud #shop #equipped {
+  color: var(--aqua);
+}
+#hud #shop.siege #equipped {
+  color: #ff9679;
+}
+#hud #shop .item:not(#item0):not(.armed) {
+  --rail: #7895c4;
+  --mid: #384c73;
+  --light: #41567d;
+  --shadow: #101830;
+  background: linear-gradient(94deg, #283655, #1e2c49);
+}
+#hud #shop .item.can:not(#item0):not(.armed) {
+  --rail: #67f6da;
+  --light: #5379a5;
+  background: linear-gradient(100deg, #25495e, #263657 86%);
+}
+#hud #shop .item:nth-last-of-type(-n + 6):not(.armed) {
+  --rail: #ae9afc;
+}
+#hud #shop .item:not(#item0):not(.armed):before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 16%;
+  height: 68%;
+  width: max(2px, 0.45rem);
+  background: var(--rail);
+}
+#hud #shop .item:not(#item0):not(.armed) .art {
+  background: radial-gradient(ellipse, #0e1831a1, transparent 70%);
+}
+#hud #shop .item kbd {
+  border-color: #607194;
+  background: #111932;
+  color: #c7d9ff;
+}
+#hud #shop #item0.can {
+  background: linear-gradient(150deg, #ffe47b, #ffbd21 85%);
+  color: #291730;
+}
+#hud #shop .item.armed {
+  border-color: #f1ffff;
+}
+#hud #actions #super.ready {
+  background: linear-gradient(110deg, #b32e32, #8c1e34 80%);
+  border-color: #ffbc57;
+}
+#hud #firePad {
+  background: linear-gradient(#ff7969, #d03249 68%, #a8253c);
+  --light: #ffb899;
+  --mid: #ed746a;
+}
+#ops .newsActions {
+  display: grid;
+  grid-template-columns: 1fr 0.82fr 1fr;
+  gap: 0.6rem;
+}
+#ops .newsActions:not(:has(#sendBang)) {
+  grid-template-columns: 1fr 1fr;
+}
+#ops .newsActions #newsHelp {
+  grid-column: 1/-1;
+  white-space: normal;
+  text-align: center;
+  color: #bbcae8;
+}
+#ops .newsActions button {
+  min-width: 0;
+  white-space: nowrap;
+}
+#ops #sendBang,
+#ops #siegeButton {
+  color: #fff8d6;
+  background: linear-gradient(#c94445, #862035);
+  --light: #ff8f61;
+  --mid: #d55048;
+  --shadow: #541839;
+}
+#ops #siegeButton {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  font-size: clamp(18px, 3rem, 27px);
+}
+#ops .controlBlock {
+  background: #10192f;
+}
+#ops #adminResult {
+  background: #0d162c;
+}
+#ops #sendAll {
+  color: #a1fff0;
+}
+#ops #newsText {
+  width: 100%;
+}
+#ops #restartGames {
+  color: #ffb099;
+}
+#broadcast.bang,
+#broadcast.bang.picture {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: hidden;
+  transform: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #080a1cf7;
+  clip-path: none;
+  border: none;
+  box-shadow: none;
+  pointer-events: none;
+  z-index: 81;
+}
+#broadcast.bang #newsAuthor {
+  display: none;
+}
+#broadcast.bang #bulletin {
+  font-size: clamp(25px, min(9vw, 12vh), 105px);
+  max-width: 94vw;
+  max-height: 90vh;
+  text-align: center;
+  text-wrap: balance;
+  color: #fff8db;
+  text-shadow:
+    0 0.055em #d05638,
+    0 0.1em #4a1929;
+}
+body #broadcast.bang.picture #bulletinImage {
+  height: 100%;
+  width: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  animation: none !important;
+  opacity: 1;
+}
+#broadcast.bang #hideNews {
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  width: 46px;
+  height: 46px;
+  background: #181830cf;
+  border: 2px solid #fff9;
+  color: white;
+  font-size: 32px;
+  z-index: 2;
+}
+body #mailPop,
+body:has(#hud:not([hidden])) #mailPop,
+body:has(#hud[hidden]) #mailPop {
+  position: fixed;
+  top: max(9px, calc(env(safe-area-inset-top) + 5px));
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(455px, calc(100vw - 18px));
+  background: linear-gradient(145deg, #223654fa, #121a35fa);
+  border: 2px solid #7387ad;
+  border-radius: 21px;
+  box-shadow:
+    0 8px 22px #07102866,
+    inset 0 1px #ffffff55;
+  overflow: hidden;
+  pointer-events: auto;
+  touch-action: none;
+}
+#mailPop #readDM {
+  border-radius: 11px;
+  background: #87f7e2;
+  color: #091e33;
+  box-shadow: inset 0 -3px #3bbba7;
+}
+#mailPop #dismissDM {
+  font-size: 22px;
+  min-width: 33px;
+}
+#mailPop i {
+  height: 3px;
+}
+body:has(#hud:not([hidden])) #mailPop {
+  top: max(9.9rem, 55px);
+  left: calc(50% + var(--side, 0px) / 2);
+  width: min(408px, 52vw);
+}
+@media (max-aspect-ratio: 1/1) {
+  #heroFilter {
+    gap: 4px;
+  }
+  #heroFilter button {
+    font-size: clamp(14px, 4.2vw, 21px);
+    padding: 6px 5px 8px;
+  }
+  #rewardGrid .rewardCard b {
+    font-size: min(5.25vw, 3.5rem);
+  }
+  body:has(#hud:not([hidden])) #mailPop {
+    left: 50%;
+    top: calc(var(--social) + var(--row) + 4px);
+    width: calc(100vw - 18px);
+  }
+  #home #hub #dock button:not(#run):after {
+    height: 2px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  body:has(#hud:not([hidden])) #mailPop {
+    left: calc(var(--side, 0px) + 8px);
+    top: 47px;
+    transform: none;
+    width: min(315px, 45vw);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hub #dock button,
+  #topbar button,
+  #peopleTray button,
+  #hud #actions button {
+    transition: none;
   }
 }
