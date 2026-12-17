@@ -1,4 +1,4 @@
-# Deadshift 8.9.2
+# Deadshift 8.9.3
 
 A pixel-art survival game for keyboard, mouse and touch. Pick one of 29 public characters and fight through six maps. Explore the rooftop with friends, spend trophies on permanent upgrades and reach wave 50 to unlock the toughest mode.
 
@@ -7,6 +7,10 @@ A pixel-art survival game for keyboard, mouse and touch. Pick one of 29 public c
 - **Solo** — Extract the ZIP and open `index.html`. Pick a character, enter a nickname and choose **Enter Lobby**. Walk with WASD or the arrow keys, tap the ground, or drag on the screen. Press **Play** and choose a difficulty. Your first solo run starts with a short combat lesson. You can skip either tutorial or replay it from **?**.
 - **Parties** — Everyone opens the same online game address. In **Parties**, one person creates a named room. Friends find that name, join, and wait for the host to start. Each person uses their own device or browser profile. The downloaded HTML file and GitHub Pages support solo play. Use the running Node game for multiplayer.
 - **Rewards** — Visit **Characters** for new abilities. Walk up to **Inventory**, **Shop** or **Parties** on the rooftop. Press **E** near a door or counter, or tap a sign. Each stand has a different purpose. **Inventory** previews your outfit and lets you equip cosmetics. Trophies stay with you after a loss.
+
+## New in 8.9.3
+
+- Tap **E** or the flame button once for characters priced above 25M. Their specials last 10 seconds, including time between waves. Dreadlord still uses hold and release.
 
 ## New in 8.9.2
 
@@ -170,7 +174,7 @@ Keep the current Render service and domain. Ask players to keep their browser da
 1. Keep your existing GitHub repository and Render web service so the web address stays the same. Extract the ZIP, replace the game files in the repository with the new contents and commit them. Include `duel.mjs`, `arena.mjs`, `simulation.mjs`, `storage.mjs`, `migrate.mjs`, `movement.mjs`, `index.html`, `server.mjs`, `service.mjs`, `daily.json`, `realtime.mjs`, `supabase.mjs`, `leaderboard.sql`, `package.json` and `package-lock.json`. Do not upload the ZIP itself, secrets, your database or `node_modules`.
 2. In **Render → your service → Settings**, set the build command to `npm ci --omit=dev` and start command to `node server.mjs`. Use the Node runtime with environment variable `NODE_VERSION` set to `24`. Keep a single instance. The game and live connections use the same port.
 3. In **Environment**, add **DEADSHIFT_ADMIN_CODE** as a private string. Use the owner code you chose, including any leading zeros. Never put it in GitHub. Keep any existing working database settings. The automatic browser save needs no additional environment variables.
-4. Deploy the latest commit. Refresh all players' tabs after deployment. Deploying ends active matches. Reopen the original game address in each player’s original browser. Confirm that the game’s /health page reports version 8.9.2, dedicated true, connected true and autoRestore true.
+4. Deploy the latest commit. Refresh all players' tabs after deployment. Deploying ends active matches. Reopen the original game address in each player’s original browser. Confirm that the game’s /health page reports version 8.9.3, dedicated true, connected true and autoRestore true.
 
 ## Owner controls
 
@@ -263,9 +267,9 @@ GitHub Pages only serves static files. The same repository can power a separate 
 
 ## Checking multiplayer performance
 
-- Everyone should open the same Render address and see **v8.9.2** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
+- Everyone should open the same Render address and see **v8.9.3** at the bottom of **Settings**. The status line shows the connection type, a recent round trip to the server in milliseconds, and the number of frames your device drew per second. This measures your own connection to the server.
 - During a match, open **Pause → Settings**. **Live movement** means the separate connection for player positions is working. **Movement via HTTP** means the server is still checking movements using the backup connection. **Standard movement** can appear briefly while connecting or on the browser-only preview.
-- **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"dedicated":true`, `"version":"8.9.2"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
+- **WebSocket** means the live connection is active. **HTTP** is the backup. A dropped WebSocket retries automatically. The private ChatGPT-hosted copy uses HTTP. For the live socket server use your Node deployment. On Render, check that `/health` reports `"realtime":true`, `"motion":true` and `"dedicated":true`, `"version":"8.9.3"`. If it shows false, check that the build command runs `npm ci --omit=dev` and the service uses a single instance.
 - The Node server runs up to 60 simulation steps per second and targets 30 world updates per second during combat. Movement has its own connection. The server sends changes between regular full updates and skips stale frames if a connection is congested. Internet delays and heavy server load can still affect the timing of hits and movement. The private download page offers a browser preview using the older HTTP relay. Use the Render deployment for server matches.
 
 ## Sound settings

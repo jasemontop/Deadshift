@@ -329,7 +329,7 @@ test('Only sealed owner has repeat casts and Colossus, including as a guest', ()
   const g = createSimulation(
     [
       { slot: 0, name: 'Fake', hero: 29 },
-      { slot: 1, name: 'jasem', sovereign: true, hero: 26 },
+      { slot: 1, name: 'jasem', sovereign: true, hero: 20 },
     ],
     options,
     createMovement(),
@@ -380,4 +380,54 @@ test('Endless Hellgate follows the held button beyond ten seconds, stops on rele
   assert.equal(f.cleared, 0)
   assert.equal(f.timeBonus, 150)
   assert(f.kills > 150 && f.zs.length && f.people[0].powerT <= 0)
+})
+
+test('Every character above 25M gets one ten-second clock, even with repeated inputs or a stalled tick', () => {
+  for (let hero = 21; hero <= 28; hero++) {
+    const g = createSimulation(
+      [roster[0], { slot: 1, name: 'jasem', hero, sovereign: true }],
+      options,
+      createMovement(),
+    )
+    g.controls(1, { cast: 1 }, 0)
+    g.tick(25, 0.025)
+    const guest = () => g.frame(0).people[1]
+    assert.equal(guest().powerT, 10)
+    g.controls(1, { cast: 2 }, 5000)
+    g.tick(5025, 0.025)
+    assert.equal(guest().powerT, 5)
+    g.tick(10000, 0.025)
+    assert(guest().powerT > 0)
+    g.tick(10025, 0.025)
+    assert.equal(guest().powerT, 0)
+    g.controls(1, { cast: 3 }, 10040)
+    g.tick(10050, 0.025)
+    assert.equal(guest().powerT, 10)
+  }
+})
+
+test('The timer counts wave clear and intermission, then carries only the remaining time into play', () => {
+  const g = createSimulation(
+    [{ slot: 0, name: 'jasem', hero: 28, sovereign: true }],
+    options,
+    createMovement(),
+  )
+  const player = () => g.frame(0).people[0]
+  let now = 0
+  for (let i = 0; i < 1300 && g.active; i++) {
+    g.controls(0, { colossus: true, fire: true, a: i * 0.53 }, now)
+    if (g.frame(0).done >= 20) g.controls(0, { cast: 1, colossus: true, fire: true, a: i * 0.53 }, now)
+    g.tick((now += 25), 0.025)
+  }
+  const left = player().powerT
+  assert(left > 2 && !g.active)
+  for (let i = 0; i < 60; i++) g.tick((now += 25), 0.025)
+  assert.equal(g.phase, 'rest')
+  assert(Math.abs(player().powerT - (left - 1.5)) < 0.001)
+  g.controls(0, { advance: true, wave: 1 }, now)
+  g.tick((now += 25), 0.025)
+  assert.equal(g.wave, 2)
+  assert(Math.abs(player().powerT - (left - 1.525)) < 0.001)
+  g.tick(now + 10000, 0.025)
+  assert.equal(player().powerT, 0)
 })

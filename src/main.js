@@ -17,7 +17,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v8.9.2 · ' +
+    'v8.9.3 · ' +
     (inRoom && party.dedicated ? 'Server match · ' : '') +
     transport +
     ping +
@@ -30,6 +30,9 @@ function netStatus() {
         : ' · Standard movement'
       : '')
   )
+}
+function specialClock() {
+  return performance.now()
 }
 function frame(ts) {
   let dt = min(0.06, (ts - prev) / 1000)
@@ -55,6 +58,11 @@ function frame(ts) {
     if (town.mode) drawTown(dt)
     else drawHome()
   } else {
+    if (G && p && !isGuest()) {
+      const now = specialClock()
+      tickSpecialClock(p, now)
+      for (const q of G.friends) tickSpecialClock(q, now)
+    }
     const visible = $('transit').hidden
     if (visible) {
       if (isGuest()) tweenParty(dt)

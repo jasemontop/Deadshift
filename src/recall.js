@@ -1,4 +1,4 @@
-// The server stops the ability as soon as its timer expires or the wave is won.
+// Timed specials keep drawing through the wave-clear banner and intermission.
 // Its short visual tail lives in the renderer, independent of wave particles,
 // network snapshot replacement and the paused world clock between waves.
 const recallTime = 0.68
@@ -11,8 +11,9 @@ function trackCasts(players) {
     let a = slots[key]
     if (a && (q.id !== a.id || q.name !== a.name || a.w !== W || a.h !== H || stage !== a.stage))
       a = slots[key] = null
+    const activeWave = !G.won || timedSpecial(q.id)
     if (q.powerT > 0 && q.hp > 0 && !q.ghost) {
-      if (!a || (!G.won && (a.end != null || a.cast !== q.nextPower))) {
+      if (!a || (activeWave && (a.end != null || a.cast !== q.nextPower))) {
         a = slots[key] = { id: q.id, name: q.name, cast: q.nextPower, w: W, h: H, stage }
       }
       if (a.end == null) {
@@ -26,7 +27,7 @@ function trackCasts(players) {
         a.trail = q.trail
         a.powerAge = q.powerAge
         a.visualAge = q.visualAge ?? q.powerAge
-        if (!G.won) {
+        if (activeWave) {
           if (!sky && q.id >= 18 && q.id <= 22) sky = q
           continue
         }
@@ -55,7 +56,7 @@ function trackCasts(players) {
     const a = slots[q.slot ?? 0]
     if (a?.end != null) {
       if (a.image) drawRecall(q, a)
-    } else if (!G.won && q.hp > 0 && !q.ghost) drawTalent(q)
+    } else if ((!G.won || timedSpecial(q.id)) && q.hp > 0 && !q.ghost) drawTalent(q)
   }
 }
 function drawRecall(q, a) {

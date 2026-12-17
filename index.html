@@ -10735,7 +10735,7 @@ const premium = [
   [
     'Shade',
     'Shadow Hunt',
-    'An eclipse slows the entire horde. Three shadows hunt groups for 7 seconds and heal you with each strike.',
+    'An eclipse slows the entire horde. Three shadows hunt groups and heal you with each strike.',
     '#101010',
     '#000000',
     '#555555',
@@ -10762,7 +10762,7 @@ const premium = [
   [
     'Light',
     'Daybreak',
-    'Eight rays rotate around you for 7 seconds. Move to sweep the horde. A final flash hits every zombie and clears enemy shots.',
+    'Eight rays rotate around you. Move to sweep the horde. A final flash hits every zombie and clears enemy shots.',
     '#ffdf28',
     '#ffb816',
     '#fffde2',
@@ -10812,7 +10812,7 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     ...heroes[base],
     name,
     power,
-    desc,
+    desc: price > 25000000 ? desc + ' Tap once for 10 seconds, even between waves.' : desc,
     color,
     dark,
     light,
@@ -17975,8 +17975,22 @@ function specialBoost(id) {
   if (price >= 500000) return 1.17
   return price >= 50000 ? 1.09 : 1
 }
+// Keep the choreography and damage on the same timeline, including final hits.
+const castTimeline = [
+  4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5, 9, 10, 10,
+]
+function timedSpecial(id) {
+  return heroes[id]?.price > 25000000
+}
+// Read an absolute deadline even when combat is stopped between waves.
+function tickSpecialClock(q, now) {
+  if (!q.specialEnd) return
+  q.powerT = clamp((q.specialEnd - now) / 1000, 0, 10)
+  q.powerAge = castTimeline[q.id] * (1 - q.powerT / 10)
+  if (!q.powerT) q.specialEnd = 0
+}
 function castSpecial() {
-  if (G.won) return
+  if (G.won || (timedSpecial(sel) && p.powerT > 0)) return
   if (coolSeconds()) {
     notice('Cooldown • ' + coolSeconds() + 's')
     return
@@ -17988,9 +18002,10 @@ function castSpecial() {
   p.energy = p.sovereign ? 100 : 0
   p.pulse = 0
   p.powerAge = 0
-  p.powerT = [
-    4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5, 9, 10, 10,
-  ][sel]
+  if (timedSpecial(sel)) {
+    p.specialEnd = specialClock() + 10000
+    p.powerT = 10
+  } else p.powerT = castTimeline[sel]
   // The charge meter stays empty for the entire lockout.
   p.nextPower = p.sovereign ? G.total : G.total + 15
   p.cx = p.x
@@ -18054,8 +18069,10 @@ function drone(q, i) {
 }
 function pulseSpecial(dt) {
   if (p.powerT <= 0) return
-  p.powerAge += dt
-  p.powerT -= dt
+  if (!p.specialEnd) {
+    p.powerAge += dt
+    p.powerT -= dt
+  }
   p.pulse -= dt
   let c = heroes[sel].color,
     d = specialBoost(sel) * p.damage * (1 + 0.055 * G.wave) * (1 + 0.08 * (p.skills?.[8] || 0))
@@ -21009,6 +21026,7 @@ function hurt(d, q = p) {
   }
   if (q.hp === 0) {
     q.move = false
+    q.specialEnd = 0
     q.powerT = 0
     if (q === p) {
       G.place = 0
@@ -22116,7 +22134,7 @@ function ambientMap() {
   ctx.globalAlpha = 1
 }
 
-// The server stops the ability as soon as its timer expires or the wave is won.
+// Timed specials keep drawing through the wave-clear banner and intermission.
 // Its short visual tail lives in the renderer, independent of wave particles,
 // network snapshot replacement and the paused world clock between waves.
 const recallTime = 0.68
@@ -22129,8 +22147,9 @@ function trackCasts(players) {
     let a = slots[key]
     if (a && (q.id !== a.id || q.name !== a.name || a.w !== W || a.h !== H || stage !== a.stage))
       a = slots[key] = null
+    const activeWave = !G.won || timedSpecial(q.id)
     if (q.powerT > 0 && q.hp > 0 && !q.ghost) {
-      if (!a || (!G.won && (a.end != null || a.cast !== q.nextPower))) {
+      if (!a || (activeWave && (a.end != null || a.cast !== q.nextPower))) {
         a = slots[key] = { id: q.id, name: q.name, cast: q.nextPower, w: W, h: H, stage }
       }
       if (a.end == null) {
@@ -22144,7 +22163,7 @@ function trackCasts(players) {
         a.trail = q.trail
         a.powerAge = q.powerAge
         a.visualAge = q.visualAge ?? q.powerAge
-        if (!G.won) {
+        if (activeWave) {
           if (!sky && q.id >= 18 && q.id <= 22) sky = q
           continue
         }
@@ -22173,7 +22192,7 @@ function trackCasts(players) {
     const a = slots[q.slot ?? 0]
     if (a?.end != null) {
       if (a.image) drawRecall(q, a)
-    } else if (!G.won && q.hp > 0 && !q.ghost) drawTalent(q)
+    } else if ((!G.won || timedSpecial(q.id)) && q.hp > 0 && !q.ghost) drawTalent(q)
   }
 }
 function drawRecall(q, a) {
@@ -23724,21 +23743,24 @@ function updateHUD(force = false) {
     false,
     100 * max(0, 1 - p.dashWait / 2.45),
   )
+  const timed = timedSpecial(sel) && p.powerT > 0
   state(
     'super',
-    sel === 29
-      ? holdingGate()
-        ? 'Release to stop'
-        : touch
-          ? 'Hold for fire'
-          : 'Hold E'
-      : coolSeconds()
-        ? 'Special ' + coolSeconds() + 's'
-        : p.energy >= 100
-          ? heroes[sel].power
-          : 'Special ' + floor(p.energy) + '%',
-    p.energy >= 100 && !coolSeconds(),
-    p.energy,
+    timed
+      ? 'Active ' + ceil(p.powerT) + 's'
+      : sel === 29
+        ? holdingGate()
+          ? 'Release to stop'
+          : touch
+            ? 'Hold for fire'
+            : 'Hold E'
+        : coolSeconds()
+          ? 'Special ' + coolSeconds() + 's'
+          : p.energy >= 100
+            ? heroes[sel].power
+            : 'Special ' + floor(p.energy) + '%',
+    !timed && p.energy >= 100 && !coolSeconds(),
+    timed ? p.powerT * 10 : p.energy,
   )
   let msg = G.won
     ? '<em>WAVE CLEAR!</em>'
@@ -23825,7 +23847,7 @@ function settleWave() {
   for (let q of [p, ...G.friends]) {
     q.ghost = q.hp <= 0
     if (q.observer) continue
-    q.powerT = 0
+    if (!q.specialEnd) q.powerT = 0
     q.hp = q.hp > 0 ? min(q.hp + 9 + 3 * (q.skills || drills)[2], q.maxhp) : ceil(q.maxhp * 0.5)
   }
 }
@@ -32009,7 +32031,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v8.9.2 · ' +
+    'v8.9.3 · ' +
     (inRoom && party.dedicated ? 'Server match · ' : '') +
     transport +
     ping +
@@ -32022,6 +32044,9 @@ function netStatus() {
         : ' · Standard movement'
       : '')
   )
+}
+function specialClock() {
+  return performance.now()
 }
 function frame(ts) {
   let dt = min(0.06, (ts - prev) / 1000)
@@ -32047,6 +32072,11 @@ function frame(ts) {
     if (town.mode) drawTown(dt)
     else drawHome()
   } else {
+    if (G && p && !isGuest()) {
+      const now = specialClock()
+      tickSpecialClock(p, now)
+      for (const q of G.friends) tickSpecialClock(q, now)
+    }
     const visible = $('transit').hidden
     if (visible) {
       if (isGuest()) tweenParty(dt)

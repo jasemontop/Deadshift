@@ -30,8 +30,22 @@ function specialBoost(id) {
   if (price >= 500000) return 1.17
   return price >= 50000 ? 1.09 : 1
 }
+// Keep the choreography and damage on the same timeline, including final hits.
+const castTimeline = [
+  4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5, 9, 10, 10,
+]
+function timedSpecial(id) {
+  return heroes[id]?.price > 25000000
+}
+// Read an absolute deadline even when combat is stopped between waves.
+function tickSpecialClock(q, now) {
+  if (!q.specialEnd) return
+  q.powerT = clamp((q.specialEnd - now) / 1000, 0, 10)
+  q.powerAge = castTimeline[q.id] * (1 - q.powerT / 10)
+  if (!q.powerT) q.specialEnd = 0
+}
 function castSpecial() {
-  if (G.won) return
+  if (G.won || (timedSpecial(sel) && p.powerT > 0)) return
   if (coolSeconds()) {
     notice('Cooldown • ' + coolSeconds() + 's')
     return
@@ -43,9 +57,10 @@ function castSpecial() {
   p.energy = p.sovereign ? 100 : 0
   p.pulse = 0
   p.powerAge = 0
-  p.powerT = [
-    4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5, 9, 10, 10,
-  ][sel]
+  if (timedSpecial(sel)) {
+    p.specialEnd = specialClock() + 10000
+    p.powerT = 10
+  } else p.powerT = castTimeline[sel]
   // The charge meter stays empty for the entire lockout.
   p.nextPower = p.sovereign ? G.total : G.total + 15
   p.cx = p.x
@@ -109,8 +124,10 @@ function drone(q, i) {
 }
 function pulseSpecial(dt) {
   if (p.powerT <= 0) return
-  p.powerAge += dt
-  p.powerT -= dt
+  if (!p.specialEnd) {
+    p.powerAge += dt
+    p.powerT -= dt
+  }
   p.pulse -= dt
   let c = heroes[sel].color,
     d = specialBoost(sel) * p.damage * (1 + 0.055 * G.wave) * (1 + 0.08 * (p.skills?.[8] || 0))

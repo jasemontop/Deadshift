@@ -174,8 +174,12 @@ export function createSimulation(roster, options, motion) {
     win = v
     quit = leave
   }
+  function specialClock() {
+    return clock
+  }
   function tick(now, dt) {
     clock = now
+    for (const q of everyone.values()) tickSpecialClock(q, now)
     if (scene === 'play') update(dt)
     else if (scene === 'rest') {
       G.total += dt

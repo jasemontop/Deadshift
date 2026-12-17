@@ -259,7 +259,7 @@ const premium = [
   [
     'Shade',
     'Shadow Hunt',
-    'An eclipse slows the entire horde. Three shadows hunt groups for 7 seconds and heal you with each strike.',
+    'An eclipse slows the entire horde. Three shadows hunt groups and heal you with each strike.',
     '#101010',
     '#000000',
     '#555555',
@@ -286,7 +286,7 @@ const premium = [
   [
     'Light',
     'Daybreak',
-    'Eight rays rotate around you for 7 seconds. Move to sweep the horde. A final flash hits every zombie and clears enemy shots.',
+    'Eight rays rotate around you. Move to sweep the horde. A final flash hits every zombie and clears enemy shots.',
     '#ffdf28',
     '#ffb816',
     '#fffde2',
@@ -336,7 +336,7 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     ...heroes[base],
     name,
     power,
-    desc,
+    desc: price > 25000000 ? desc + ' Tap once for 10 seconds, even between waves.' : desc,
     color,
     dark,
     light,
@@ -1322,8 +1322,22 @@ function specialBoost(id) {
   if (price >= 500000) return 1.17
   return price >= 50000 ? 1.09 : 1
 }
+// Keep the choreography and damage on the same timeline, including final hits.
+const castTimeline = [
+  4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5, 9, 10, 10,
+]
+function timedSpecial(id) {
+  return heroes[id]?.price > 25000000
+}
+// Read an absolute deadline even when combat is stopped between waves.
+function tickSpecialClock(q, now) {
+  if (!q.specialEnd) return
+  q.powerT = clamp((q.specialEnd - now) / 1000, 0, 10)
+  q.powerAge = castTimeline[q.id] * (1 - q.powerT / 10)
+  if (!q.powerT) q.specialEnd = 0
+}
 function castSpecial() {
-  if (G.won) return
+  if (G.won || (timedSpecial(sel) && p.powerT > 0)) return
   if (coolSeconds()) {
     notice('Cooldown • ' + coolSeconds() + 's')
     return
@@ -1335,9 +1349,10 @@ function castSpecial() {
   p.energy = p.sovereign ? 100 : 0
   p.pulse = 0
   p.powerAge = 0
-  p.powerT = [
-    4, 6, 4, 5, 7, 3.5, 7, 5, 6, 6, 4.1, 6, 8, 6, 9, 8, 6, 7, 5.6, 6.4, 8, 8, 7, 7, 8, 8.5, 8.5, 9, 10, 10,
-  ][sel]
+  if (timedSpecial(sel)) {
+    p.specialEnd = specialClock() + 10000
+    p.powerT = 10
+  } else p.powerT = castTimeline[sel]
   // The charge meter stays empty for the entire lockout.
   p.nextPower = p.sovereign ? G.total : G.total + 15
   p.cx = p.x
@@ -1401,8 +1416,10 @@ function drone(q, i) {
 }
 function pulseSpecial(dt) {
   if (p.powerT <= 0) return
-  p.powerAge += dt
-  p.powerT -= dt
+  if (!p.specialEnd) {
+    p.powerAge += dt
+    p.powerT -= dt
+  }
   p.pulse -= dt
   let c = heroes[sel].color,
     d = specialBoost(sel) * p.damage * (1 + 0.055 * G.wave) * (1 + 0.08 * (p.skills?.[8] || 0))
@@ -3028,6 +3045,7 @@ function hurt(d, q = p) {
   }
   if (q.hp === 0) {
     q.move = false
+    q.specialEnd = 0
     q.powerT = 0
     if (q === p) {
       G.place = 0
@@ -3541,7 +3559,7 @@ function settleWave() {
   for (let q of [p, ...G.friends]) {
     q.ghost = q.hp <= 0
     if (q.observer) continue
-    q.powerT = 0
+    if (!q.specialEnd) q.powerT = 0
     q.hp = q.hp > 0 ? min(q.hp + 9 + 3 * (q.skills || drills)[2], q.maxhp) : ceil(q.maxhp * 0.5)
   }
 }
@@ -4053,8 +4071,12 @@ function jobText(m) {
     win = v
     quit = leave
   }
+  function specialClock() {
+    return clock
+  }
   function tick(now, dt) {
     clock = now
+    for (const q of everyone.values()) tickSpecialClock(q, now)
     if (scene === 'play') update(dt)
     else if (scene === 'rest') {
       G.total += dt

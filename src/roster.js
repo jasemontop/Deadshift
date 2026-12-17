@@ -175,7 +175,7 @@ const premium = [
   [
     'Shade',
     'Shadow Hunt',
-    'An eclipse slows the entire horde. Three shadows hunt groups for 7 seconds and heal you with each strike.',
+    'An eclipse slows the entire horde. Three shadows hunt groups and heal you with each strike.',
     '#101010',
     '#000000',
     '#555555',
@@ -202,7 +202,7 @@ const premium = [
   [
     'Light',
     'Daybreak',
-    'Eight rays rotate around you for 7 seconds. Move to sweep the horde. A final flash hits every zombie and clears enemy shots.',
+    'Eight rays rotate around you. Move to sweep the horde. A final flash hits every zombie and clears enemy shots.',
     '#ffdf28',
     '#ffb816',
     '#fffde2',
@@ -252,7 +252,7 @@ for (let [i, [name, power, desc, color, dark, light, price]] of premium.entries(
     ...heroes[base],
     name,
     power,
-    desc,
+    desc: price > 25000000 ? desc + ' Tap once for 10 seconds, even between waves.' : desc,
     color,
     dark,
     light,
