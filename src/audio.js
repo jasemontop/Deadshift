@@ -6,6 +6,7 @@ let ac,
   voiceBus,
   noise,
   lastAudio = {},
+  bangBuffer,
   voiceBuffers = [],
   voicePreview = 0
 const mixer = (saved.mixer ??= { volume: 76, shots: 68, zombies: 52, voices: true })
@@ -43,6 +44,7 @@ function prepareAudio() {
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
       // Keep the first interaction responsive, especially on tablets.
       const warm = () => {
+        decodeBang()
         for (const i of [0, 1, 18, 19]) decodeVoice(i)
       }
       if (window.requestIdleCallback) window.requestIdleCallback(warm, { timeout: 850 })
@@ -96,12 +98,25 @@ const voices = [
   [16, 3, 12, 0.87],
   [17, 23, 9, 0.91],
 ]
-function decodeVoice(i) {
-  if (voiceBuffers[i]) return voiceBuffers[i]
-  const binary = atob(recordings[i]),
+function decodeClip(encoded) {
+  const binary = atob(encoded),
     bytes = new Uint8Array(binary.length)
   for (let j = 0; j < binary.length; j++) bytes[j] = binary.charCodeAt(j)
-  return (voiceBuffers[i] = ac.decodeAudioData(bytes.buffer).catch(() => null))
+  return ac.decodeAudioData(bytes.buffer).catch(() => null)
+}
+function decodeVoice(i) {
+  return (voiceBuffers[i] ??= decodeClip(recordings[i]))
+}
+function decodeBang() {
+  return (bangBuffer ??= decodeClip('BANG_MP3'))
+}
+async function playBang() {
+  const buffer = await decodeBang()
+  if (!buffer || !sound || !mixer.volume || ac.state !== 'running') return
+  const source = ac.createBufferSource()
+  source.buffer = buffer
+  source.connect(master)
+  source.start()
 }
 async function voiceClip(index, rate, level, pan, preview = false, limit = 5) {
   const owner = G
@@ -310,16 +325,7 @@ function fx(name) {
     return
   }
   if (name === 'bang') {
-    // Original bass hit with a short attack and a descending, reverberant tail.
-    // It goes through the same mute, master gain and limiter as every other sound.
-    tone(220, 47, 0.19, 0.57, 'triangle')
-    tone(87, 35, 1.6, 0.95)
-    tone(129, 57, 1.04, 0.47, 'triangle', 0.021)
-    hiss(1600, 115, 0.55, 0.58)
-    for (let i = 1; i <= 4; i++) {
-      tone(86, 32, 1.2, 0.4 / i, 'sine', 0.13 * i)
-      hiss(440, 80, 0.88, 0.23 / i, 0.12 * i)
-    }
+    playBang()
     return
   }
   if (name === 'boom' || name === 'power') {

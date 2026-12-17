@@ -22,6 +22,8 @@ def build():
     scripts = scripts.replace("'VOICE_BANK'", json.dumps(voice_bank))
     if "VOICE_BANK" in scripts:
         raise ValueError("Missing voice bank marker")
+    bang = base64.b64encode((SRC / "vine-boom.mp3").read_bytes()).decode("ascii")
+    scripts = scripts.replace("'BANG_MP3'", json.dumps(bang))
     font = base64.b64encode((SRC / "jersey.ttf").read_bytes()).decode("ascii")
     page = page.replace("ICONDATA",base64.b64encode((ROOT / "favicon.png").read_bytes()).decode("ascii"))
     page = page.replace("FONTDATA", font)
