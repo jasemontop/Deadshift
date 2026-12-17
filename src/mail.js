@@ -1,8 +1,82 @@
 // A thread is always tied to the signed-in account and one other player.
 const mailCall = (action, target = '', fields = {}) => callServer('mail', { action, target, ...fields })
-$('quickMail').onclick = () => {
-  if (!accountReady || localGame) return
+let dmTimer = 0,
+  dmSender = '',
+  pendingMail = null
+function dismissMail() {
+  clearTimeout(dmTimer)
+  pendingMail = null
+  dmSender = ''
   $('mailPop').hidden = true
+}
+function notifyMail(name, line) {
+  dismissMail()
+  if (name && $('letterName')?.textContent === crownName(name) && !$('veil').hidden) return
+  pendingMail = { name, line }
+  displayMail()
+}
+function displayMail() {
+  if (!pendingMail) return
+  const box = $('mailPop')
+  if (
+    document.hidden ||
+    !$('veil').hidden ||
+    !$('transit').hidden ||
+    !$('bag').hidden ||
+    chatOpen ||
+    $('hud').classList.contains('shopping')
+  ) {
+    box.hidden = true
+    dmTimer = setTimeout(displayMail, 450)
+    return
+  }
+  dmSender = pendingMail.name
+  $('mailFrom').textContent = pendingMail.line
+  box.hidden = false
+  if (!reducedFX && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    box.animate(
+      [
+        { translate: '0 calc(-100% - 130px)' },
+        { translate: '0 5px', offset: 0.73 },
+        { translate: '0 -2px', offset: 0.9 },
+        { translate: '0 0' },
+      ],
+      { duration: 485, easing: 'cubic-bezier(.21,.7,.27,1)' },
+    )
+    box
+      .querySelector('i')
+      .animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
+        duration: 8000,
+        fill: 'forwards',
+      })
+  }
+  dmTimer = setTimeout(() => {
+    if (reducedFX || matchMedia('(prefers-reduced-motion:reduce)').matches) return dismissMail()
+    box.animate([{ translate: '0 0' }, { translate: '0 calc(-100% - 130px)' }], {
+      duration: 210,
+      easing: 'ease-in',
+    })
+    dmTimer = setTimeout(dismissMail, 208)
+  }, 8000)
+}
+let mailDown
+$('mailPop').addEventListener('pointerdown', (e) => {
+  mailDown = e.clientY
+})
+$('mailPop').addEventListener('pointerup', (e) => {
+  if (mailDown - e.clientY > 18) {
+    e.preventDefault()
+    dismissMail()
+  }
+  mailDown = null
+})
+$('dismissDM').onclick = dismissMail
+$('readDM').onclick = () => openMessages(dmSender)
+$('quickMail').onclick = () => openMessages()
+function openMessages(sender) {
+  if (!accountReady || localGame) return
+  if (!$('veil').hidden) return
+  dismissMail()
   chatClose(true)
   resetInput()
   if (scene === 'shopping' || G?.sideShop) closeShop()
@@ -12,7 +86,9 @@ $('quickMail').onclick = () => {
     scene = 'paused'
     stopVoices()
   }
-  inboxPage(stop ? resume : closeModal)
+  const back = stop ? resume : closeModal
+  if (sender) openLetter(sender, back)
+  else inboxPage(back)
 }
 function inboxPage(back = leaderboard, search = '') {
   modal(
@@ -66,6 +142,7 @@ function inboxPage(back = leaderboard, search = '') {
   render(++seq)
 }
 function openLetter(name, back = leaderboard) {
+  if (pendingMail?.name === name) dismissMail()
   modal(
     '<h1>PRIVATE CHAT</h1><div class="row mailTitle"><em id="letterName"></em><button class="pixel" id="blockLetter">Block</button></div><div id="letterLog" role="log"><button id="olderMail" class="pixel" hidden>Earlier messages</button><div id="letterBody"></div></div><form id="letterForm" class="row" autocomplete="off"><input class="pixel entry" type="text" id="letterInput" maxlength="240" placeholder="Write a message…" aria-label="Private message"><button class="pixel" id="letterSend">Send</button></form><small id="letterStatus" role="status"></small><button class="pixel" id="mailBack">Back</button>',
     back,
