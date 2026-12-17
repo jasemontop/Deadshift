@@ -335,6 +335,15 @@ function updateHUD(force = false) {
         : G.intro > 0
           ? '<em>' + escapeText(G.title.toUpperCase()) + '</em>' + escapeText(G.hint)
           : ''
+  // The normal match toast still covers players who missed a live alert.
+  if (G.toastT > 0 && msg && !$('rewardDrop').hidden) {
+    const kind = $('rewardDrop').dataset.kind
+    if (
+      (kind === 'danger' && msg.startsWith('Reinforcements!')) ||
+      (kind === 'user' && (msg === 'jasem joined the match' || msg === 'jasem is spectating'))
+    )
+      msg = ''
+  }
   if (G.localUntil > performance.now()) msg = escapeText(G.localNote)
   if (p.hp <= 0 && party)
     msg = p.observer

@@ -114,5 +114,9 @@ function receiveHorde(event) {
     event.wave !== G.wave
   )
     return
-  if (extraHorde(event.kind, event.count)) fx('start')
+  const count = extraHorde(event.kind, event.count)
+  if (count) {
+    matchAlert({ action: 'spawn', kind: event.kind, count })
+    fx('start')
+  }
 }

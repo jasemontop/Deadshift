@@ -114,7 +114,7 @@ async function currentAnnouncement(sq, now) {
   }
   return row
 }
-async function profileRequest(db, b, id, now, sq, all) {
+async function profileRequest(db, b, id, now, sq, all, changes) {
   const query = async (sql, ...args) => (db.scores ? db.scores.query(sql, args) : all(sql, ...args))
   const first = async (sql, ...args) => (await query(sql, ...args))[0]
   const write = async (sql, ...args) => (db.scores ? db.scores.query(sql, args) : sq(sql, ...args).run())
@@ -135,7 +135,7 @@ async function profileRequest(db, b, id, now, sq, all) {
   const lookup = () =>
     b.op === 'sync'
       ? first(
-          'SELECT s.*,a.revision AS currentrev,' +
+          'SELECT s.*,a.revision AS currentrev,(SELECT MAX(seq) FROM player_notices95 WHERE recipient=s.id) AS lastnotice,' +
             giftFields +
             ' FROM survivors s JOIN accounts75 a ON a.id=s.id WHERE s.id=?' +
             (db.scores && b.progress ? ' FOR UPDATE OF s,a' : ''),
@@ -563,6 +563,21 @@ async function profileRequest(db, b, id, now, sq, all) {
     return { daily: dailyStatus(u, now), paid, balance: u.balance, earned: u.earned, spent: u.spent }
   }
   if (b.op === 'admin') {
+    // Only successful staff actions can produce a receipt. Never serialize
+    // the request, which may include credentials or other private details.
+    async function notify(recipient, details = {}) {
+      await write(
+        'INSERT INTO player_notices95(recipient,payload) VALUES(?,?)',
+        recipient,
+        JSON.stringify({ action: b.action, sender: u.name, stamp: now, ...details }),
+      )
+      await write(
+        'DELETE FROM player_notices95 WHERE recipient=? AND seq < (SELECT seq FROM player_notices95 WHERE recipient=? ORDER BY seq DESC LIMIT 1 OFFSET 31)',
+        recipient,
+        recipient,
+      )
+      changes.recipient = recipient
+    }
     const isOwner = await owner(u)
     const isHelper = !isOwner && (await helper(u))
     if (isHelper && ['allowance', 'helperPay'].includes(b.action)) {
@@ -617,6 +632,7 @@ async function profileRequest(db, b, id, now, sq, all) {
         limit - n,
       )
       if (sent && db.scores) await write('UPDATE survivors SET balance=balance+? WHERE id=?', n, other.id)
+      if (sent) await notify(other.id, { amount: n })
       const state = await allowance()
       if (!sent) {
         const prior = await first(
@@ -779,7 +795,8 @@ async function profileRequest(db, b, id, now, sq, all) {
       return row ? db.relay.spawn(row.id, b, now) : fail('That player is no longer in a match.')
     }
     const other = await first(
-      'SELECT id,handle,seal,wave,kills,balance,banned FROM survivors WHERE handle=?',
+      'SELECT id,handle,seal,wave,kills,balance,banned FROM survivors WHERE handle=?' +
+        (db.scores && b.action !== 'inspect' ? ' FOR UPDATE' : ''),
       target,
     )
     if (!other) return fail('Player not found.')
@@ -819,16 +836,19 @@ async function profileRequest(db, b, id, now, sq, all) {
         if (!old || Number(old.stars) !== stars || old.hero !== hero)
           return fail('Check the gift amount or reopen Gifts.')
       }
+      if (added) await notify(other.id, hero === null ? { amount: stars } : { hero })
       return { ok: true, stars, hero }
     }
     if (b.action === 'grantHelper' || b.action === 'revokeHelper') {
       if (target === 'jasem') return fail('The owner role is permanent.')
       const grant = b.action === 'grantHelper'
+      const hadRole = await helper(other)
       await write(
         'UPDATE survivors SET seal=? WHERE id=?',
         grant ? await helperSeal(other.id) : '',
         other.id,
       )
+      if (hadRole !== grant) await notify(other.id)
       staffBadges.delete(db.sessions || db)
       return { ok: true, helper: grant }
     }
@@ -850,6 +870,7 @@ async function profileRequest(db, b, id, now, sq, all) {
         const k = 'mute/' + other.id
         if (b.action === 'unmute') {
           const ok = await sq('DELETE FROM news6 WHERE k=? AND body=?', k, id).run()
+          if (ok.meta.changes) await notify(other.id)
           return ok.meta.changes ? { ok: true } : fail('You can only undo your own mute.')
         }
         if (!Number.isInteger(n) || n < 1 || n > 5) return fail('Choose 1 to 5 minutes.')
@@ -867,17 +888,22 @@ async function profileRequest(db, b, id, now, sq, all) {
           id,
           now,
         ).run()
+        if (ok.meta.changes) await notify(other.id, { minutes: n })
         return ok.meta.changes ? { ok: true } : fail('That player is already muted.')
       }
       if (b.action === 'mute' && (!Number.isInteger(n) || n < 1 || n > 10080))
         return fail('Choose 1 to 10,080 minutes.')
-      if (b.action === 'unmute') await sq('DELETE FROM news6 WHERE k=?', 'mute/' + other.id).run()
-      else
+      if (b.action === 'unmute') {
+        const ok = await sq('DELETE FROM news6 WHERE k=?', 'mute/' + other.id).run()
+        if (ok.meta.changes) await notify(other.id)
+      } else {
         await sq(
           "INSERT INTO news6(k,stamp,body) VALUES(?,?,'') ON CONFLICT(k) DO UPDATE SET stamp=excluded.stamp,body=''",
           'mute/' + other.id,
           now + n * 60000,
         ).run()
+        await notify(other.id, { minutes: n })
+      }
       return { ok: true }
     }
     if (['set', 'pay', 'remove'].includes(b.action)) {
@@ -904,6 +930,11 @@ async function profileRequest(db, b, id, now, sq, all) {
         ...(guard ? [Number.MAX_SAFE_INTEGER - n] : []),
       )
       if (!a) return fail('Use PostgreSQL for amounts over 9 quadrillion.')
+      const delta = cashSub(a.balance, other.balance)
+      if (delta !== 0)
+        await notify(other.id, {
+          amount: op === 'remove' ? cashSub(0, delta) : op === 'set' ? a.balance : n,
+        })
       return { ok: true, balance: a.balance }
     }
     if (b.action === 'ban' || b.action === 'unban') {
@@ -917,6 +948,8 @@ async function profileRequest(db, b, id, now, sq, all) {
         until ? clean(b.text) : '',
         other.id,
       )
+      // Active bans have their own full-screen reason and return time.
+      if (!until && Number(other.banned) > now) await notify(other.id)
       await sq('DELETE FROM live6 WHERE id=?', other.id).run()
       await sq('DELETE FROM plaza7 WHERE id=?', other.id).run()
       if (until) {
@@ -1025,6 +1058,22 @@ async function profileRequest(db, b, id, now, sq, all) {
       place,
     ).run()
     const news = await currentAnnouncement(sq, now)
+    // Reuse the account sync. On ordinary frames there is no inbox round trip.
+    const cursor = Number.isSafeInteger(b.afterNotice) && b.afterNotice >= 0 ? b.afterNotice : 0
+    let notices
+    if (b.ackNotices === true && cursor > 0 && cursor <= Number(u.lastnotice))
+      await write('UPDATE player_notices95 SET seen=1 WHERE recipient=? AND seq<=? AND seen=0', id, cursor)
+    if (Number(u.lastnotice) > cursor) {
+      const rows = await query(
+        'SELECT seq,payload,seen FROM player_notices95 WHERE recipient=? AND seq>? AND seq<=? ORDER BY seq DESC LIMIT 32',
+        id,
+        cursor,
+        u.lastnotice,
+      )
+      notices = rows
+        .reverse()
+        .map((row) => ({ ...JSON.parse(row.payload), seq: Number(row.seq), seen: !!row.seen }))
+    }
     const newest =
       b.inbox === true
         ? await first(
@@ -1039,6 +1088,7 @@ async function profileRequest(db, b, id, now, sq, all) {
       ...(await staffInfo(u)),
       storage: db.storage || 'hosted',
       mail: b.inbox === true ? !!newest : undefined,
+      notices,
       newMail: newest ? { seq: Number(newest.seq), name: newest.name } : undefined,
       roster:
         b.roster === true
@@ -1056,6 +1106,7 @@ async function profileRequest(db, b, id, now, sq, all) {
       spawn: db.relay?.status(id, b, now),
       restart: db.relay?.restarting?.(now),
       credit: db.relay?.credit?.(id),
+      matchNotices: db.relay?.matchNotices?.(id, b.afterMatchNotice, now),
       visit: db.relay?.visitRequest(id, now),
     }
   }
@@ -1249,12 +1300,29 @@ export async function handle(db, b, link = null) {
       db.scores?.transaction &&
       (b.op === 'claim' ||
         (b.op === 'sync' && b.progress) ||
-        (b.op === 'admin' && b.action === 'helperPay'))
+        (b.op === 'admin' &&
+          [
+            'helperPay',
+            'giftStars',
+            'giftHero',
+            'pay',
+            'remove',
+            'set',
+            'grantHelper',
+            'revokeHelper',
+            'ban',
+            'unban',
+            'mute',
+            'unmute',
+          ].includes(b.action)))
+    const changes = {}
     const result = atomic
       ? await db.scores.transaction((query) =>
-          profileRequest({ ...db, scores: { query } }, b, id, now, sq, all),
+          profileRequest({ ...db, scores: { query } }, b, id, now, sq, all, changes),
         )
-      : await profileRequest(db, b, id, now, sq, all)
+      : await profileRequest(db, b, id, now, sq, all, changes)
+    // Ping after commit so the next sync can read both the reward and its receipt.
+    if (changes.recipient) db.relay?.notifyPlayer?.(changes.recipient)
     if (!result.verified) return result
     name = result.verified
     sovereign = result.sovereign

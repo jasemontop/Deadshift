@@ -413,3 +413,69 @@ test('Owner gifts reach offline profiles, survive a stale sync and never confer 
   assert((await send(other, 'admin', { action: 'colossus' })).error)
   assert((await send(other, 'admin', stars)).error)
 })
+
+test('Staff receipts are private, retry safe, and keep the correct sender, balance change and unlock', async () => {
+  const { send, ownerCode } = server()
+  const owner = token(),
+    player = token(),
+    mod = token(),
+    stranger = token(),
+    pin = '5226',
+    target = 'Night'
+  for (const [key, name] of [
+    [owner, 'jasem'],
+    [player, target],
+    [mod, 'Dawn'],
+    [stranger, 'Sky'],
+  ])
+    assert.equal(
+      (await send(key, 'claim', { name, pin, ...(key === owner ? { code: ownerCode } : {}) })).name,
+      name,
+    )
+  const act = (action, fields = {}, from = owner) => send(from, 'admin', { action, target, ...fields })
+  assert((await act('grantHelper', { target: 'Dawn' })).ok)
+  assert((await act('giftStars', { amount: 12, receipt: 'a'.repeat(32) }, stranger)).error)
+  assert((await act('giftHero', { hero: 0, receipt: 'f'.repeat(32) })).already)
+  for (let i = 0; i < 2; i++) {
+    assert((await act('giftStars', { amount: 1200, receipt: 'a'.repeat(32) })).ok)
+    assert((await act('giftHero', { hero: 28, receipt: 'b'.repeat(32) })).ok)
+    assert((await act('helperPay', { amount: 30, receipt: 'c'.repeat(32), sender: 'fake' }, mod)).ok)
+  }
+  assert((await act('pay', { amount: '1.5k' })).ok)
+  assert((await act('remove', { amount: 9999 })).ok)
+  assert((await act('set', { amount: 150 })).ok)
+  const sync = (fields = {}) => send(player, 'sync', fields)
+  const { notices, balance, gifts } = await sync()
+  assert.deepEqual(gifts, { heroes: [28], stars: 1200 })
+  assert.equal(balance, 150)
+  assert.deepEqual(
+    notices.map((n) => [n.action, n.sender, n.hero ?? n.amount]),
+    [
+      ['giftStars', 'jasem', 1200],
+      ['giftHero', 'jasem', 28],
+      ['helperPay', 'Dawn', 30],
+      ['pay', 'jasem', 1500],
+      ['remove', 'jasem', 1530],
+      ['set', 'jasem', 150],
+    ],
+  )
+  assert(notices.every((n) => n.stamp > 0 && !n.seen && !n.receipt && !n.recipient))
+  assert.equal((await send(stranger, 'sync', { target, afterNotice: 0 })).notices, undefined)
+  assert.equal((await send(mod, 'sync')).notices[0].action, 'grantHelper')
+  const afterNotice = notices.at(-1).seq
+  assert.equal((await sync({ afterNotice, ackNotices: true })).notices, undefined)
+  assert((await sync()).notices.every((n) => n.seen))
+  assert((await act('mute', { amount: 3 }, mod)).ok)
+  assert((await act('unmute', {}, mod)).ok)
+  for (const action of ['grantHelper', 'grantHelper', 'revokeHelper']) assert((await act(action)).ok)
+  assert.deepEqual(
+    (await sync({ afterNotice })).notices.map((n) => n.action),
+    ['mute', 'unmute', 'grantHelper', 'revokeHelper'],
+  )
+  for (let i = 1; i <= 33; i++) assert((await act('pay', { amount: i })).ok)
+  const recent = await sync()
+  assert.equal(recent.notices.length, 32)
+  assert.equal(recent.notices[0].amount, 2)
+  assert.equal(recent.notices.at(-1).amount, 33)
+  assert.deepEqual(recent.gifts, gifts)
+})

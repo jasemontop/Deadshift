@@ -134,6 +134,19 @@ export function roomRelay(db) {
   }, 1000).unref()
   const active = new Map()
   const localSpawns = new Map()
+  // Match receipts are short-lived. Push to the intended socket immediately
+  // and let the account heartbeat cover a dropped packet or HTTP-only party.
+  let noticeSerial = 0
+  function notifyMatch(room, now, details, recipient) {
+    for (const [id, peer] of room.clients) {
+      if ((recipient && recipient !== id) || (!recipient && peer.slot === 4)) continue
+      const a = active.get(id)
+      if (!a || rooms.get(a.room) !== room) continue
+      const event = { ...details, seq: ++noticeSerial, stamp: now, runKey: a.key }
+      a.notices = [...(a.notices || []).slice(-15), event]
+      peer.link?.send({ matchNotices: [event] })
+    }
+  }
   // End game sessions only. Do not restart the process or delete profiles.
   let reboot = null
   function restarting(now) {
@@ -376,12 +389,25 @@ export function roomRelay(db) {
         if (r?.arena) {
           if (!r.arena.game.grantCoins?.(r.clients.get(id)?.slot, amount))
             return { error: 'Match unavailable.' }
+          notifyMatch(r, now, { action: 'matchCoins', amount }, id)
           return { ok: true, coins: amount }
         }
         if (r?.owner !== id) return { error: 'Choose a player in a live survival run.' }
       }
       a.credit = cashAdd(a.credit || 0, amount)
       return { ok: true, coins: amount, queued: true }
+    },
+    notifyPlayer(id) {
+      const peer = rooms.get(active.get(id)?.room)?.clients?.get(id) || actors.get(id)
+      peer?.link?.send({ inboxChanged: true })
+    },
+    matchNotices(id, after, now) {
+      const a = active.get(id)
+      if (!a?.notices?.length) return
+      a.notices = a.notices.filter(
+        (e) => e.stamp > now - 15000 && e.seq > (Number.isSafeInteger(after) ? after : 0),
+      )
+      if (a.notices.length) return a.notices
     },
     credit(id) {
       const a = active.get(id)
@@ -413,6 +439,7 @@ export function roomRelay(db) {
           const count = r.arena.game.extraHorde(b.kind, b.count)
           if (!count) return { error: 'The wave is full.' }
           r.sentAt = now
+          notifyMatch(r, now, { action: 'spawn', kind: b.kind, count })
           return { count }
         }
         if (r.owner !== id) {
@@ -446,6 +473,7 @@ export function roomRelay(db) {
       if (a.room) {
         count = a.room.arena.game.extraHorde(b.kind, count)
         if (!count) return { error: 'The wave is full. Try again in a moment.' }
+        notifyMatch(a.room, now, { action: 'spawn', kind: b.kind, count })
       } else {
         ;(a.pending ??= []).push({ runKey: a.key, wave: a.wave, kind: b.kind, count, until: now + 8500 })
       }

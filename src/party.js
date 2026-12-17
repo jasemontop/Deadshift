@@ -1040,6 +1040,8 @@ function consumeArena(squad) {
 }
 function partyResult(squad, data) {
   if (party !== squad) return
+  if (data.inboxChanged) return publishTotals()
+  if (data.matchNotices) return matchReceipts(data.matchNotices)
   if (data.partyChat) return receiveChat(squad, data.partyChat)
   if (squad.visitor && (data.closed || data.error)) return leaveVisit()
   if (data.closed || (data.error && squad.dedicated)) {
@@ -1516,13 +1518,8 @@ function applyFrame(f, arrived = performance.now()) {
     const visiting = G.friends.some((q) => q.slot === 4)
     if (visiting !== !!party.ownerHere) {
       party.ownerHere = visiting
-      personalNotice(
-        visiting
-          ? G.friends.find((q) => q.slot === 4)?.observer
-            ? 'jasem is spectating'
-            : 'jasem joined the match'
-          : 'jasem left the match',
-      )
+      if (visiting) matchAlert({ action: 'visit', observer: G.friends.find((q) => q.slot === 4)?.observer })
+      else personalNotice('jasem left the match')
     }
   }
   reconcileOrders(G.wave !== oldWave)

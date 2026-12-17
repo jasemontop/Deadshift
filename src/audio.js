@@ -347,6 +347,7 @@ function fx(name) {
     return
   }
   let notes = {
+    gift: [523, 659, 784, 1047, 1319],
     goal: [392, 494, 587, 784],
     start: [294, 440],
     end: [330, 262, 196, 130],

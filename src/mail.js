@@ -20,6 +20,7 @@ function displayMail() {
   const box = $('mailPop')
   if (
     document.hidden ||
+    !$('rewardDrop').hidden ||
     !$('veil').hidden ||
     !$('transit').hidden ||
     !$('bag').hidden ||
@@ -43,12 +44,10 @@ function displayMail() {
       ],
       { duration: 485, easing: 'cubic-bezier(.21,.7,.27,1)' },
     )
-    box
-      .querySelector('i')
-      .animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
-        duration: 8000,
-        fill: 'forwards',
-      })
+    box.querySelector('i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
+      duration: 8000,
+      fill: 'forwards',
+    })
   }
   dmTimer = setTimeout(() => {
     if (reducedFX || matchMedia('(prefers-reduced-motion:reduce)').matches) return dismissMail()

@@ -636,6 +636,7 @@ function liveTown() {
     if (ws !== town.stream || !inTown() || party) return
     town.lastSignal = performance.now()
     const packet = JSON.parse(e.data)
+    if (packet.inboxChanged) return publishTotals()
     if (packet.restart) return restartBanner(packet.restart)
     if (packet.pong != null) {
       town.ping = performance.now() - packet.pong

@@ -6076,27 +6076,21 @@ body:not(.narrow):has(#peopleTray:not([hidden])) #chain {
   width: clamp(18px, 3rem, 26px);
 }
 #notices.unread:after {
-  content: '';
+  content: attr(data-count);
   position: absolute;
-  right: 0.4rem;
-  top: 0.35rem;
-  width: clamp(7px, 1.1rem, 12px);
-  aspect-ratio: 1;
-  background: #ff576f;
-  box-shadow: 0 0 0 2px #2a1a3d;
-}
-#eventToast {
-  margin-top: 1rem;
-  padding: 1.1rem 1.5rem;
-  max-width: min(53vw, 31rem);
-  background: #1b1932f5;
-  color: #fff2c6;
-  border-left: 0.6rem solid var(--yellow);
-  box-shadow: 0 0.4rem #09081e;
-}
-body:has(#hud:not([hidden])) #eventToast,
-body:has(#veil:not([hidden])) #eventToast {
-  display: none;
+  right: -1px;
+  top: -1px;
+  min-width: 15px;
+  height: 16px;
+  padding: 0 2px;
+  background: #e23155;
+  color: white;
+  font:
+    15px/16px Game,
+    monospace;
+  text-shadow: 0 1px #990d36;
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px #160f29;
 }
 #eventList {
   display: grid;
@@ -6131,6 +6125,29 @@ body:has(#veil:not([hidden])) #eventToast {
 #eventList strong {
   color: #ffdf71;
   font-weight: 400;
+}
+#eventList section[data-style] {
+  grid-template-columns: clamp(30px, 6rem, 55px) minmax(0, 1fr) auto;
+  column-gap: clamp(6px, 1.6rem, 12px);
+  align-items: center;
+}
+#eventList section[data-style] canvas {
+  grid-row: 1/3;
+  width: 73%;
+  justify-self: center;
+}
+#eventList section[data-style] span {
+  grid-column: 2/-1;
+}
+#eventList section[data-style='hero'] canvas {
+  width: 100%;
+}
+#eventList section[data-style='hero'] strong,
+#eventList section[data-style='info'] strong {
+  color: #83f6ff;
+}
+#eventList section[data-style='warning'] strong {
+  color: #ffaf96;
 }
 #eventList time {
   color: #c8bcdc;
@@ -6363,7 +6380,6 @@ body:has(#placing:not([hidden])) #actions {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.lowFX) #eventToast,
   body:not(.lowFX) #eventList section,
   body:not(.lowFX) #maps .map {
     animation: panelIn 0.16s ease-out;
@@ -8764,6 +8780,267 @@ body:has(#hud:not([hidden])) #mailPop {
   }
 }
 
+/* Player receipts sit below the HUD and allow movement through the card. */
+#rewardDrop {
+  --rim: #ffdc60;
+  --edgeColor: #db751a;
+  --glow: #ffe15442;
+  --dropSize: clamp(64px, 10.5vh, 84px);
+  position: fixed;
+  z-index: 47;
+  top: max(calc(env(safe-area-inset-top) + 10px), 11.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(413px, calc(100vw - 26px));
+  pointer-events: none;
+  isolation: isolate;
+  filter: drop-shadow(0 6px 0 #05072180);
+}
+#rewardDrop.hero {
+  --rim: #8effff;
+  --edgeColor: #a16aff;
+  --glow: #af78ff70;
+}
+#rewardDrop.warning {
+  --rim: #ff9479;
+  --edgeColor: #d7455d;
+  --glow: #f429554d;
+}
+#rewardDrop.info {
+  --rim: #80e8ff;
+  --edgeColor: #278cee;
+  --glow: #399bff47;
+}
+#rewardDrop .dropFrame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--dropSize);
+  background:
+    radial-gradient(circle at 8% 100%, var(--glow), transparent 40%),
+    linear-gradient(165deg, #2e3961, #12162f 78%);
+  border: 3px solid #090d24;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 2px var(--rim),
+    inset 0 5px var(--edgeColor),
+    inset 0 -5px var(--edgeColor);
+  overflow: hidden;
+  color: #fff;
+  text-shadow: 0 2px #060b22;
+}
+#dropIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--dropSize) * 1.1);
+  height: 100%;
+  flex: none;
+  border-right: 2px solid #ffffff26;
+  background:
+    repeating-conic-gradient(from 15deg, #ffffff0c 0deg 14deg, transparent 14deg 31deg),
+    radial-gradient(var(--glow), transparent 70%);
+}
+#dropIcon canvas {
+  width: 51%;
+  filter: drop-shadow(0 3px #100e28) drop-shadow(0 0 6px var(--glow));
+}
+#rewardDrop.hero.hasCharacter #dropIcon canvas {
+  width: 96%;
+  max-height: 100%;
+  object-fit: contain;
+}
+#rewardDrop .dropCopy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 3px 2px clamp(8px, 1.2vw, 15px);
+}
+#dropBy {
+  color: var(--rim);
+  font-size: clamp(15px, 2.6vh, 21px);
+  line-height: 1;
+  letter-spacing: 0.35px;
+  white-space: nowrap;
+}
+#dropText {
+  font-size: clamp(22px, 4.5vh, 36px);
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+}
+#dismissDrop {
+  pointer-events: auto;
+  margin: 0 6px 0 0;
+  width: 36px;
+  height: 40px;
+  flex: none;
+  color: #dddff6;
+  font:
+    26px/1 system-ui,
+    sans-serif;
+}
+#dismissDrop:hover {
+  color: white;
+}
+#dropBar {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  transform-origin: left;
+  background: var(--rim);
+}
+#dropStars {
+  inset: 0;
+  position: absolute;
+  z-index: -1;
+}
+#dropStars i {
+  width: 12px;
+  height: 12px;
+  position: absolute;
+  top: 35%;
+  clip-path: polygon(
+    35% 0,
+    65% 0,
+    65% 35%,
+    100% 35%,
+    100% 65%,
+    65% 65%,
+    65% 100%,
+    35% 100%,
+    35% 65%,
+    0 65%,
+    0 35%,
+    35% 35%
+  );
+}
+#rewardDrop.animateDrop {
+  animation:
+    dropIn 0.44s both,
+    dropOut 0.19s calc(var(--dropTime) - 0.2s) forwards;
+}
+#rewardDrop.animateDrop #dropIcon canvas {
+  animation: prizePop 0.62s ease-out;
+}
+#rewardDrop.animateDrop #dropBar {
+  animation: dropDrain var(--dropTime) linear forwards;
+}
+#rewardDrop.animateDrop:is(.reward, .hero) .dropFrame:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, #ffffff36 45%, #fff6 48%, transparent 58%);
+  animation: dropGlint 0.65s 0.34s both;
+}
+@keyframes dropGlint {
+  from {
+    transform: translateX(-80%);
+  }
+  to {
+    transform: translateX(80%);
+  }
+}
+@keyframes dropIn {
+  0% {
+    translate: 0 -125%;
+    opacity: 0;
+  }
+  60% {
+    translate: 0 6px;
+    opacity: 1;
+  }
+  84% {
+    translate: 0 -3px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes dropOut {
+  to {
+    opacity: 0;
+    translate: 0 -16px;
+  }
+}
+@keyframes prizePop {
+  0%,
+  20% {
+    transform: scale(0.35) rotate(-13deg);
+  }
+  68% {
+    transform: scale(1.13) rotate(5deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes dropDrain {
+  to {
+    transform: scaleX(0);
+  }
+}
+body:has(#rewardDrop:not([hidden])) #signals {
+  top: calc(12rem + 92px);
+}
+body:has(#rewardDrop:not([hidden])) #hud #message {
+  top: calc(max(10rem, 54px) + clamp(64px, 10.5vh, 84px) + 9px);
+}
+body:has(#hud:not([hidden])) #rewardDrop {
+  left: calc(50% + var(--side, 0px) / 2);
+  width: min(396px, 55vw);
+  top: max(10rem, 54px);
+}
+@media (max-aspect-ratio: 1/1) {
+  #rewardDrop,
+  body:has(#hud:not([hidden])) #rewardDrop {
+    left: 50%;
+    width: calc(100vw - 20px);
+    max-width: 405px;
+    --dropSize: 74px;
+  }
+  body:has(#hud:not([hidden])) #rewardDrop {
+    top: calc(var(--social, 10rem) + var(--row, 0px) + 4px);
+  }
+  body:has(#rewardDrop:not([hidden])) #hud :is(#message, #bossbar) {
+    top: calc(var(--social, 10rem) + var(--row, 0px) + 86px);
+    bottom: auto;
+  }
+  body:has(#home:not([hidden]) #hub:not([hidden])) #rewardDrop {
+    top: calc(var(--social, 10rem) + var(--row, 0px) + 4px);
+  }
+  #dropBy {
+    font-size: clamp(15px, 4.7vw, 19px);
+  }
+  #dropText {
+    font-size: clamp(22px, 7.1vw, 29px);
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #rewardDrop,
+  body:has(#hud:not([hidden])) #rewardDrop {
+    --dropSize: 56px;
+    top: 46px;
+    width: min(312px, 46vw);
+  }
+  body:has(#rewardDrop:not([hidden])) #hud #message {
+    top: 108px;
+  }
+  #dropBy {
+    font-size: 15px;
+  }
+  #dropText {
+    font-size: 22px;
+  }
+  #dismissDrop {
+    width: 29px;
+  }
+}
+
 </style></head><body>
 <canvas id="view"></canvas>
 <main id="home"><div id="welcome">
@@ -8785,12 +9062,23 @@ body:has(#hud:not([hidden])) #mailPop {
 <nav id="dock"></nav></section></main>
 <div id="transit" role="status" hidden><div id="track"></div><div id="speedLines"></div><div id="train"><div id="runner"></div><strong id="route"></strong><div id="line"></div></div></div>
 <div id="hud" hidden></div><section id="veil" hidden><div class="panel pixel" role="dialog" aria-modal="true" id="modal"></div></section>
+<aside id="rewardDrop" hidden aria-label="Player notification">
+  <div class="dropFrame">
+    <div id="dropIcon" aria-hidden="true"></div>
+    <div class="dropCopy" role="status" aria-live="polite" aria-atomic="true">
+      <span id="dropBy"></span><strong id="dropText"></strong>
+    </div>
+    <button type="button" id="dismissDrop" aria-label="Dismiss notification">×</button>
+    <div id="dropBar"></div>
+  </div>
+  <div id="dropStars" aria-hidden="true"></div>
+</aside>
 <aside id="mailPop" hidden aria-label="New private message">
 <svg aria-hidden="true" viewBox="0 0 24 22" shape-rendering="crispEdges"><path fill="#120f2d" d="M0 5h23v16H0z"/><path fill="#ef9920" d="M1 6h21v13H1z"/><path fill="#ffe16a" d="M2 8h19v10H2z"/><path fill="#91442e" d="M2 7h19v2h-3v2h-3v2h-2v2h-3v-2H8v-2H5V9H2z"/><path fill="#fff9ca" d="M2 6h19v1h-3v2h-3v2h-2v2h-3v-2H8V9H5V7H2z"/><path fill="#291431" d="M15 1h8v8h-8z"/><path fill="#ff5364" d="M16 2h6v6h-6z"/><path fill="#ffb4a3" d="M17 3h2v2h-2z"/></svg>
 <div role="status" aria-live="polite"><strong>NEW MESSAGE</strong><span id="mailFrom"></span></div>
 <button type="button" id="readDM">Read</button><button type="button" id="dismissDM" aria-label="Dismiss message notification">×</button><i></i>
 </aside>
-<div id="signals"  role="status" aria-live="polite"><div id="questPop" hidden><strong></strong><span></span></div><div id="bonusPop" hidden><strong></strong><span></span></div></div><div id="broadcast" role="status" class="pixel" hidden><em id="newsAuthor"></em><img id="bulletinImage" alt="Server announcement" hidden><span id="bulletin"></span><button id="hideNews" aria-label="Dismiss">×</button></div><span id="watchIndicator" hidden>jasem is spectating</span><aside id="peopleTray" hidden aria-label="Online players"><div id="peopleTools"><button class="pixel" id="matchAdmin" hidden>Admin</button><button id="peopleHead" aria-expanded="true" aria-controls="peopleList"><i></i><span id="peopleCount">Connecting…</span></button></div><div id="peopleList" tabindex="0" aria-label="Players and locations"></div><div id="quickRow"><button id="quickMail" aria-label="Messages" type="button" class="pixel"><i aria-hidden="true"></i>Messages</button><button id="notices" class="pixel" type="button" aria-label="Notifications" title="Notifications"><svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#ffca4c" d="M7 1h2v2h2v1h1v2h1v5h2v2H1v-2h2V6h1V4h1V3h2zM6 14h4v2H6z"/><path fill="#fff6ae" d="M7 4h3v1H7v1H6v4H5V6h1V5h1z"/></svg></button></div><div id="eventToast" role="status" hidden></div></aside>
+<div id="signals"  role="status" aria-live="polite"><div id="questPop" hidden><strong></strong><span></span></div><div id="bonusPop" hidden><strong></strong><span></span></div></div><div id="broadcast" role="status" class="pixel" hidden><em id="newsAuthor"></em><img id="bulletinImage" alt="Server announcement" hidden><span id="bulletin"></span><button id="hideNews" aria-label="Dismiss">×</button></div><span id="watchIndicator" hidden>jasem is spectating</span><aside id="peopleTray" hidden aria-label="Online players"><div id="peopleTools"><button class="pixel" id="matchAdmin" hidden>Admin</button><button id="peopleHead" aria-expanded="true" aria-controls="peopleList"><i></i><span id="peopleCount">Connecting…</span></button></div><div id="peopleList" tabindex="0" aria-label="Players and locations"></div><div id="quickRow"><button id="quickMail" aria-label="Messages" type="button" class="pixel"><i aria-hidden="true"></i>Messages</button><button id="notices" class="pixel" type="button" aria-label="Notifications" title="Notifications"><svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#ffca4c" d="M7 1h2v2h2v1h1v2h1v5h2v2H1v-2h2V6h1V4h1V3h2zM6 14h4v2H6z"/><path fill="#fff6ae" d="M7 4h3v1H7v1H6v4H5V6h1V5h1z"/></svg></button></div></aside>
 <aside id="chat" hidden>
 <div id="chatTop"><button id="chatHead" type="button" aria-expanded="false" aria-controls="typing chats"><span id="channel">Party chat</span><span id="chatBadge" hidden></span><kbd>/</kbd></button><button id="chatFold" type="button" aria-label="Hide message previews" title="Hide message previews" hidden>−</button><button id="chatMute" type="button">Mute</button><button id="exitChat" class="dismiss pixel square" type="button" title="Close chat" aria-label="Close chat"></button></div><div id="chats" role="log" aria-live="polite" hidden></div>
 <button id="latestChat" type="button" hidden>↓ New messages</button><form id="typing" hidden autocomplete="off"><input id="words" aria-label="Chat message" maxlength="120" placeholder="Message your party…" autocomplete="off"><button>Send</button></form>
@@ -10238,6 +10526,20 @@ function drawHome() {
 }
 
 const icons = {
+  danger: [
+    '....rrrrr....',
+    '..rrwwwwwrr..',
+    '.rwwwwwwwwwr.',
+    '.rwwwwwwwwwr.',
+    'rwwwrwwwrwwwr',
+    'rwrdddrdddrwr',
+    'rwrdddwdddrwr',
+    'rwwwwrdrwwwwr',
+    '.rrwwwwwwwrr.',
+    '...rwwwwwr...',
+    '...rwrwrwr...',
+    '...rrrrrrr...',
+  ],
   gear: [
     '.....www.....',
     '.ww..www..ww.',
@@ -22392,6 +22694,7 @@ function fx(name) {
     return
   }
   let notes = {
+    gift: [523, 659, 784, 1047, 1319],
     goal: [392, 494, 587, 784],
     start: [294, 440],
     end: [330, 262, 196, 130],
@@ -24255,6 +24558,15 @@ function updateHUD(force = false) {
         : G.intro > 0
           ? '<em>' + escapeText(G.title.toUpperCase()) + '</em>' + escapeText(G.hint)
           : ''
+  // The normal match toast still covers players who missed a live alert.
+  if (G.toastT > 0 && msg && !$('rewardDrop').hidden) {
+    const kind = $('rewardDrop').dataset.kind
+    if (
+      (kind === 'danger' && msg.startsWith('Reinforcements!')) ||
+      (kind === 'user' && (msg === 'jasem joined the match' || msg === 'jasem is spectating'))
+    )
+      msg = ''
+  }
   if (G.localUntil > performance.now()) msg = escapeText(G.localNote)
   if (p.hp <= 0 && party)
     msg = p.observer
@@ -25580,7 +25892,11 @@ function receiveHorde(event) {
     event.wave !== G.wave
   )
     return
-  if (extraHorde(event.kind, event.count)) fx('start')
+  const count = extraHorde(event.kind, event.count)
+  if (count) {
+    matchAlert({ action: 'spawn', kind: event.kind, count })
+    fx('start')
+  }
 }
 
 // Node runs the party arena. Keep the legacy relay for portable HTTP copies.
@@ -26625,6 +26941,8 @@ function consumeArena(squad) {
 }
 function partyResult(squad, data) {
   if (party !== squad) return
+  if (data.inboxChanged) return publishTotals()
+  if (data.matchNotices) return matchReceipts(data.matchNotices)
   if (data.partyChat) return receiveChat(squad, data.partyChat)
   if (squad.visitor && (data.closed || data.error)) return leaveVisit()
   if (data.closed || (data.error && squad.dedicated)) {
@@ -27101,13 +27419,8 @@ function applyFrame(f, arrived = performance.now()) {
     const visiting = G.friends.some((q) => q.slot === 4)
     if (visiting !== !!party.ownerHere) {
       party.ownerHere = visiting
-      personalNotice(
-        visiting
-          ? G.friends.find((q) => q.slot === 4)?.observer
-            ? 'jasem is spectating'
-            : 'jasem joined the match'
-          : 'jasem left the match',
-      )
+      if (visiting) matchAlert({ action: 'visit', observer: G.friends.find((q) => q.slot === 4)?.observer })
+      else personalNotice('jasem left the match')
     }
   }
   reconcileOrders(G.wave !== oldWave)
@@ -27830,6 +28143,7 @@ function pictureComposer() {
 function banScreen(data) {
   if (blocked) return
   blocked = true
+  dismissDrop()
   accountReady = false
   resetInput()
   stopVoices()
@@ -28594,7 +28908,7 @@ function welcomeOwner(event) {
   syncChat()
   chatLoop(squad)
   networkLoop(squad)
-  notice(q.observer ? 'jasem is spectating' : 'jasem joined the match')
+  matchAlert({ action: 'visit', observer: q.observer })
 }
 function resumeSolo() {
   if (!party?.visitHost) return
@@ -29982,6 +30296,7 @@ function liveTown() {
     if (ws !== town.stream || !inTown() || party) return
     town.lastSignal = performance.now()
     const packet = JSON.parse(e.data)
+    if (packet.inboxChanged) return publishTotals()
     if (packet.restart) return restartBanner(packet.restart)
     if (packet.pong != null) {
       town.ping = performance.now() - packet.pong
@@ -30846,6 +31161,7 @@ function displayMail() {
   const box = $('mailPop')
   if (
     document.hidden ||
+    !$('rewardDrop').hidden ||
     !$('veil').hidden ||
     !$('transit').hidden ||
     !$('bag').hidden ||
@@ -30869,12 +31185,10 @@ function displayMail() {
       ],
       { duration: 485, easing: 'cubic-bezier(.21,.7,.27,1)' },
     )
-    box
-      .querySelector('i')
-      .animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
-        duration: 8000,
-        fill: 'forwards',
-      })
+    box.querySelector('i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
+      duration: 8000,
+      fill: 'forwards',
+    })
   }
   dmTimer = setTimeout(() => {
     if (reducedFX || matchMedia('(prefers-reduced-motion:reduce)').matches) return dismissMail()
@@ -31086,7 +31400,7 @@ function openLetter(name, back = leaderboard) {
 // and access credentials are never copied into it.
 let eventsKey = '',
   eventsData,
-  toastTimer
+  dropTimer
 function loadAlerts() {
   const key = 'deadshiftEvents:' + (saved.onlineName || saved.name || '').toLowerCase()
   if (key === eventsKey) return
@@ -31098,13 +31412,16 @@ function loadAlerts() {
   } catch {}
   eventsData.rows = eventsData.rows.filter((e) => e.title !== 'Level up')
   dismissMail()
-  $('eventToast').hidden = true
+  clearTimeout(dropTimer)
+  $('rewardDrop').hidden = true
   markBell()
+  if (eventsData.rows.some((row) => row.pending)) dropTimer = setTimeout(nextDrop, 300)
 }
 function markBell() {
   const n = eventsData.rows.filter((e) => !e.seen).length
   const b = $('notices')
   b.classList.toggle('unread', !!n)
+  b.dataset.count = n
   b.setAttribute('aria-label', 'Notifications' + (n ? ', ' + n + ' unread' : ''))
   b.title = 'Notifications' + (n ? ' (' + n + ')' : '')
 }
@@ -31114,25 +31431,23 @@ function storeAlerts() {
     localStorage.setItem(eventsKey, JSON.stringify(eventsData))
   } catch {}
 }
-function addAlert(title, body, toast = false) {
+function addAlert(title, body, details = {}) {
   if (!accountReady || localGame || blocked) return
   loadAlerts()
-  eventsData.rows.unshift({ title, body, stamp: Date.now() })
+  eventsData.rows.unshift({ title, body, stamp: Date.now(), ...details })
   eventsData.rows.length = min(eventsData.rows.length, 32)
   if ($('eventList') && !$('veil').hidden) fillAlerts()
-  else {
-    storeAlerts()
-    if (toast && $('veil').hidden && inTown() && !chatOpen) {
-      const box = $('eventToast')
-      box.textContent = body
-      box.hidden = false
-      clearTimeout(toastTimer)
-      toastTimer = setTimeout(() => (box.hidden = true), 3100)
-    }
-  }
+  else storeAlerts()
 }
 function watchAlerts(data) {
   loadAlerts()
+  for (const item of data.notices || []) {
+    if (item.seq <= (eventsData.lastNotice || 0)) continue
+    eventsData.lastNotice = item.seq
+    if (!item.seen) eventsData.ackNotices = true
+    staffAlert(item)
+  }
+  matchReceipts(data.matchNotices)
   if (typeof data.mail === 'boolean') {
     const latest = data.newMail?.seq || 0
     const changed = data.mail !== eventsData.mail
@@ -31160,6 +31475,12 @@ function fillAlerts() {
   for (const entry of eventsData.rows) {
     const row = document.createElement('section')
     row.className = entry.seen ? '' : 'fresh'
+    if (entry.icon) {
+      row.dataset.style = entry.style
+      const icon = dropIcon(entry)
+      icon.setAttribute('aria-hidden', 'true')
+      row.append(icon)
+    }
     for (const [el, value] of [
       ['strong', entry.title],
       [
@@ -31198,17 +31519,177 @@ $('notices').onclick = () => {
     stopVoices()
   }
   const back = stop ? resume : closeModal
-  $('eventToast').hidden = true
   modal(
     '<h1>NOTIFICATIONS</h1><div id="eventList" tabindex="0"></div><div class="row"><button id="clearEvents" class="pixel">Clear all</button><button id="eventDone" class="pixel gold">Done</button></div>',
     back,
   )
   $('clearEvents').onclick = () => {
+    dismissDrop()
     eventsData.rows = []
     fillAlerts()
   }
   $('eventDone').onclick = back
   fillAlerts()
+}
+
+// These are display receipts only. Balances and unlocks come from the
+// authoritative sync or arena snapshot, never from the notification queue.
+function matchReceipts(items) {
+  if (!items || !realMatch()) return
+  for (const item of items) {
+    if (item.runKey !== G.runKey || item.seq <= (G.lastMatchNotice || 0)) continue
+    G.lastMatchNotice = item.seq
+    matchAlert(item)
+  }
+}
+function matchAlert(item) {
+  if (realMatch()) staffAlert({ ...item, sender: 'jasem', runKey: G.runKey })
+}
+function staffAlert({
+  action,
+  sender,
+  amount,
+  hero,
+  stamp = Date.now(),
+  seen = false,
+  minutes,
+  kind,
+  count,
+  observer,
+  runKey,
+}) {
+  const gift = 'Gift from ' + sender
+  const update = 'Account update from ' + sender
+  const match = 'Match update from ' + sender
+  function show(title, body, icon, style = 'reward') {
+    // Long amounts still appear in full in the bell.
+    const headline =
+      amount != null && String(amount).length > 9
+        ? body.replace(exactCash(amount), cashShort(amount))
+        : body
+    const timedOut = action === 'mute' && stamp + minutes * 60000 <= Date.now()
+    addAlert(title, body, { stamp, seen, icon, style, hero, headline, runKey, pending: !seen && !timedOut })
+    if ($('rewardDrop').hidden && !seen) nextDrop()
+  }
+  switch (action) {
+    case 'giftHero':
+      if (heroes[hero]) show(gift, heroes[hero].name + ' unlocked!', 'hero', 'hero')
+      break
+    case 'giftStars':
+      show(gift, '+' + exactCash(amount) + (amount === 1 ? ' star' : ' stars'), 'star')
+      break
+    case 'matchCoins':
+      show(gift, '+' + exactCash(amount) + (amount === 1 ? ' match coin' : ' match coins'), 'coin')
+      break
+    case 'helperPay':
+    case 'pay':
+      show(gift, '+' + exactCash(amount) + (amount === 1 ? ' trophy' : ' trophies'), 'cup')
+      break
+    case 'set':
+      show(update, 'Trophies set to ' + exactCash(amount), 'cup', 'info')
+      break
+    case 'remove':
+      show(update, '−' + exactCash(amount) + (amount === 1 ? ' trophy' : ' trophies'), 'cup', 'warning')
+      break
+    case 'grantHelper':
+      show('Promoted by ' + sender, 'You’re a helper!', 'star', 'hero')
+      break
+    case 'revokeHelper':
+      show(update, 'Helper role removed', 'user', 'info')
+      break
+    case 'mute':
+      show('Chat update from ' + sender, 'Chat muted for ' + minutes + ' min', 'mute', 'warning')
+      break
+    case 'unmute':
+      show('Chat update from ' + sender, 'Chat unmuted', 'sound', 'info')
+      break
+    case 'unban':
+      show(update, 'Time out lifted', 'user', 'info')
+      break
+    case 'visit':
+      show('Owner visit', sender + (observer ? ' is spectating' : ' joined the match'), 'user', 'info')
+      break
+    case 'spawn':
+      show(match, count + ' × ' + kinds[kind][0] + ' incoming!', 'danger', 'warning')
+      break
+  }
+}
+
+function dropIcon(row) {
+  const image = row.icon === 'hero' ? portrait(row.hero, 0.7) : drawIcon(row.icon)
+  image.style.width = ''
+  return image
+}
+function dismissDrop() {
+  clearTimeout(dropTimer)
+  $('rewardDrop').hidden = true
+  $('dropStars').replaceChildren()
+  dropTimer = setTimeout(nextDrop, 160)
+}
+$('dismissDrop').onclick = dismissDrop
+function nextDrop() {
+  clearTimeout(dropTimer)
+  const box = $('rewardDrop')
+  if (!accountReady || blocked || localGame || !box.hidden || !eventsData) return
+  const queue = eventsData.rows.filter((row) => row.pending)
+  if (!queue.length) return
+  // Never run down the timer behind a loading screen, a DM, or another tab.
+  if (document.hidden || !$('transit').hidden || !$('broadcast').hidden || !$('mailPop').hidden) {
+    dropTimer = setTimeout(nextDrop, 350)
+    return
+  }
+  const row = queue.at(-1)
+  delete row.pending
+  storeAlerts()
+  if (row.runKey && (G?.runKey !== row.runKey || !realMatch() || Date.now() - row.stamp > 15000)) {
+    nextDrop()
+    return
+  }
+  const celebrate = row.style === 'reward' || row.style === 'hero'
+  const motion = !reducedFX && !matchMedia('(prefers-reduced-motion:reduce)').matches
+  const ms = queue.length > 3 ? 2400 : row.runKey ? 3150 : 4900
+  box.dataset.kind = row.icon
+  box.className = row.style
+  box.classList.toggle('hasCharacter', row.icon === 'hero')
+  box.classList.toggle('animateDrop', motion)
+  box.style.setProperty('--dropTime', ms + 'ms')
+  $('dropBy').textContent = row.title
+  $('dropText').textContent = row.headline
+  $('dropIcon').replaceChildren(dropIcon(row))
+  box.hidden = false
+  // Fit long names and nine-digit amounts on compact phones.
+  for (const label of [$('dropBy'), $('dropText')]) {
+    label.style.fontSize = ''
+    const size = parseFloat(getComputedStyle(label).fontSize)
+    if (label.scrollWidth > label.clientWidth)
+      label.style.fontSize = Math.floor((size * label.clientWidth) / label.scrollWidth) + 'px'
+  }
+  if (celebrate) {
+    fx('gift')
+    if (motion) dropSparkles()
+  }
+  dropTimer = setTimeout(dismissDrop, ms)
+}
+function dropSparkles() {
+  // A single small burst, independent of the combat particle budget.
+  const layer = $('dropStars')
+  for (let i = 0; i < 16; i++) {
+    const spark = document.createElement('i')
+    const fromLeft = i % 2 === 0
+    spark.style.left = fromLeft ? '15%' : '85%'
+    spark.style.background = ['#fff8cc', '#ffca40', '#82fff2', '#efa4ff'][i % 4]
+    layer.append(spark)
+    const x = (fromLeft ? -1 : 1) * (12 + ((i * 29) % 90)),
+      y = -(22 + ((i * 11) % 58))
+    spark.animate(
+      [
+        { transform: 'scale(0)' },
+        { transform: 'translate(' + x * 0.65 + 'px,' + y + 'px) scale(1.1)', offset: 0.35 },
+        { transform: 'translate(' + x + 'px,48px) scale(0) rotate(95deg)' },
+      ],
+      { duration: 640 + (i % 5) * 75, delay: (i % 4) * 48, fill: 'both', easing: 'ease-out' },
+    )
+  }
 }
 
 // A permanent sequence alongside the existing daily and weekly goals.
@@ -31728,23 +32209,21 @@ function recoverPlayer(data, next) {
 function receiveGifts(data) {
   const gifts = data.gifts
   if (!gifts) return false
-  const notices = []
+  let changed = false
   const delta = gifts.stars - (saved.giftStars || 0)
   if (delta > 0) {
     saved.stars = (saved.stars || 0) + delta
     saved.giftStars = gifts.stars
-    notices.push('+' + exactCash(delta) + ' stars')
+    changed = true
   }
   demonGift = gifts.heroes.includes(29)
   for (const id of gifts.heroes) {
     if (!heroes[id] || account().owned.includes(id)) continue
     account().owned.push(id)
-    notices.push(heroes[id].name + ' unlocked')
+    changed = true
   }
-  if (!notices.length) return false
+  if (!changed) return false
   save()
-  addAlert('Gift from jasem', notices.join(' · '), true)
-  if (realMatch()) notice('Gift • ' + notices.join(' · '))
   if (scene === 'home') {
     showBalance()
     if ($('starBalance') && !$('veil').hidden) trainingPage(true, backAction || closeModal)
@@ -32169,8 +32648,12 @@ function publishTotals() {
           r.kills += G.kills - (G.lastKills || 0)
         }
         const copy = JSON.stringify(progressData())
+        loadAlerts()
         const sent = {
           ...r,
+          afterNotice: eventsData.lastNotice || 0,
+          ackNotices: !!eventsData.ackNotices,
+          afterMatchNotice: playing ? G.lastMatchNotice || 0 : 0,
           roster: true,
           showLevels: true,
           level: playerLevel(saved.xp),
@@ -32226,6 +32709,10 @@ function publishTotals() {
         // An older sync can finish after the claim response. Never undo the payment.
         if (data.daily && !acceptDaily(data.daily)) continue
         if (data.daily && data.daily.last >= floor(data.daily.now / 86400000)) dailyMessage = ''
+        if (sent.ackNotices && sent.afterNotice === eventsData.lastNotice) {
+          eventsData.ackNotices = false
+          storeAlerts()
+        }
         watchAlerts(data)
         let old = c.balance
         if (cashSub(data.earned, sent.earned) >= 0 && cashSub(data.spent, sent.spent) >= 0) {
@@ -32239,8 +32726,6 @@ function publishTotals() {
           saved.waveBest = max(saved.waveBest || 0, data.wave)
         }
         save()
-        if (old !== c.balance && cashSub(c.balance, old) > 0)
-          addAlert('Trophies', '+' + fmt(cashSub(c.balance, old)) + ' trophies added.', true)
         if (old !== c.balance && scene === 'home') {
           showBalance()
           if ($('storeBalance')) $('storeBalance').textContent = fmt(c.balance)
@@ -32257,7 +32742,7 @@ function publishTotals() {
           if (extra > 0) {
             G.coins = cashAdd(G.coins, extra)
             G.liveCredit = data.credit.total
-            notice('+' + fmt(extra) + ' match coins from jasem')
+            matchAlert({ action: 'matchCoins', amount: extra })
             updateHUD(true)
           }
         }
@@ -32619,7 +33104,7 @@ function netStatus() {
   const ms = connected ? src.ping : src.httpTime
   const ping = !localGame && (inRoom || (inTown() && !party)) && ms ? ' · ' + round(ms) + ' ms' : ''
   return (
-    'v8.9.4 · ' +
+    'v8.9.5 · ' +
     (inRoom && party.dedicated ? 'Server match · ' : '') +
     transport +
     ping +

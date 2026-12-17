@@ -1,4 +1,18 @@
 const icons = {
+  danger: [
+    '....rrrrr....',
+    '..rrwwwwwrr..',
+    '.rwwwwwwwwwr.',
+    '.rwwwwwwwwwr.',
+    'rwwwrwwwrwwwr',
+    'rwrdddrdddrwr',
+    'rwrdddwdddrwr',
+    'rwwwwrdrwwwwr',
+    '.rrwwwwwwwrr.',
+    '...rwwwwwr...',
+    '...rwrwrwr...',
+    '...rrrrrrr...',
+  ],
   gear: [
     '.....www.....',
     '.ww..www..ww.',

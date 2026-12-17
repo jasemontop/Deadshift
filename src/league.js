@@ -168,23 +168,21 @@ function recoverPlayer(data, next) {
 function receiveGifts(data) {
   const gifts = data.gifts
   if (!gifts) return false
-  const notices = []
+  let changed = false
   const delta = gifts.stars - (saved.giftStars || 0)
   if (delta > 0) {
     saved.stars = (saved.stars || 0) + delta
     saved.giftStars = gifts.stars
-    notices.push('+' + exactCash(delta) + ' stars')
+    changed = true
   }
   demonGift = gifts.heroes.includes(29)
   for (const id of gifts.heroes) {
     if (!heroes[id] || account().owned.includes(id)) continue
     account().owned.push(id)
-    notices.push(heroes[id].name + ' unlocked')
+    changed = true
   }
-  if (!notices.length) return false
+  if (!changed) return false
   save()
-  addAlert('Gift from jasem', notices.join(' · '), true)
-  if (realMatch()) notice('Gift • ' + notices.join(' · '))
   if (scene === 'home') {
     showBalance()
     if ($('starBalance') && !$('veil').hidden) trainingPage(true, backAction || closeModal)
@@ -609,8 +607,12 @@ function publishTotals() {
           r.kills += G.kills - (G.lastKills || 0)
         }
         const copy = JSON.stringify(progressData())
+        loadAlerts()
         const sent = {
           ...r,
+          afterNotice: eventsData.lastNotice || 0,
+          ackNotices: !!eventsData.ackNotices,
+          afterMatchNotice: playing ? G.lastMatchNotice || 0 : 0,
           roster: true,
           showLevels: true,
           level: playerLevel(saved.xp),
@@ -666,6 +668,10 @@ function publishTotals() {
         // An older sync can finish after the claim response. Never undo the payment.
         if (data.daily && !acceptDaily(data.daily)) continue
         if (data.daily && data.daily.last >= floor(data.daily.now / 86400000)) dailyMessage = ''
+        if (sent.ackNotices && sent.afterNotice === eventsData.lastNotice) {
+          eventsData.ackNotices = false
+          storeAlerts()
+        }
         watchAlerts(data)
         let old = c.balance
         if (cashSub(data.earned, sent.earned) >= 0 && cashSub(data.spent, sent.spent) >= 0) {
@@ -679,8 +685,6 @@ function publishTotals() {
           saved.waveBest = max(saved.waveBest || 0, data.wave)
         }
         save()
-        if (old !== c.balance && cashSub(c.balance, old) > 0)
-          addAlert('Trophies', '+' + fmt(cashSub(c.balance, old)) + ' trophies added.', true)
         if (old !== c.balance && scene === 'home') {
           showBalance()
           if ($('storeBalance')) $('storeBalance').textContent = fmt(c.balance)
@@ -697,7 +701,7 @@ function publishTotals() {
           if (extra > 0) {
             G.coins = cashAdd(G.coins, extra)
             G.liveCredit = data.credit.total
-            notice('+' + fmt(extra) + ' match coins from jasem')
+            matchAlert({ action: 'matchCoins', amount: extra })
             updateHUD(true)
           }
         }

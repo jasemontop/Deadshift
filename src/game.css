@@ -5921,27 +5921,21 @@ body:not(.narrow):has(#peopleTray:not([hidden])) #chain {
   width: clamp(18px, 3rem, 26px);
 }
 #notices.unread:after {
-  content: '';
+  content: attr(data-count);
   position: absolute;
-  right: 0.4rem;
-  top: 0.35rem;
-  width: clamp(7px, 1.1rem, 12px);
-  aspect-ratio: 1;
-  background: #ff576f;
-  box-shadow: 0 0 0 2px #2a1a3d;
-}
-#eventToast {
-  margin-top: 1rem;
-  padding: 1.1rem 1.5rem;
-  max-width: min(53vw, 31rem);
-  background: #1b1932f5;
-  color: #fff2c6;
-  border-left: 0.6rem solid var(--yellow);
-  box-shadow: 0 0.4rem #09081e;
-}
-body:has(#hud:not([hidden])) #eventToast,
-body:has(#veil:not([hidden])) #eventToast {
-  display: none;
+  right: -1px;
+  top: -1px;
+  min-width: 15px;
+  height: 16px;
+  padding: 0 2px;
+  background: #e23155;
+  color: white;
+  font:
+    15px/16px Game,
+    monospace;
+  text-shadow: 0 1px #990d36;
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px #160f29;
 }
 #eventList {
   display: grid;
@@ -5976,6 +5970,29 @@ body:has(#veil:not([hidden])) #eventToast {
 #eventList strong {
   color: #ffdf71;
   font-weight: 400;
+}
+#eventList section[data-style] {
+  grid-template-columns: clamp(30px, 6rem, 55px) minmax(0, 1fr) auto;
+  column-gap: clamp(6px, 1.6rem, 12px);
+  align-items: center;
+}
+#eventList section[data-style] canvas {
+  grid-row: 1/3;
+  width: 73%;
+  justify-self: center;
+}
+#eventList section[data-style] span {
+  grid-column: 2/-1;
+}
+#eventList section[data-style='hero'] canvas {
+  width: 100%;
+}
+#eventList section[data-style='hero'] strong,
+#eventList section[data-style='info'] strong {
+  color: #83f6ff;
+}
+#eventList section[data-style='warning'] strong {
+  color: #ffaf96;
 }
 #eventList time {
   color: #c8bcdc;
@@ -6208,7 +6225,6 @@ body:has(#placing:not([hidden])) #actions {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.lowFX) #eventToast,
   body:not(.lowFX) #eventList section,
   body:not(.lowFX) #maps .map {
     animation: panelIn 0.16s ease-out;
@@ -8606,5 +8622,266 @@ body:has(#hud:not([hidden])) #mailPop {
   #ops #giftPick {
     width: 100%;
     font-size: 2.4rem;
+  }
+}
+
+/* Player receipts sit below the HUD and allow movement through the card. */
+#rewardDrop {
+  --rim: #ffdc60;
+  --edgeColor: #db751a;
+  --glow: #ffe15442;
+  --dropSize: clamp(64px, 10.5vh, 84px);
+  position: fixed;
+  z-index: 47;
+  top: max(calc(env(safe-area-inset-top) + 10px), 11.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(413px, calc(100vw - 26px));
+  pointer-events: none;
+  isolation: isolate;
+  filter: drop-shadow(0 6px 0 #05072180);
+}
+#rewardDrop.hero {
+  --rim: #8effff;
+  --edgeColor: #a16aff;
+  --glow: #af78ff70;
+}
+#rewardDrop.warning {
+  --rim: #ff9479;
+  --edgeColor: #d7455d;
+  --glow: #f429554d;
+}
+#rewardDrop.info {
+  --rim: #80e8ff;
+  --edgeColor: #278cee;
+  --glow: #399bff47;
+}
+#rewardDrop .dropFrame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--dropSize);
+  background:
+    radial-gradient(circle at 8% 100%, var(--glow), transparent 40%),
+    linear-gradient(165deg, #2e3961, #12162f 78%);
+  border: 3px solid #090d24;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 2px var(--rim),
+    inset 0 5px var(--edgeColor),
+    inset 0 -5px var(--edgeColor);
+  overflow: hidden;
+  color: #fff;
+  text-shadow: 0 2px #060b22;
+}
+#dropIcon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--dropSize) * 1.1);
+  height: 100%;
+  flex: none;
+  border-right: 2px solid #ffffff26;
+  background:
+    repeating-conic-gradient(from 15deg, #ffffff0c 0deg 14deg, transparent 14deg 31deg),
+    radial-gradient(var(--glow), transparent 70%);
+}
+#dropIcon canvas {
+  width: 51%;
+  filter: drop-shadow(0 3px #100e28) drop-shadow(0 0 6px var(--glow));
+}
+#rewardDrop.hero.hasCharacter #dropIcon canvas {
+  width: 96%;
+  max-height: 100%;
+  object-fit: contain;
+}
+#rewardDrop .dropCopy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 3px 2px clamp(8px, 1.2vw, 15px);
+}
+#dropBy {
+  color: var(--rim);
+  font-size: clamp(15px, 2.6vh, 21px);
+  line-height: 1;
+  letter-spacing: 0.35px;
+  white-space: nowrap;
+}
+#dropText {
+  font-size: clamp(22px, 4.5vh, 36px);
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+}
+#dismissDrop {
+  pointer-events: auto;
+  margin: 0 6px 0 0;
+  width: 36px;
+  height: 40px;
+  flex: none;
+  color: #dddff6;
+  font:
+    26px/1 system-ui,
+    sans-serif;
+}
+#dismissDrop:hover {
+  color: white;
+}
+#dropBar {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  transform-origin: left;
+  background: var(--rim);
+}
+#dropStars {
+  inset: 0;
+  position: absolute;
+  z-index: -1;
+}
+#dropStars i {
+  width: 12px;
+  height: 12px;
+  position: absolute;
+  top: 35%;
+  clip-path: polygon(
+    35% 0,
+    65% 0,
+    65% 35%,
+    100% 35%,
+    100% 65%,
+    65% 65%,
+    65% 100%,
+    35% 100%,
+    35% 65%,
+    0 65%,
+    0 35%,
+    35% 35%
+  );
+}
+#rewardDrop.animateDrop {
+  animation:
+    dropIn 0.44s both,
+    dropOut 0.19s calc(var(--dropTime) - 0.2s) forwards;
+}
+#rewardDrop.animateDrop #dropIcon canvas {
+  animation: prizePop 0.62s ease-out;
+}
+#rewardDrop.animateDrop #dropBar {
+  animation: dropDrain var(--dropTime) linear forwards;
+}
+#rewardDrop.animateDrop:is(.reward, .hero) .dropFrame:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, #ffffff36 45%, #fff6 48%, transparent 58%);
+  animation: dropGlint 0.65s 0.34s both;
+}
+@keyframes dropGlint {
+  from {
+    transform: translateX(-80%);
+  }
+  to {
+    transform: translateX(80%);
+  }
+}
+@keyframes dropIn {
+  0% {
+    translate: 0 -125%;
+    opacity: 0;
+  }
+  60% {
+    translate: 0 6px;
+    opacity: 1;
+  }
+  84% {
+    translate: 0 -3px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes dropOut {
+  to {
+    opacity: 0;
+    translate: 0 -16px;
+  }
+}
+@keyframes prizePop {
+  0%,
+  20% {
+    transform: scale(0.35) rotate(-13deg);
+  }
+  68% {
+    transform: scale(1.13) rotate(5deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes dropDrain {
+  to {
+    transform: scaleX(0);
+  }
+}
+body:has(#rewardDrop:not([hidden])) #signals {
+  top: calc(12rem + 92px);
+}
+body:has(#rewardDrop:not([hidden])) #hud #message {
+  top: calc(max(10rem, 54px) + clamp(64px, 10.5vh, 84px) + 9px);
+}
+body:has(#hud:not([hidden])) #rewardDrop {
+  left: calc(50% + var(--side, 0px) / 2);
+  width: min(396px, 55vw);
+  top: max(10rem, 54px);
+}
+@media (max-aspect-ratio: 1/1) {
+  #rewardDrop,
+  body:has(#hud:not([hidden])) #rewardDrop {
+    left: 50%;
+    width: calc(100vw - 20px);
+    max-width: 405px;
+    --dropSize: 74px;
+  }
+  body:has(#hud:not([hidden])) #rewardDrop {
+    top: calc(var(--social, 10rem) + var(--row, 0px) + 4px);
+  }
+  body:has(#rewardDrop:not([hidden])) #hud :is(#message, #bossbar) {
+    top: calc(var(--social, 10rem) + var(--row, 0px) + 86px);
+    bottom: auto;
+  }
+  body:has(#home:not([hidden]) #hub:not([hidden])) #rewardDrop {
+    top: calc(var(--social, 10rem) + var(--row, 0px) + 4px);
+  }
+  #dropBy {
+    font-size: clamp(15px, 4.7vw, 19px);
+  }
+  #dropText {
+    font-size: clamp(22px, 7.1vw, 29px);
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #rewardDrop,
+  body:has(#hud:not([hidden])) #rewardDrop {
+    --dropSize: 56px;
+    top: 46px;
+    width: min(312px, 46vw);
+  }
+  body:has(#rewardDrop:not([hidden])) #hud #message {
+    top: 108px;
+  }
+  #dropBy {
+    font-size: 15px;
+  }
+  #dropText {
+    font-size: 22px;
+  }
+  #dismissDrop {
+    width: 29px;
   }
 }

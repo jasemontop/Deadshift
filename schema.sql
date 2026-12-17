@@ -100,3 +100,12 @@ CREATE TABLE IF NOT EXISTS player_gifts94(
  PRIMARY KEY(recipient,receipt),
  UNIQUE(recipient,hero)
 );
+
+-- Private receipts. Acknowledging these never grants or spends currency.
+CREATE TABLE IF NOT EXISTS player_notices95(
+ seq INTEGER PRIMARY KEY AUTOINCREMENT,
+ recipient TEXT NOT NULL,
+ payload TEXT NOT NULL,
+ seen INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS notices_by_player95 ON player_notices95(recipient,seq DESC);

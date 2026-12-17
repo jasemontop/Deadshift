@@ -36,7 +36,7 @@ async function run(client, sql, params) {
   let n = 0
   const statement = sql
     .replace(
-      /\b(survivors|sessions75|accounts75|letters85|blocks85|helper_payments87|player_gifts94)\b/g,
+      /\b(survivors|sessions75|accounts75|letters85|blocks85|helper_payments87|player_gifts94|player_notices95)\b/g,
       'deadshift_private.$1',
     )
     .replace(/\?/g, () => '$' + ++n)

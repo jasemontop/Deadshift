@@ -86,3 +86,13 @@ CREATE TABLE IF NOT EXISTS deadshift_private.player_gifts94(
 );
 ALTER TABLE deadshift_private.player_gifts94 ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE deadshift_private.player_gifts94 FROM PUBLIC;
+
+CREATE TABLE IF NOT EXISTS deadshift_private.player_notices95(
+ seq BIGSERIAL PRIMARY KEY,
+ recipient TEXT NOT NULL,
+ payload TEXT NOT NULL,
+ seen INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS notices_by_player95 ON deadshift_private.player_notices95(recipient,seq DESC);
+ALTER TABLE deadshift_private.player_notices95 ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE deadshift_private.player_notices95 FROM PUBLIC;

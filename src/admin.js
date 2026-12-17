@@ -168,6 +168,7 @@ function pictureComposer() {
 function banScreen(data) {
   if (blocked) return
   blocked = true
+  dismissDrop()
   accountReady = false
   resetInput()
   stopVoices()
@@ -932,7 +933,7 @@ function welcomeOwner(event) {
   syncChat()
   chatLoop(squad)
   networkLoop(squad)
-  notice(q.observer ? 'jasem is spectating' : 'jasem joined the match')
+  matchAlert({ action: 'visit', observer: q.observer })
 }
 function resumeSolo() {
   if (!party?.visitHost) return

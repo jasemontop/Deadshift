@@ -464,3 +464,38 @@ test('All 29 public characters lock out charge during their effect and the next 
     assert.equal(unit().cooldown, 0)
   }
 })
+
+test('Match gifts reach only their player by socket and recover on sync without crossing runs', () => {
+  const db = { prepare: () => ({ bind: () => ({ run: async () => ({}) }) }) }
+  const r = roomRelay(db),
+    now = Date.now(),
+    room = 'ABCDEF'
+  const members = roster.map((p) => ({ ...p, user: p.name }))
+  const packets = [[], []]
+  r.launch(room, 'Leader', members, now, options)
+  for (const { user, slot } of members) {
+    r.status(user, { playing: true, active: true, currentWave: 1, room, runKey: '1-2-' + slot }, now)
+    r.pull(room, user, { seq: 1 }, now, {
+      open: () => true,
+      arena: () => true,
+      send: (packet) => packets[slot].push(packet),
+    })
+  }
+  r.notifyPlayer('Guest')
+  assert.deepEqual(packets[1].shift(), { inboxChanged: true })
+  assert(r.coins('Guest', -1, now).error)
+  assert.equal(packets[1].length, 0)
+  assert(r.coins('Guest', 333, now).ok)
+  assert.equal(packets[0].length, 0)
+  const first = r.matchNotices('Guest', 0, now)
+  assert.deepEqual(packets[1][0], { matchNotices: first })
+  assert.equal(first[0].amount, 333)
+  assert.equal(first[0].runKey, '1-2-1')
+  assert.equal(r.matchNotices('Leader', 0, now), undefined)
+  assert.equal(r.matchNotices('Guest', first[0].seq, now), undefined)
+  assert(r.coins('Guest', 555, now).ok)
+  r.status('Guest', { playing: true, active: true, currentWave: 1, room, runKey: '1-2-3' }, now)
+  assert.equal(r.matchNotices('Guest', 0, now), undefined)
+  r.leave(room, 'Guest')
+  r.leave(room, 'Leader')
+})
